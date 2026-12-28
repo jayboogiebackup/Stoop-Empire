@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Stoop Empire</title>
+<link rel="preload" href="fight.png" as="image">
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<header><i data-icon="crown"></i><h1>STOOP <em>EMPIRE</em></h1><button id="sound" aria-label="Toggle sound"></button><button id="help" data-icon="info" aria-label="How to play"></button></header>
+<section id="scene">
+<div class="tag"><i data-icon="pin"></i><span id="district"></span></div>
+<div class="wallet">
+<label>CASH</label>
+<strong id="cash"></strong>
+<div class="stats"><i data-icon="bolt"></i><span id="tap"></span><small>/ tap</small><b></b><i data-icon="clock"></i><span id="idle"></span><small>/ sec</small></div>
+</div>
+</section>
+<div id="action">
+<button id="sell"><i data-icon="money"></i><span id="verb"></span><span id="combo"></span><div id="timer"></div></button>
+<button id="rank">
+<div class="badge" id="level"></div>
+<div class="growth"><div class="row"><span id="title"></span><small id="goal"></small></div><div class="rail"><div id="progress"></div></div></div>
+<i data-icon="arrow"></i>
+</button>
+</div>
+<nav><button data-tab="0"><i data-icon="up"></i>Upgrades</button><button data-tab="1"><i data-icon="swords"></i>Fight</button><button data-tab="2"><i data-icon="city"></i>Empire</button></nav>
+<article></article>
+<div id="notice" hidden></div>
+<div id="overlay" hidden><div class="modal"></div></div>
+</main>
+<script src="engine.js"></script><script src="ui.js"></script>
+</body></html>
