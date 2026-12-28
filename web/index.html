@@ -1,33 +1,60 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Stoop Empire</title>
 <link rel="preload" href="fight.png" as="image">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="workshop.css">
+<link rel="stylesheet" href="battle.css">
 <body>
 <main>
 <header><i data-icon="crown"></i><h1>STOOP <em>EMPIRE</em></h1><button id="sound" aria-label="Toggle sound"></button><button id="help" data-icon="info" aria-label="How to play"></button></header>
-<section id="scene">
+<section id="street" class="page">
+<button id="scene" aria-label="Street action">
+<canvas id="sky"></canvas>
 <div class="tag"><i data-icon="pin"></i><span id="district"></span></div>
-<div class="wallet">
-<label>CASH</label>
-<strong id="cash"></strong>
-<div class="stats"><i data-icon="bolt"></i><span id="tap"></span><small>/ tap</small><b></b><i data-icon="clock"></i><span id="idle"></span><small>/ sec</small></div>
+<div class="wallet"><label>CASH</label><strong id="cash"></strong><div class="stats"><i data-icon="bolt"></i><span id="tap"></span><small>/ sale</small><b></b><i data-icon="runner"></i><span id="idle"></span></div></div>
+</button>
+<div id="action">
+<div class="row"><div class="flex"><i id="productIcon"></i><span id="inventory"></span></div><span id="capacity"></span></div>
+<div id="slots"></div>
+<button id="sell" class="primary"><i id="symbol"></i><span id="verb"></span><span id="combo"></span><div id="timer"></div></button>
+</div>
+<button id="rank">
+<canvas id="walk"></canvas>
+<div class="row"><span id="title"></span><span id="goal"></span></div>
+<div class="rail"><div id="progress"></div></div>
+</button>
+</section>
+<section id="work" class="page" hidden>
+<div class="strip row"><span class="balance"></span><button class="pouch" data-go="street"></button></div>
+<div id="steps"></div>
+<div id="workshop"></div>
+<div id="batch" class="row"><div><label id="batchLabel"></label><div id="workStatus"></div></div><button id="return" data-go="street"></button></div>
+</section>
+<section id="crew" class="page" hidden>
+<div class="strip row"><span class="balance"></span><button class="pouch" data-go="street"></button></div>
+<div class="scroll">
+<div class="row"><h2>Crew & gear</h2><small id="owned"></small></div>
+<div id="shop"></div>
 </div>
 </section>
-<div id="action">
-<button id="sell"><i data-icon="money"></i><span id="verb"></span><span id="combo"></span><div id="timer"></div></button>
-<button id="rank">
-<div class="badge" id="level"></div>
-<div class="growth"><div class="row"><span id="title"></span><small id="goal"></small></div><div class="rail"><div id="progress"></div></div></div>
-<i data-icon="arrow"></i>
-</button>
-</div>
-<nav><button data-tab="0"><i data-icon="up"></i>Upgrades</button><button data-tab="1"><i data-icon="swords"></i>Fight</button><button data-tab="2"><i data-icon="city"></i>Empire</button></nav>
-<article></article>
+<section id="turf" class="page" hidden><div class="scroll" id="rivals"></div></section>
+<nav>
+<button data-go="street" class="active"><i data-icon="city"></i>Street</button>
+<button data-go="work"><i data-icon="grower"></i><span id="workTab">Grow</span></button>
+<button data-go="crew"><i data-icon="crew"></i>Crew</button>
+<button data-go="turf"><i data-icon="swords"></i>Turf</button>
+</nav>
+<div id="arena" hidden></div>
 <div id="notice" hidden></div>
-<div id="overlay" hidden><div class="modal"></div></div>
+<div id="overlay" hidden><div class="modal" role="dialog" aria-modal="true"></div></div>
+<canvas id="fx"></canvas>
 </main>
-<script src="engine.js"></script><script src="ui.js"></script>
+<script src="engine.js"></script>
+<script src="motion.js"></script>
+<script src="workshop.js"></script>
+<script src="battle.js"></script>
+<script src="ui.js"></script>
 </body></html>

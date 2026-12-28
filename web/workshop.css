@@ -1,0 +1,23 @@
+.ws-room{
+  display:flex; flex-direction:column; height:100%; position:relative;
+  background:#18122b; isolation:isolate; overflow:hidden; color:white;
+}
+.ws-room .ws-caption,.ws-room .ws-hint{
+  display:flex; align-items:center; gap:10px; flex-shrink:0; padding:0 16px;
+}
+.ws-room .ws-caption{
+  height:42px; background:linear-gradient(#241936,#211631); border-bottom:2px solid #5a3e78;
+}
+.ws-room .ws-name{font:23px/1 logo,sans-serif; color:#ffe093; text-transform:uppercase; letter-spacing:.3px}
+.ws-room .ws-track{flex:1; display:flex; max-width:110px; margin-left:auto; gap:4px}
+.ws-room .ws-track>span{flex:1; height:7px; background:#4c4062; border-radius:3px; overflow:hidden}
+.ws-room .ws-track b{display:block; height:100%; background:#63f8b7; transform-origin:left; transition:transform .14s ease-out}
+.ws-room .ws-count{font:18px head,sans-serif; min-width:30px; font-variant-numeric:tabular-nums; text-align:right}
+.ws-room canvas{flex:1; min-height:0; cursor:pointer; display:block; width:100%; touch-action:none; image-rendering:pixelated}
+.ws-room canvas:focus-visible{outline:2px solid #ffd453;outline-offset:-3px}
+.ws-room .ws-hint{
+  justify-content:center; min-height:36px; background:#171125; padding:4px 5px;
+  font:clamp(13px,3.9vw,17px)/1.15 body,sans-serif; text-align:center; color:#fcf2ff;
+}
+.ws-room .ws-hint:before{content:"";height:8px;width:8px;flex:none;background:#ffd453;transform:rotate(45deg);box-shadow:0 0 9px #ffda6d77}
+.ws-room .ws-wait:before{background:#6ae8ff;box-shadow:0 0 9px #6ae8ff88}

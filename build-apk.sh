@@ -28,7 +28,7 @@ if [[ ! -f "$platform" ]]; then
 fi
 fetch https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar 01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948
 
-for file in index.html ui.js engine.js style.css stoop.png fight.png heights.png; do
+for file in index.html ui.js engine.js style.css workshop.js workshop.css battle.js battle.css motion.js stoop.png fight.png heights.png mona.png crown.png; do
     if [[ ! -s web/$file ]]; then echo "Missing web/$file" >&2; exit 1; fi
 done
 out=$(mktemp -d)
