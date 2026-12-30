@@ -1,7 +1,7 @@
 // Pacing report. node tools/pace.mjs [minutes=90] [profile=normal|hard|casual|all] [override JSON for T] [seeds=2]
 // The bot plays like an eager player: fights a boss the moment it can, and after a loss farms until the odds look fair.
 import { createGame, T, fmt } from '../web/js/engine.js'; import * as D from '../web/js/data.js'; import { play } from './sim.mjs';
-export const PROFILES = { hard: [8, .9, .85], normal: [6, .6, .7], casual: [4, .35, .5] };
+import { PROFILES } from './profiles.mjs';
 const [, , min = '90', prof = 'normal', over = '{}', seeds = '2'] = process.argv; const o = JSON.parse(over);
 for (const k in o) if (k === 'pot' || k === 'crew' || k === 'hide' || k === 'up') { if (k === 'pot') D.PRODUCTS.forEach((p, i) => p.cost *= i ? o.pot * (o.potG || 1) ** (i - 1) : 1); if (k === 'crew') D.CREW.forEach((p, i) => p.cost *= i ? o.crew * (o.crewG || 1) ** (i - 1) : 1); if (k === 'hide') D.HIDEOUTS.forEach((h, i) => h.cost *= o.hide * (o.hideG || 1) ** (i - 1)); if (k === 'up') D.UPGRADES.forEach(u => u.cost *= o.up); } else if (k === 'jayG') D.JAY.growth = o.jayG; else if (k === 'gr') [...D.PRODUCTS, ...D.CREW].forEach(p => p.growth = o.gr); else if (k in T) T[k] = o[k];
 for (const name of prof === 'all' ? Object.keys(PROFILES) : [prof]) for (let seed = 1; seed <= +seeds; seed++) {

@@ -954,3 +954,6 @@ const SIGN_AT = 330 * 2.2;
 
 export const playIntro = (container, opts = {}) => play(container, [tuesday, micro, boom, crater, alley, pockets, finale], opts, 1.08);
 export const playSkipTown = (container, opts = {}) => play(container, [raid, highway], opts);
+
+// Building blocks for the story scenes in js/story/*.js
+export { play, clamp, lerp, seg, inn, out, io, back, spring, boing, rand, noise, stick, suburb, sootJay, alleySet, boxAt, rotor, chopper, beam, movingBox, bolts, INK, CREAM, FONT, NIGHT, TAU };

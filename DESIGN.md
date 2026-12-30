@@ -106,3 +106,29 @@ with a clear "fight again" button; everything not needed right now is hidden unt
 
 **Boss rules (engine.js header has the API):** bosses make moves you must counter by tapping them; rage below half; losing sets `s.rematch` customers to serve before you can fight again;
 `bosslose` says how close you were and what was short; `bossTips()` says what to buy.
+
+## 7. Character anatomy (owner rejected a thin-line "inked" redesign: keep the BIG BOLD OUTLINES and the detailed cartoony faces)
+
+The style is right; bodies that make no sense are not. For every arm and hand, in every sprite and variant, answer these before calling it done:
+1. *Hanging arm:* hand hangs from the wrist, fingers/knuckles point DOWN, wrist enters from the TOP. We see the back of the hand or its thumb side; the thumb is on the side nearest the body's front, pointing forward/down. Never fingers up, never a frontal "holding a bar" fist on a hanging arm.
+2. *Raised or holding hand:* the wrist enters from the forearm's direction, fingers wrap AROUND the object (object passes behind the fingers, in front of the palm), thumb on the opposite side from the fingers.
+3. Left and right hands are mirror images; thumbs never both on the same side unless the poses really differ.
+4. Shoulder -> elbow -> wrist is one believable chain with the same length on both sides; nothing floats, no limb grows out of the chest or passes through a prop, body or beard.
+5. Legs reach the hips, both feet stand on the ground line, props are held or standing, not hovering or clipping.
+6. Four fingers or mitten-with-three-lines, same count on every hand of a character. Eyes, nose, mouth sit on one face plane.
+
+## 8. Version 4: start from nothing, story, map, phone (owner's direction; overrides anything older that disagrees)
+
+Owner: "I want to start from nothing. Stuff should progressively unlock as you play. You start with one thing to do: tap one plant and tap the screen to sell it. That's it. No upgrades or nothing.
+You slowly unlock the upgrades and the co-workers and the people you meet. A bunch of short little cutscenes… a story. Box, tin can -> park bench in the middle of the city -> motel -> apartment -> trap house…
+I want it to be significant. Maybe there's a map tab and you can see how far you've made it, and scroll back. A game players play for multiple days, addicting, they think about it and want to come back.
+Main focus: a drug dealing simulator, idle, AFK: Schedule 1 + DarkRP + Clicker Heroes + Cookie Clicker. Art is good, just a little too bubbly."
+
+1. **`game.has(id)` is the only gate.** If a feature (data.js FEATURES) is not open, NOTHING of it is on screen: no lock icon, no greyed tab, no empty bar, no zero. A new game shows a tin can, a street, and not one number. The panel and tab bar do not exist until 'grow'; the tab bar appears only with the second tab.
+   Tabs: grow('grow') crew('jay') map('map') market('market') lab('lab') drip('drip') empire('home'). Hotbar slot 2 with 'seeds'. Room swipe with 'room'. Hype line with 'hype'. Block strip with 'blocks'. Goal chip with 'goals'. Skills with 'skills'. Auto with 'auto'. Phone chip with 'phone'. Trophies/stats sections with 'trophies', daily with 'map', Skip Town with 'skip'.
+2. **Opening a feature is a moment.** On 'feature' { f } with f.say: one compact card (icon, title, line), then the thing itself flies/slides into its place and pulses until used once. One at a time.
+3. **Story:** main.js plays scenes from js/story on the engine's 'story' event at the next calm moment. The Map lists the seen ones for replay.
+4. **Homes** are the chapters: box bench motel apartment trap growhouse warehouse mansion island. Each opens after that district's boss.
+5. **Map tab:** full-screen, scrollable city; every block a node on the road; beaten boss blocks are YOUR corners that fill with cash (`corners()`, `collectCorner`), homes, you-are-here pin, fog ahead, previous cities behind.
+6. **Phone:** texts with orders (`s.orders`, `deliver`). Hours-long, no punishment for ignoring.
+7. **Less bubbly UI:** tighter corners (8-10px instead of 16-22), fewer pills, flatter buttons (no glossy highlight bands), slightly thinner outlines on small things. Same colours, same fonts.

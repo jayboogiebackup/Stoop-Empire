@@ -34,7 +34,8 @@ const loc = ([d, w], c = HAIR) => tube(d, w, c.b, c.s, .16, 3.6) + `<path d="${d
 const under = list => list.map(([d, w]) => l(d, K, w + OW * 2)).join('');
 const bead = (x, y, r = 0) => `<rect x="${x - 7}" y="${y - 3.5}" width="14" height="7" rx="2.500" fill="#ffc21a" stroke="${K}" stroke-width="3" transform="rotate(${r} ${x} ${y})"/>`;
 const locsBack = c => under(LOCS_R) + LOCS_R.map(x => loc(x, c)).join('');
-const locsSide = c => under(LOCS_L) + LOCS_L.map(x => loc(x, c)).join('') + bead(49.5, 112, 4);
+const locsSide = (c, list = LOCS_L) => under(list) + list.map(x => loc(x, c)).join('') + bead(49.5, 112, 4);
+const NEAR_LOCS = LOCS_L.slice(1), locOuter = () => under([LOCS_L[0]]) + loc(LOCS_L[0]); // a raised arm passes in front of the outermost loc
 const ear = (s = SK) => sh('M78 79 C68 71 58 78 60 89 C61 100 70 104 78 99 Z', s.b, f('M58 92 C66 98 72 98 80 94 L80 106 L58 106 Z', s.s), OW * .9, 'M78 79 C68 71 58 78 60 89 C61 100 70 104 78 99') + l('M74 85 C68 82 65 88 69 93', s.s, 3.2) +
   e(67, 102, 4.8, 4.8, '#ffc21a', 3) + e(65.8, 100.6, 1.6, 1.6, '#fffbe6');
 
@@ -87,9 +88,9 @@ const cap = (c = CAP, logo = CROWN_LOGO(118, 39, 1.05)) => g(TILT,
 const TOP_LOCS_ALL = [['M108 32 C128 28 143 42 145 60', 11.5], ['M102 31 C78 22 60 44 61 68', 12.5], ['M110 33 C122 33 132 40 136 50', 12], ['M102 32 C86 28 72 44 72 63', 12.5], ['M108 34 C118 38 124 44 127 52', 12], ['M102 34 C92 34 83 44 84 57', 12.5], ['M103 35 C98 38 95 44 97 51', 12]];
 const hairTop = (c = HAIR, TOP_LOCS = TOP_LOCS_ALL) => g('translate(0 5.500) scale(1 .91)', under(TOP_LOCS) + f('M62 60 C62 36 80 28 104 28 C130 28 142 42 142 60 L112 58 L92 58 L62 64 Z', c.s) + TOP_LOCS.map(x => loc(x, c)).join(''));
 
-const head = (x, { hat = cap() } = {}) => locsBack() + faceBase() + locsSide() + ear() + features(x) + hat;
-const HEADMASK = () => `<path d="${FACE}" fill="#000" stroke="#000" stroke-width="${OW - 1.2}"/>` + [...LOCS_L, ...LOCS_R].map(([d, w]) => l(d, '#000', w + OW * 2 - 1.2)).join('');
-const behindHead = s => `<mask id="${PRE}_m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="260"><rect width="200" height="260" fill="#fff"/>${HEADMASK()}</mask><g mask="url(#${PRE}_m)">${s}</g>`;
+const head = (x, { hat = cap(), locs } = {}) => locsBack() + faceBase() + locsSide(HAIR, locs) + ear() + features(x) + hat;
+const HEADMASK = near => `<path d="${FACE}" fill="#000" stroke="#000" stroke-width="${OW - 1.2}"/>` + [...near, ...LOCS_R].map(([d, w]) => l(d, '#000', w + OW * 2 - 1.2)).join('');
+const behindHead = (s, near = LOCS_L) => `<mask id="${PRE}_m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="260"><rect width="200" height="260" fill="#fff"/>${HEADMASK(near)}</mask><g mask="url(#${PRE}_m)">${s}</g>`;
 
 /* ---------------------------------------------------------------- body */
 const TORSO = 'M76 124 C62 128 57 138 57 152 C58 170 59 184 62 198 C84 205 118 205 138 198 C141 184 143 168 143 152 C143 138 138 128 124 124 Z';
@@ -103,38 +104,49 @@ const torso = (HOOD = HOOD0) => sh(TORSO, HOOD.b,
 const collar = (HOOD = HOOD0, strings = 1) => sh('M58 132 C60 118 84 114 104 114 C126 114 144 120 146 132 C138 145 122 149 104 149 C86 149 68 145 58 132 Z', HOOD.b, f('M54 132 C76 145 126 146 150 128 L150 156 L54 156 Z', HOOD.s) + l('M66 133 C70 137 76 139 81 140.500', HOOD.h, 4), 5) +
   p('M86 124 C92 140 122 140 128 124 Z', '#2b2438', 4) + (strings ?
   tube('M92 146 C91 152 91 156 92 161', 4, '#fff', '#d0d0e8', .13, 3.4) + tube('M117 146 C119 150 119.500 153 119 157', 4, '#fff', '#d0d0e8', .13, 3.4) : '');
+// d runs shoulder top -> wrist -> armpit. Every arm is shoulder joint -> elbow -> wrist with about 32 + 26 units of bone.
 const ARMS = {
-  idleL: { d: 'M74 128 C54 132 42 156 41 182 L65 187 C67 172 71 162 76 153', sd: 'M80 140 C60 150 58 168 56 190 L80 190 Z', hl: 'M52 154 C49 161 47 168 46.500 174', cuff: 'M44 185 L62 188.500', q: ['M50 140 Q66 140 82 152', 'M42 158 Q56 158 72 168', 'M38 172 Q52 173 68 180'] },
-  idleR: { d: 'M126 128 C148 132 162 150 162 168 C161 183 148 191 135 194 L129 175 C137 173 140 168 138 163 C136 158 133 155 130 152', sd: 'M170 150 C160 172 150 180 126 182 L136 200 L170 196 Z', hl: 'M142 141 C148 145 152 150 153.500 155', cuff: 'M134 191 L129.500 177', q: ['M156 136 Q144 142 132 154', 'M168 158 Q152 158 138 164', 'M154 194 Q150 180 142 170'] },
-  sellR: { d: 'M126 128 C142 128 152 134 161 142 L153 164 C144 161 137 160 129 160', sd: 'M126 158 C138 150 150 152 166 157 L156 172 L120 170 Z', hl: 'M138 135 C143 136 147 138 151 141', cuff: 'M160 146 L154.500 161', q: ['M136 126 Q142 142 134 162', 'M150 130 Q152 146 144 166'] },
-  cheerL: { d: 'M74 128 C58 122 48 104 41 78 L20 84 C26 122 48 156 74 162', sd: 'M16 100 C32 132 48 150 72 164 L20 170 Z', hl: 'M36 90 C39 101 43 111 48 119', cuff: 'M22 83 L39 78', q: ['M20 104 Q34 104 46 98', 'M30 128 Q42 122 52 112', 'M46 150 Q54 138 62 124'] },
-  cheerR: { d: 'M126 128 C142 124 150 114 155 99 L176 108 C168 136 152 158 128 162', sd: 'M182 96 C166 132 150 150 130 164 L190 170 Z', hl: 'M157 108 C154 115 150 121 146 125', cuff: 'M157 98 L173 105', q: ['M166 128 Q158 120 150 110', 'M152 150 Q146 138 140 124'] },
-  downR: { d: 'M126 128 C146 132 158 156 159 182 L135 187 C133 172 129 162 124 153', sd: 'M150 140 C152 156 150 172 144 190 L170 190 L166 140 Z', hl: 'M138 142 C142 148 144 154 145 160', cuff: 'M138 188.500 L156 185', q: ['M150 140 Q134 140 118 152', 'M158 158 Q144 158 128 168', 'M162 172 Q148 173 132 180'] }
+  idleL: { d: 'M74 128 C53 132 40 154 38 183 L62 187 C64 171 69 161 76 152', sd: 'M80 140 C62 150 56 168 54 192 L80 192 Z', hl: 'M50 154 C47 161 45 167 44.500 173', cuff: 'M41 186 L59 189', q: ['M48 140 Q64 140 80 152', 'M40 158 Q54 158 70 168', 'M36 172 Q50 173 66 180'] },
+  idleR: { d: 'M126 128 C146 126 170 138 180 154 C184 161 181 167 176 172 L158 191 L141 175.500 L153 163 C150 158 142 153 133 151', sd: 'M186 150 C180 166 164 176 150 184 L160 196 L190 176 Z M128 144 C140 146 152 152 158 162 L148 172 L124 156 Z', hl: 'M143 136 C151 138 159 142 165 147.500', cuff: 'M156.500 191 L143 178.500', q: ['M150 128 Q142 142 136 154', 'M170 138 Q158 148 152 162', 'M184 166 Q168 166 154 160', 'M172 180 Q162 174 148 168'] },
+  sellR: { d: 'M126 128 C141 130 149 141 151 156 L160 152 L169 172 L147 182 C135 187 126 182 123 172 C121 165 120 158 119 151', sd: 'M112 168 C130 178 150 172 172 160 L176 180 L140 194 L112 184 Z', hl: 'M137 137 C141 141 143 146 144.500 151', cuff: 'M160.500 154.500 L167.500 170', q: ['M150 140 Q134 144 118 156', 'M152 158 Q138 164 122 172', 'M152 154 Q156 168 150 186'] },
+  cheerL: { d: 'M74 128 C64 131 55 131 49 127 C44 122 40 114 37 105 L14.500 110 C16 129 24 147 38 155 C49 161 62 163 74 162', sd: 'M14 130 C26 146 44 154 74 161 L74 170 L20 170 Z', hl: 'M31 117 C33 125 37 131 42 135', cuff: 'M16.500 108.500 L35 104.500', q: ['M16 130 Q32 130 46 122', 'M28 150 Q38 142 48 128', 'M52 164 Q52 148 60 128'] },
+  cheerR: { d: 'M126 128 C136 131 145 131 151 127 C156 122 160 114 163 105 L185.500 110 C184 129 176 147 162 155 C151 161 138 163 126 162', sd: 'M186 104 C180 130 164 150 126 161 L126 170 L190 170 Z', hl: 'M168 116 C166 124 162 130 157 134', cuff: 'M183.500 108.500 L165 104.500', q: ['M184 130 Q168 130 154 122', 'M172 150 Q162 142 152 128', 'M148 164 Q148 148 140 128'] },
+  downR: { d: 'M126 128 C147 132 160 154 162 183 L138 187 C136 171 131 161 124 152', sd: 'M152 140 C155 156 152 172 146 192 L172 192 L168 140 Z', hl: 'M139 142 C143 148 146 154 147.500 160', cuff: 'M141 189 L159 186', q: ['M152 140 Q136 140 120 152', 'M160 158 Q146 158 130 168', 'M164 172 Q150 173 134 180'] }
 };
 const arm = (k, s = HOOD0) => { const a = ARMS[k]; return sh(a.d + ' Z', s.b, f(a.sd, s.s) + (s.quilt ? a.q.map(d => l(d, K, 3.2)).join('') : '') + l(a.hl, s.h, s.shine || 4) + (s.shine ? l(a.hl, '#fffbe6', 2) : ''), OW, a.d) + cuff(a.cuff, s.r, s.cw || 8); };
 const HO = 4.6; // hand outline
+// Every hand is palm + four fingers + thumb. Viewer's-left hands as drawn; mirror for the other side.
 const HANDS = {
-  // hanging, relaxed curl
-  idleL: () => g('translate(50 201) rotate(6)', union([['M-1 -4 L-1 4', 19], ['M-7 4 L-6 11', 7.5], ['M0 5 L0 13', 7.5], ['M6 4 L6 10', 7.5]], SK, HO) + l('M-3.500 14 L-3.500 8 M3.200 14 L3.200 8', K, 2.4) + tube('M8 -6 C13 -2 13 3 10 7', 6.5, SK.b, SK.s, .13, 3)),
-  // knuckles resting on the pocket
-  idleR: () => g('translate(114 183) rotate(-12)', union([['M4 0 L0 0', 20], ['M-2 -6 L-9 -5', 7.5], ['M-2 .5 L-11 1', 7.5], ['M-2 7 L-8 7', 7.5]], SK, HO) + l('M-13 -2 L-6 -2.300 M-12.500 4.300 L-6 4', K, 2.4) + tube('M9 -8 C4 -14 -2 -14 -5 -11', 6.5, SK.b, SK.s, .13, 3)),
-  open: () => union([['M-2 0 L3 0', 20], ['M-7 -4 L-12 -17', 7.5], ['M0 -5 L-1 -22', 7.5], ['M7 -4 L10 -18', 7.5], ['M9 3 L19 -3', 7.5]], SK, HO) + l('M-5 3 C-1 6 4 5 7 1', SK.s, 2.6),
-  palm: () => union([['M0 0 L6 1', 17], ['M4 -2 L17 0', 7.5], ['M4 4 L15 6.500', 7.5]], SK, HO) + l('M9 2.500 L18 4', K, 2.4)
+  // hanging from the wrist (origin), fingers down, thumb on the body's front side
+  down: (c = SK) => union([['M-.5 0 L-.5 8', 18], ['M-7.300 9 L-7 16.500', 5.8], ['M-2.600 9 L-2.400 19.500', 5.8], ['M2.200 9 L2.200 19.500', 5.8], ['M6.700 9 L6.500 16', 5.8]], c, HO) + l('M-4.900 14 V20 M-.1 14.500 V21.500 M4.500 14 V20', K, 2.1) + tube('M7.500 0 C12.500 3 13.500 7 11.500 12', 6.4, c.b, c.s, .13, 3.4),
+  // resting on the hip: wrist = origin, fingers point left across the hip, thumb tucked behind
+  hip: (c = SK) => union([['M0 0 L-7 0', 18], ['M-8 -6.800 L-15.500 -6.500', 5.8], ['M-8 -2.200 L-19 -2', 5.8], ['M-8 2.500 L-19 2.700', 5.8], ['M-8 7 L-15.500 7', 5.8]], c, HO) + l('M-13 -4.300 H-20 M-13 .3 H-21.500 M-13 4.900 H-20', K, 2.1),
+  // raised, palm to us: origin = palm centre, thumb towards the head
+  open: (c = SK) => union(OPEN, c, HO) + l('M-6 5 C-2 8 3 7 6 2', c.s, 2.6)
 };
+const OPEN = [['M-1 2 L1 2', 19], ['M-6.500 -3 L-10.500 -12.500', 6.4], ['M-2.500 -5 L-4 -18', 6.4], ['M2 -5 L3 -18.500', 6.4], ['M6 -3 L9.500 -14.500', 6.4], ['M5 6 L15 -.5', 6.8]];
 const nug = (x, y, r, b = '#5fd43a', s = '#2f9e2f') => sh(`M${x - r} ${y + r * .3} C${x - r * 1.2} ${y - r * .5} ${x - r * .4} ${y - r * 1.2} ${x} ${y - r} C${x + r * .7} ${y - r * 1.2} ${x + r * 1.3} ${y - r * .3} ${x + r} ${y + r * .3} C${x + r} ${y + r} ${x - r * .8} ${y + r * 1.1} ${x - r} ${y + r * .3} Z`, b, e(x + r * .6, y + r * .7, r, r * .8, s) + e(x - r * .3, y - r * .4, r * .25, r * .2, '#c9ff8f'), 2.6);
 const baggie = () => sh('M-15 -18 L15 -18 C16 -6 16 8 15 17 C6 20 -6 20 -15 17 C-16 8 -16 -6 -15 -18 Z', '#dff4ff', nug(6, 0, 6) + nug(-6, 1, 6.5) + nug(-7, 12, 6.5) + nug(6, 12, 7) + f('M15 -20 L10 -8 L10 22 L20 22 L20 -20 Z', '#9ecbe8', .55) + l('M-10.500 -8 L-10.500 10', '#fff', 3), 4.6) + sh('M-16 -20 L16 -20 L16 -12 L-16 -12 Z', '#ff3d9a', f('M-20 -15 H20 V-10 H-20 Z', '#c21f74'), 4);
+const FOOT_R = 121, FOOT_L = 72; // sole centres of both feet, shared by every shoe
 const legs = () => {
-  const leg = (dx) => g(`translate(${dx} 0)`, sh('M-16 192 C-17 208 -16 222 -13 234 L12 234 C15 222 16 208 16 192 Z', JOG.b, f('M5 190 C9 205 7 220 3 236 L20 236 L20 190 Z', JOG.s) + f('M-20 192 H20 V203 C6 208 -8 208 -20 203 Z', JOG.s) + l('M-9 196 C-10 210 -9 222 -7 234', '#ffc21a', 5)));
-  return leg(80) + leg(119);
+  const leg = (dx) => g(`translate(${dx} 0)`, sh('M-15 192 C-16 208 -17 222 -15 234 L11 234 C14 222 15 208 15 192 Z', JOG.b, f('M5 190 C8 205 6 220 2 236 L20 236 L20 190 Z', JOG.s) + f('M-20 192 H20 V203 C6 208 -8 208 -20 203 Z', JOG.s) + l('M-8.500 196 C-10 210 -10 222 -9 234', '#ffc21a', 5)));
+  return leg(77.5) + leg(122.5);
 };
 const SHOE = 'M-17 -25 C-10 -21 2 -21 9 -25 C12 -17 22 -15 27 -10 C31 -6 31 0 30 0 L-19 0 C-22 -8 -21 -18 -17 -25 Z';
 const shoe = (x) => g(`translate(${x} 249)`, sh(SHOE, '#ffffff', f('M14 -26 L8 -8 L34 -8 L34 4 L-24 4 L-24 -8 L0 -8 Z', '#cdcfe8') + f('M-14 -26 C-6 -20 4 -20 12 -26 L12 -20 C4 -15 -8 -15 -18 -20 Z', '#cdcfe8') + f('M-24 -7 H34 V2 H-24 Z', '#fff') + f('M-24 -3 H34 V4 H-24 Z', '#cdcfe8') + f('M-20 -19 L-10 -17 L-12 -8 L-24 -8 Z', '#ffc21a')) + l('M-18 -7.500 L28 -7.500', K, 3) + l('M4 -19 L9 -15.500 M0 -15.500 L5 -12', K, 2.6));
-const shoes = () => shoe(118) + shoe(76);
+const shoes = () => shoe(FOOT_R) + shoe(FOOT_L);
 
+const flip = s => g('translate(200 0) scale(-1 1)', s);
+const HAND_L = 'translate(49 190) rotate(4)', HAND_UP = 'translate(22.500 91) rotate(-5)';
+// Bag held up like a phone: palm behind it, thumb over the near edge, four fingertips curling round the far edge.
+const sellBag = 'translate(172 140) rotate(5)';
+const bagPalm = (c = SK) => union([['M-6 26 L-4 17', 17], ['M-8 18 L8 14', 15]], c, HO);
+const bagGrip = (c = SK) => [-4.500, 1, 6.500, 11.500].map((y, i) => tube(`M${[16.5, 17.5, 17.5, 16][i]} ${y} L10 ${y + .5}`, 5.6, c.b, c.s, .13, 3)).join('') + tube('M-13 17 C-16 10 -14 4 -9 -1', 7, c.b, c.s, .13, 3.6);
 const POSE = {
-  idle: st => HANDS.idleL() + arm('idleL', st) + arm('idleR', st) + HANDS.idleR(),
-  sell: st => HANDS.idleL() + arm('idleL', st) + g('translate(177 134) rotate(7)', baggie()) + g('translate(170 159)', HANDS.palm()) + arm('sellR', st),
-  cheer: st => g('translate(26 64) rotate(-10)', HANDS.open()) + arm('cheerL', st) + g('translate(172 90) rotate(14) scale(-1 1)', HANDS.open()) + arm('cheerR', st)
+  idle: st => g(HAND_L, HANDS.down()) + arm('idleL', st) + g('translate(145 186) rotate(-24)', HANDS.hip()) + arm('idleR', st),
+  sell: st => g(HAND_L, HANDS.down()) + arm('idleL', st) + g(sellBag, bagPalm() + g('translate(0 -8)', baggie()) + bagGrip()) + arm('sellR', st),
+  cheer: st => g(HAND_UP, HANDS.open()) + arm('cheerL', st) + flip(g(HAND_UP, HANDS.open())) + arm('cheerR', st),
+  down: st => g(HAND_L, HANDS.down()) + arm('idleL', st) + flip(g(HAND_L, HANDS.down())) + arm('downR', st)
 };
 const body = (pose, h) => legs() + shoes() + torso(h) + pose + collar(h);
 POSE.blink = POSE.idle;
@@ -203,7 +215,7 @@ const FITS = {
     neck: () => sh('M66 131 C70 120 88 115 104 115 C122 115 138 120 142 131 L128 143 L104 134 L80 143 Z', '#8a3ff0', f('M104 134 L128 143 L150 130 L140 118 Z', '#5a1fb0'), 4.6) + p('M86 122 C92 134 122 134 128 122 Z', SK.s, 4) + sh('M97 138 H111 L108 149 H100 Z', '#35d6ff', f('M105 134 H114 V152 H105 Z', '#1a9fd0'), 4) }
 };
 const lips = () => g('translate(93 166) rotate(-5)', sh('M-19 -1 C-14 -8 -7 -13 -4 -12 C-1.500 -11.500 0 -9.500 0 -9.500 C0 -9.500 1.500 -11.500 4 -12 C7 -13 14 -8 19 -1 C13 9 7 12 0 12 C-7 12 -13 9 -19 -1 Z', '#ff3d5a', f('M-20 2 C-10 8 10 8 20 0 L20 16 L-20 16 Z', '#c01f3a') + l('M-9 5 C-6 7 -4 7.500 -1 7.500', '#ff9db0', 2.6), 4) + l('M-16 -1 C-8 -3 -4 -1 0 0 C4 -1 8 -3 16 -1', K, 3.2));
-const fit = (id, pose) => { const q = FITS[id]; const b = q.body() + (q.lips ? lips() : ''), a = POSE[pose](q.st); return behindHead((pose === 'cheer' && id !== 'puffer' ? a + b : b + a) + q.neck()); };
+const fit = (id, pose) => { const q = FITS[id]; const b = q.body() + (q.lips ? lips() : ''), a = POSE[pose](q.st); return behindHead((pose === 'cheer' && id !== 'puffer' ? a + b : b + a) + q.neck(), pose === 'cheer' ? NEAR_LOCS : LOCS_L); };
 
 /* ---------------------------------------------------------------- feet, local origin = sole centre like shoe() */
 const FEET = {
@@ -213,8 +225,8 @@ const FEET = {
   skate: () => [-12, 1, 14, 26].map(x => e(x, 4, 5.3, 5.3, '#ff3d9a', 3.4) + e(x, 4, 2, 2, '#fff')).join('') + sh('M-18 -8 H31 L29 1 H-16 Z', '#cfd5f2', f('M-20 -3 H34 V4 H-20 Z', '#8a90b5'), 4) + sh('M-20 -40 C-12 -37 2 -37 9 -40 C10 -30 13 -25 21 -22 C30 -19 33 -12 32 -6 L-21 -6 C-24 -14 -22 -28 -20 -40 Z', '#35d6ff', f('M8 -40 L6 -14 L36 -14 L36 0 L-26 0 L-26 -10 L0 -10 L2 -40 Z', '#1593c4') + f('M-26 -20 C-10 -20 -4 -26 -2 -44 L-26 -44 Z', '#ff3d9a') + l('M-15 -33 L-14 -26', '#ffa6d4', 3) + l('M16 -20 C21 -19 25 -17 27 -14', '#c4f6ff', 3)) + l('M3 -31 L10 -29 M5 -25 L13 -22', '#fff', 3) + p('M-9 -21 L-1 -23 L-4 -17 L3 -18 L-8 -8 L-5 -14 L-11 -13 Z', '#ffe45c', 2.4),
   rocket: () => sh('M-15 -5 L-13 3 L-8 8 L-4 4 L0 10 L5 4 L10 9 L15 3 L20 8 L26 -5 Z', '#ff8a2b', f('M-9 -5 L-7 2 L-3 1 L0 5 L5 1 L9 4 L14 0 L19 2 L21 -5 Z', '#ffe45c'), 3.6) + sh('M-20 -10 L-31 -1 C-31 -12 -27 -20 -20 -25 Z', '#ffc21a', f('M-24 -10 L-34 2 L-20 2 Z', '#e08a12'), 4.4) + sh('M-20 -42 C-12 -39 2 -39 9 -42 C10 -32 14 -27 22 -24 C32 -20 34 -12 33 -4 L-21 -4 C-24 -14 -22 -30 -20 -42 Z', '#ff4545', f('M8 -42 L6 -14 L38 -14 L38 0 L-26 0 L-26 -10 L0 -10 L2 -42 Z', '#b81f38') + f('M-26 -44 H14 V-34 H-26 Z', '#cfd5f2') + f('M4 -44 H14 V-34 H4 Z', '#8a90b5') + f('M-26 -11 H38 V0 H-26 Z', '#cfd5f2') + f('M-26 -7 H38 V0 H-26 Z', '#8a90b5') + l('M18 -21 C23 -20 26 -18 28 -15', '#ffb0a8', 3)) + l('M-21 -34 H9 M-22 -11.500 H32', K, 3) + e(-6, -22, 6.5, 6.5, '#35d6ff', 3.6) + e(-8, -24, 2, 1.8, '#fff') + e(14, -15.500, 1.6, 1.6, '#fff')
 };
-const pair = k => g('translate(118 249)', FEET[k]()) + g('translate(76 249)', FEET[k]());
-const FEET_WORN = { socks: () => g('translate(76 249)', FEET.sock()), crocs: () => pair('croc'), kicks: () => pair('kick'), skates: () => pair('skate'), rockets: () => pair('rocket') };
+const pair = k => g(`translate(${FOOT_R} 249)`, FEET[k]()) + g(`translate(${FOOT_L} 249)`, FEET[k]());
+const FEET_WORN = { socks: () => g(`translate(${FOOT_L} 249)`, FEET.sock()), crocs: () => pair('croc'), kicks: () => pair('kick'), skates: () => pair('skate'), rockets: () => pair('rocket') };
 const FEET_KEY = { socks: 'sock', crocs: 'croc', kicks: 'kick', skates: 'skate', rockets: 'rocket' };
 
 /* ---------------------------------------------------------------- sprites */
@@ -222,17 +234,18 @@ export const HEROES = {};
 const S = (id, w, h, fn, ow = 5.5) => { PRE = id; N = 0; OW = ow; HEROES[id] = { w, h, svg: fn() }; };
 const POSES = ['idle', 'blink', 'sell', 'cheer'];
 for (const x of POSES) {
-  S(`jay_${x}`, 200, 260, () => body(POSE[x]()) + head(x));
-  S(`jay_${x}_nohat`, 200, 260, () => body(POSE[x]()) + head(x, { hat: hairTop() }));
+  const up = x === 'cheer', locs = up ? NEAR_LOCS : LOCS_L;
+  S(`jay_${x}`, 200, 260, () => (up ? locOuter() : '') + body(POSE[x]()) + head(x, { locs }));
+  S(`jay_${x}_nohat`, 200, 260, () => (up ? locOuter() : '') + body(POSE[x]()) + head(x, { hat: hairTop(), locs }));
 }
-S('jay_shock', 200, 260, () => body(POSE.cheer()) + head('shock', { hat: hairTop(HAIR, TOP_LOCS_ALL.slice(3)) + g('translate(9 -3) rotate(8 100 40) scale(.93 .9)', cap()) }));
-S('jay_sad', 200, 260, () => body(HANDS.idleL() + arm('idleL') + g('translate(200 0) scale(-1 1)', HANDS.idleL()) + arm('downR')) + g('translate(3 7) rotate(5 104 124)', head('sad')));
+S('jay_shock', 200, 260, () => locOuter() + body(POSE.cheer()) + head('shock', { locs: NEAR_LOCS, hat: hairTop(HAIR, TOP_LOCS_ALL.slice(3)) + g('translate(9 -3) rotate(8 100 40) scale(.93 .9)', cap()) }));
+S('jay_sad', 200, 260, () => body(POSE.down()) + g('translate(3 7) rotate(5 104 124)', head('sad')));
 const puff = (x, y, r, c = '#8b84a3', h = '#b9b3cf') => sh(`M${x - r} ${y + r * .5} C${x - r * 1.7} ${y - r * .1} ${x - r * 1.1} ${y - r * 1.1} ${x - r * .4} ${y - r * .8} C${x - r * .1} ${y - r * 1.6} ${x + r * 1.1} ${y - r * 1.3} ${x + r * .9} ${y - r * .4} C${x + r * 1.7} ${y - r * .1} ${x + r * 1.4} ${y + r * .8} ${x + r * .7} ${y + r * .7} C${x + r * .3} ${y + r * 1.2} ${x - r * .7} ${y + r * 1.1} ${x - r} ${y + r * .5} Z`, h, e(x + r * .5, y + r * .5, r * 1.1, r * .7, c), 4);
 S('jay_soot', 200, 260, () => {
   const H = { b: '#8a6a32', s: '#5e4527', h: '#b08c4a', r: '#4d3823', d: '#35281c' }, B = { b: '#3b2c2c', s: '#241a1f', h: '#5c4848' };
   const UP = [['M80 48 C70 38 64 32 52 30', 11], ['M88 44 C82 32 78 26 74 16', 11.5], ['M126 44 C134 34 138 28 148 24', 11], ['M116 42 C120 30 122 24 124 14', 11.5], ['M102 44 C100 32 102 22 98 12', 12]];
-  const out = body(HANDS.idleL() + arm('idleL', H) + g('translate(200 0) scale(-1 1)', HANDS.idleL()) + arm('downR', H), H) +
-    g('translate(76 249)', f(SHOE, '#1d1030', .5)) + g('translate(118 249)', f(SHOE, '#1d1030', .5)) + p('M68 176 L74 168 L78 175 L84 171 L82 182 L74 185 Z', '#2b2438', 3.4) + p('M128 196 L132 186 L137 191 L142 184 L141 200 Z', '#2b2438', 3.4) +
+  const out = body(POSE.down(H), H) +
+    [FOOT_L, FOOT_R].map(x => g(`translate(${x} 249)`, f(SHOE, '#1d1030', .5))).join('') + p('M68 176 L74 168 L78 175 L84 171 L82 182 L74 185 Z', '#2b2438', 3.4) + p('M108 195 L111 185 L116 190 L121 183 L123 194 Z', '#2b2438', 3.4) +
     under(LOCS_R) + LOCS_R.map(x => loc(x, B)).join('') + faceBase() + under(LOCS_L) + LOCS_L.map(x => loc(x, B)).join('') + ear() +
     under(UP) + UP.map(x => loc(x, B)).join('') + sh('M58 70 C56 48 76 38 104 38 C130 38 148 48 146 68 C134 60 120 62 112 56 C100 64 74 60 58 70 Z', B.b, f('M60 74 C76 58 100 66 112 58 C120 64 134 62 150 72 L150 52 L60 58 Z', B.s) + l('M74 52 C78 48 84 46 90 45', B.h, 3.5)) +
     UP.map(([d]) => { const [x, y] = d.split(' ').slice(-2).map(Number); return e(x, y, 4, 4, '#ff8a2b') + e(x - .5, y - .5, 2, 2, '#ffe45c'); }).join('') +
@@ -288,12 +301,12 @@ for (const [id, b] of Object.entries(FEET_BOX)) S(`icon_gear_${id}`, 100, 100, (
 const BLUE = { b: '#3f7df0', s: '#2453b8', h: '#8db8ff' }, NAVY = { b: '#26397f', s: '#182459', h: '#4a63b8' }, PINK = { b: '#f7b08a', s: '#dd8262', h: '#ffd3b5' };
 const badge = (x, y, k) => g(`translate(${x} ${y}) scale(${k})`, sh('M0 -11 L4 -6 L11 -7 L9 0 C9 6 5 10 0 13 C-5 10 -9 6 -9 0 L-11 -7 L-4 -6 Z', '#ffc21a', f('M1 -14 H14 V16 H1 Z', '#e08a12'), 3.6) + e(0, 0, 2.8, 2.8, '#fff3d6'));
 const crumbs = a => a.map(([x, y, r]) => e(x, y, r, r * .85, '#fff')).join('');
-const donut = (x, y, k, r = 0) => g(`translate(${x} ${y}) rotate(${r}) scale(${k})`, sh('M-17 1 A17 16 0 1 1 17 1 A17 16 0 1 1 -17 1 Z M-5 0 A5 4.600 0 1 0 5 0 A5 4.600 0 1 0 -5 0 Z', '#e0a052', f('M-20 6 C-8 14 10 14 20 2 L20 20 L-20 20 Z', '#b8742c')) + sh('M-14 -1 C-15 -13 14 -14 14.500 0 C15 7 10 5 8 8 C5 11 3 6 0 8 C-3 11 -6 6 -8 8 C-12 10 -13.500 4 -14 -1 Z M-5 0 A5 4.600 0 1 0 5 0 A5 4.600 0 1 0 -5 0 Z', '#ff6fb5', l('M-9 -5 C-7 -8 -4 -9 -1 -9.500', '#ffc4e0', 3), 3) + l('M-9 2 L-10 5 M7 -7 L10 -6 M10 1 L9 4 M2 -8 L3 -6', '#fff3a8', 2.4) + l('M-3 7.500 L0 7 M-11 -3 L-9.500 -4', '#35d6ff', 2.4));
+const donut = (x, y, k, r = 0) => g(`translate(${x} ${y}) rotate(${r}) scale(${k})`, sh('M-17 1 A17 16 0 1 1 17 1 A17 16 0 1 1 -17 1 Z M-5 0 A5 4.600 0 1 0 5 0 A5 4.600 0 1 0 -5 0 Z', '#e0a052', f('M-20 6 C-8 14 10 14 20 2 L20 20 L-20 20 Z', '#b8742c'), 3.8) + sh('M-14 -1 C-15 -13 14 -14 14.500 0 C15 7 10 5 8 8 C5 11 3 6 0 8 C-3 11 -6 6 -8 8 C-12 10 -13.500 4 -14 -1 Z M-5 0 A5 4.600 0 1 0 5 0 A5 4.600 0 1 0 -5 0 Z', '#ff6fb5', l('M-9 -5 C-7 -8 -4 -9 -1 -9.500', '#ffc4e0', 3), 3) + l('M-9 2 L-10 5 M7 -7 L10 -6 M10 1 L9 4 M2 -8 L3 -6', '#fff3a8', 2.4) + l('M-3 7.500 L0 7 M-11 -3 L-9.500 -4', '#35d6ff', 2.4));
 const copLegs = () => [128, 84].map(x => g(`translate(${x} 0)`, sh('M-17 196 C-17 212 -15 224 -13 236 L13 236 C15 224 17 212 17 196 Z', NAVY.b, f('M6 190 L4 240 L22 240 L22 190 Z M-20 190 H20 V212 H-20 Z', NAVY.s)) + sh('M17 226 C10 229 0 229 -6 226 C-10 232 -20 232 -26 238 C-30 243 -29 249 -28 249 L18 249 C21 241 20 232 17 226 Z', '#3a324c', f('M-30 243 H22 V252 H-30 Z', '#1f1a2b') + l('M-20 238 C-17 236 -14 235 -11 234.500', '#8579a8', 3.4)))).join('');
 const BELLY = 'M70 126 C44 136 34 160 38 182 C41 200 62 210 104 210 C146 210 164 198 166 178 C168 152 158 134 134 126 Z';
 const copBody = () => sh(BELLY, BLUE.b, f('M140 118 C158 150 146 188 96 200 L96 214 L176 214 L176 118 Z', BLUE.s) + l('M50 156 C46 164 46 172 48 179', BLUE.h, 5) + f('M30 186 C62 202 140 202 172 180 L172 214 L30 214 Z', '#3a324c') + f('M100 198 C140 199 160 190 172 182 L172 214 L100 214 Z', '#231d30')) + l('M39 187 C66 201 140 201 165 183', K, 4) +
   p('M76 192 L97 194.500 L97 207 L76 205 Z', '#ffc21a', 4) + l('M83 199 H90', K, 3) + l('M88 142 C84 158 82 174 82 190', BLUE.s, 3.6) + e(86.500, 158, 2.6, 2.6, '#fff3d6', 2.4) + e(83.500, 175, 2.6, 2.6, '#fff3d6', 2.4) +
-  p('M84 128 L68 134 L74 147 L87 140 Z M88 128 L108 132 L104 146 L90 140 Z', BLUE.h, 4) + p('M82 137 L93 137 L91 145 L96 166 L87 174 L80 165 L84 145 Z', NAVY.b, 4) + badge(122, 156, 1.1) + crumbs([[60, 160, 2], [66, 166, 1.5], [58, 172, 1.4], [71, 157, 1.4], [104, 170, 1.6], [98, 178, 1.3], [70, 178, 1.7]]) + p('M146 186 L158 181 L161 200 L149 205 Z', '#231d30', 4);
+  p('M84 128 L68 134 L74 147 L87 140 Z M88 128 L108 132 L104 146 L90 140 Z', BLUE.h, 4) + p('M82 137 L93 137 L91 145 L96 166 L87 174 L80 165 L84 145 Z', NAVY.b, 4) + badge(122, 156, 1.1) + crumbs([[60, 160, 2], [66, 166, 1.5], [58, 172, 1.4], [71, 157, 1.4], [104, 170, 1.6], [98, 178, 1.3], [70, 178, 1.7]]);
 const copFace = look => {
   const keep = SK; SK = PINK;
   const o = sh('M52 66 C48 78 46 92 50 104 C54 120 74 130 98 130 C124 130 144 120 147 102 C149 88 147 74 143 60 Z', PINK.b, f('M150 50 L150 134 L60 134 C104 130 134 112 136 60 Z', PINK.s) + f('M44 56 H150 V72 C116 64 80 66 46 78 Z', PINK.s) + e(108, 104, 8, 5, '#ff8f7a', 0, -6)) +
@@ -307,16 +320,21 @@ const copFace = look => {
     sh('M50 58 C34 48 36 32 52 26 C76 16 128 14 146 26 C160 34 158 48 146 56 Z', NAVY.b, f('M170 10 L170 64 L40 64 L40 48 C80 52 140 46 142 14 Z', NAVY.s) + l('M54 35 C64 29 76 27 86 26', NAVY.h, 5)) + sh('M50 52 C80 44 118 43 146 50 L147 63 C118 56 82 58 51 66 Z', '#3a324c', f('M100 40 L150 40 L150 70 L100 70 Z', '#231d30') + l('M50 60 C82 51 118 50 147 57', '#ffc21a', 3)) +
     sh('M50 60 C66 54 88 53 104 57 C102 66 84 68 64 71 C50 74 36 77 32 72 C30 67 40 63 50 60 Z', '#231d30', l('M42 68 C54 63 68 60 82 59.500', '#8579a8', 3.6)) + badge(80, 38, 1.15);
 };
-const copHand = () => union([['M0 0 L0 3', 19], ['M-6 -5 L-10 -3', 8], ['M-6 2 L-11 4', 8]], PINK, 4.6);
 const copArm = (d, sd, hl, cf) => sh(d + ' Z', BLUE.b, f(sd, BLUE.s) + l(hl, BLUE.h, 4), OW, d) + cuff(cf, NAVY.b, 7);
-S('cop', 200, 260, () => copLegs() + copBody() +
-  // near hand on belt, far hand with the donut
-  g('translate(142 188)', copHand()) + copArm('M128 130 C156 128 178 152 176 172 C174 186 164 194 154 198 L144 180 C152 176 156 170 154 165 C151 158 144 154 138 152', 'M186 150 C178 172 160 180 140 182 L150 206 L190 196 Z', 'M150 138 C158 142 164 149 166 156', 'M152 195 L145 182') +
-  donut(29, 126, 1.3, -12) + g('translate(33 151) rotate(14)', union([['M0 0 L0 2', 18], ['M-4 -3 L-9 -7', 7.5], ['M6 -3 L8 -9', 7.5]], PINK, 4.6)) + copArm('M74 128 C54 134 48 150 42 154 L32 160 L42 177 C62 172 74 162 80 152', 'M86 140 C70 158 56 164 34 166 L38 184 L90 180 Z', 'M62 139 C56 145 52 152 47 157', 'M31 161 L40 175') +
+// near arm: fist on the belt, elbow out
+const copHip = () => g('translate(147 191) rotate(-14) scale(1.06)', HANDS.hip(PINK)) + copArm('M128 130 C156 126 182 148 181 170 C180 179 172 187 162 195 L147 177.500 C154 172 157 168 155 164 C151 158 144 154 137 152', 'M190 148 C182 172 164 180 144 184 L152 206 L194 196 Z', 'M150 138 C158 142 164 149 167 156', 'M160 195 L149 181');
+// far arm: elbow down at the side, forearm coming up to the hand
+const copFore = () => copArm('M74 128 C60 131 53 142 52 155 L46 152.500 L36 172 L56 183.500 C68 190 77 184 79 174 C81 166 83 158 84 150', 'M90 150 C78 160 70 172 32 160 L30 190 L90 196 Z', 'M65 139 C61 144 59 149 58.500 155', 'M45 155 L38 170');
+const petal = (cx, cy, a, r0, r1) => { const t = a * Math.PI / 180, x = Math.cos(t), y = Math.sin(t); return `M${(cx + x * r0).toFixed(1)} ${(cy + y * r0).toFixed(1)} L${(cx + x * r1).toFixed(1)} ${(cy + y * r1).toFixed(1)}`; };
+S('cop', 200, 260, () => copLegs() + copBody() + copHip() +
+  // palm under the donut, four fingers curling round its far side, thumb over the near side
+  union([['M42 166 L36 151', 17], ['M28 149 L42 147', 13]], PINK, HO) + donut(29, 126, 1.3, -12) +
+  [158, 142, 126, 110].map(a => tube(petal(29, 126, a, 23, 14), 6, PINK.b, PINK.s, .13, 3)).join('') + tube('M47 151 C50 145 48 140 43 137', 7, PINK.b, PINK.s, .13, 3.6) + g('translate(3 4)', copFore()) +
   copFace(0));
-S('cop_look', 200, 260, () => g('translate(17 0)', copLegs()) + g('translate(20 0) rotate(-9 106 214)', copBody() +
-  g('translate(142 188)', copHand()) + copArm('M128 130 C156 128 178 152 176 172 C174 186 164 194 154 198 L144 180 C152 176 156 170 154 165 C151 158 144 154 138 152', 'M186 150 C178 172 160 180 140 182 L150 206 L190 196 Z', 'M150 138 C158 142 164 149 166 156', 'M152 195 L145 182')) +
-  g('translate(45 160) rotate(1) scale(1.12)', f('M-14 -11 L-33 -29 C-39 -10 -39 12 -33 31 L-14 11 Z', '#fff3a8', .55) + f('M-14 -7 L-32 -16 C-35 -4 -35 8 -32 18 L-14 7 Z', '#fffbe0', .75) + sh('M-14 -13 L-2 -7 L26 -6 L26 7 L-2 7 L-14 13 Z', '#4a4163', f('M-16 2 H30 V16 H-16 Z', '#2b2440') + l('M2 -3 H20', '#8579a8', 2.6), 4.6) + p('M-14 -13 C-19 -8 -19 8 -14 13 C-11 8 -11 -8 -14 -13 Z', '#fff3a8', 4) + union([['M10 0 L12 2', 18], ['M6 -5 L1 -4', 7.5], ['M6 2 L0 3', 7.5]], PINK, 4.6)) + g('translate(13 0)', copArm('M66 130 C56 136 54 146 50 150 L52 172 C66 172 76 164 80 154', 'M86 146 C74 160 64 164 46 164 L46 180 L90 176 Z', 'M60 141 C58 146 57 150 55 154', 'M50 151 L52 169')) +
+S('cop_look', 200, 260, () => g('translate(17 0)', copLegs()) + g('translate(20 0) rotate(-9 106 214)', copBody() + copHip()) +
+  // overhand police grip: barrel lies across the palm, four fingers fold down over it, thumb locks from the tail side
+  union([['M53 171 L49 158', 17], ['M43 157 L55 157', 13]], PINK, HO) + g('translate(47 150) scale(1.12)', f('M-20 -11 L-37 -29 C-43 -10 -43 12 -37 31 L-20 11 Z', '#fff3a8', .55) + f('M-20 -7 L-36 -16 C-39 -4 -39 8 -36 18 L-20 7 Z', '#fffbe0', .75) + sh('M-20 -13 L-9 -7 L20 -6.500 L20 7 L-9 7 L-20 13 Z', '#4a4163', f('M-22 2 H30 V16 H-22 Z', '#2b2440') + l('M-6 -3 H17', '#8579a8', 2.6), 4.6) + p('M-20 -13 C-25 -8 -25 8 -20 13 C-17 8 -17 -8 -20 -13 Z', '#fff3a8', 4)) +
+  [40, 45.700, 51.400, 57].map((x, i) => tube(`M${x} ${[141.5, 140.5, 140.5, 141.5][i]} L${x} ${[152, 154, 154, 152][i]}`, 6, PINK.b, PINK.s, .13, 3)).join('') + tube('M61 164 C64 159 60 156 53 158', 7, PINK.b, PINK.s, .13, 3.6) + g('translate(13 7)', copFore()) +
   g('translate(5 6) rotate(-7 100 120)', copFace(1)));
 
 /* ---------------------------------------------------------------- Pablo, two wing frames, faces RIGHT */

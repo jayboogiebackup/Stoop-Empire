@@ -1,4 +1,4 @@
-// Contact sheet of a cutscene. node tools/cutscene-shots.mjs [out.png] [intro|skiptown] [WxH=412x915] [stepSeconds=1.2] [shotId[@from-to]]
+// Contact sheet of a cutscene. node tools/cutscene-shots.mjs [out.png] [intro|skiptown|<story id>] [WxH=412x915] [stepSeconds=1.2] [shotId[@from-to]]
 // `--live` instead plays it in real time and checks fps, single onDone, cleanup, tap-to-advance and hidden pause.
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -12,7 +12,7 @@ const [w, h] = size.split('x').map(Number), root = path.join(path.dirname(fileUR
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.css': 'text/css' };
 const mods = fs.readdirSync(path.join(root, 'js/art')).filter(f => f.endsWith('.js'));
 const page0 = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>@font-face{font-family:"Lilita One";src:url(/fonts/lilita-one-latin-400-normal.woff2)}html,body{margin:0;height:100%;background:#000;overflow:hidden}#app{position:absolute;inset:0}</style><div id=app></div>
-<script type=module>import * as sp from '/js/sprites.js'; import * as cs from '/js/cutscene.js';
+<script type=module>import * as sp from '/js/sprites.js'; import * as base from '/js/cutscene.js'; import { SCENES, playStory } from '/js/story/index.js'; const cs = { ...base }; for (const id in SCENES) cs['story_' + id] = (c, o) => playStory(id, c, o);
 for (const m of ${JSON.stringify(mods)}) { try { const x = await import('/js/art/' + m); sp.register(...Object.values(x).filter(v => v && typeof v === 'object')); } catch (e) { console.warn('skipped ' + m + ': ' + e.message); } }
 window.cs = cs; window.ready = true;</script>`;
 const server = http.createServer((q, r) => {
@@ -26,7 +26,7 @@ await new Promise(ok => server.once('listening', ok));
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), errors = [];
 p.on('pageerror', e => errors.push(e.message)); p.on('console', m => /error|warning/.test(m.type()) && !/404/.test(m.text()) && errors.push(m.text()));
 await p.goto(`http://localhost:${server.address().port}/`); await p.waitForFunction(() => window.ready);
-const fn = which === 'skiptown' ? 'playSkipTown' : 'playIntro';
+const fn = which === 'skiptown' ? 'playSkipTown' : which === 'intro' ? 'playIntro' : 'story_' + which;
 if (live) {
   const run = await p.evaluate(fn => new Promise(res => {
     const log = [], t0 = performance.now(); let n = 0, frames = 0, worst = 0, prev = 0, on = true;

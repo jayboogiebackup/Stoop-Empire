@@ -26,7 +26,9 @@ test('ten customers clear a block and block 5 needs a boss win', () => {
   const g = make(); let guard = 0; while (g.s.block < 5 && guard++ < 1e5) { g.s.stock[0] = 1e3; g.tap(); if (guard % 20 === 0) run(g, .1); if (g.s.cop) run(g, 12); }
   assert.equal(g.s.block, 5); const served = g.s.served; for (let i = 0; i < 300; i++) { g.s.stock[0] = 1e3; g.tap(); } assert.equal(g.s.block, 5); assert.equal(g.s.served, served);
   g.s.cop = null; assert.ok(g.challenge()); assert.equal(g.tap().reason, 'intro'); run(g, g.bossInfo().time + T.bossIntro - .5); assert.ok(g.s.boss, 'intro must not eat into the clock'); run(g, 1.5); assert.equal(g.s.boss, null); assert.equal(g.s.block, 5);
-  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e5; g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
+  assert.equal(g.s.rematch, T.rematch); assert.equal(g.challenge(), false, 'must farm before a rematch'); assert.ok(g.grudge() > 0); let ready = 0; g.on('rematchready', () => ready++);
+  for (let k = 0; k < 4000 && g.s.rematch; k++) { g.s.stock[0] = 1e5; g.s.cop = null; g.tick(.1); g.tap(); } assert.equal(ready, 1); assert.equal(g.s.block, 5);
+  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e5; g.tick(.1); g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
 });
 test('bulk cost equals the sum of singles and max is exact', () => {
   const g = make(); let sum = 0; for (let n = 0; n < 10; n++) { sum += D.PRODUCTS[0].cost * D.PRODUCTS[0].growth ** (1 + n); } assert.ok(Math.abs(g.cost('pot', 0, 10) - sum) < 2);
@@ -88,4 +90,13 @@ test('hotbar: only two pots can be tap-grown, new seeds take the weaker slot, sl
   g.s.pots.forEach(p => { p.on = true; p.t = 0; }); assert.equal(g.tapPot(0), 'slow'); assert.equal(g.s.pots[0].t, 0); assert.equal(g.tapPot(2), 'grow'); assert.ok(g.s.pots[2].t > 0);
   run(g, 5); assert.equal(g.tapPot(0), 'harvest'); assert.ok(g.setHot(0, 0)); assert.ok(g.isHot(0)); assert.equal(g.setHot(1, 5), false);
   const [a, b] = g.s.hot; assert.ok(g.setHot(0, b)); assert.deepEqual(g.s.hot, [b, a]); assert.deepEqual(make(g.serialize()).s.hot, [b, a]); assert.deepEqual(make(JSON.stringify({ v: 3, hot: [3, 3] })).s.hot, [0, 1]);
+});
+test('boss moves: countering hurts him, missing hurts you, and the loss report is honest', () => {
+  const g = rich(make()), seen = []; g.s.block = 5; g.s.stats.bestBlock = 5; for (const e of ['bossmove', 'bosscounter', 'bosshit', 'bosslose']) g.on(e, p => seen.push([e, p]));
+  assert.equal(g.counter(), false); assert.ok(g.challenge()); run(g, T.bossIntro + T.moveFirst + .2); assert.ok(g.s.boss.move, 'first move'); const before = g.s.boss.left; assert.ok(g.counter()); assert.ok(g.s.boss.left < before); assert.equal(g.counter(), false);
+  for (let k = 0; k < 600 && g.s.boss; k++) g.tick(.1); assert.ok(seen.some(([e]) => e === 'bosshit')); const lose = seen.find(([e]) => e === 'bosslose')[1]; assert.ok(lose.sold >= 0 && lose.sold <= 1 && lose.times > 1); assert.ok(['stock', 'power'].includes(lose.short)); assert.ok(g.bossTips().every(t => t.name && t.cost > 0));
+  const r = make(g.serialize()); assert.equal(r.s.rematch, g.s.rematch); assert.equal(r.s.losses, 1);
+});
+test('an autoclicker cannot tap faster than a person', () => {
+  const g = make(); let ok = 0; g.s.stock[0] = 1e6; for (let k = 0; k < 100; k++) { g.tick(.01); for (let j = 0; j < 10; j++) if (g.tap().ok) ok++; } assert.ok(ok <= T.tapCap + 7, String(ok));
 });
