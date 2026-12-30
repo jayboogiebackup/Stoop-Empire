@@ -79,7 +79,7 @@ function frame(t) {
   const dt = Math.min(.25, (t - last) / 1000 || 0); last = t;
   if (inCutscene) return;
   if (!ui.paused?.()) game.tick(dt);
-  stage.frame(dt, t / 1000); ui.frame(dt);
+  if (!ui.covered?.()) stage.frame(dt, t / 1000); ui.frame(dt); // the map hides the street completely
   if (t > uiAt) { uiAt = t + 100; ui.update(); mood(); storyTick(t); }
   if (t > saveAt) { saveAt = t + 10000; host.save(); }
 }
