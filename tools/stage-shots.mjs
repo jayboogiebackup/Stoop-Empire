@@ -12,11 +12,11 @@ const S=await import('/js/sprites.js');window.missing=[];for(const n in names)tr
 const [{createGame},{computeLayout},{createStage},D]=await Promise.all([import('/js/engine.js'),import('/js/layout.js'),import('/js/stage.js'),import('/js/data.js')]);
 let seed=7;const rng=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646};Math.random=(()=>{let q=99;return()=>{q=q*16807%2147483647;return(q-1)/2147483646}})();
 S.setPixelScale(Math.min(2,devicePixelRatio));const game=createGame({now:()=>1.8e12,rng}),log={};
-const host={audio:{sfx:(n)=>{log[n]=(log[n]||0)+1}},native:{haptic(){}},ui:{openTab:t=>{log['tab:'+t]=1},pickHotbar:i=>{log['pick:'+i]=1}},setPanel(m){host.panel=m;relayout()}};
+const host={audio:{sfx:(n)=>{log[n]=(log[n]||0)+1}},native:{haptic(){}},ui:{openTab:t=>{log['tab:'+t]=1},pickHotbar:i=>{log['pick:'+i]=1}},setPanel(m){host.panel=m;relayout();guides()}};
 let l;const shape=()=>({panel:game.has('grow'),nav:game.has('jay'),slots:game.has('seeds')?2:1});window.relayout=()=>{window.layout=l=computeLayout(innerWidth,innerHeight,{top:0,bottom:0},host.panel||'mid',shape());stage.resize(l)};
 const stage=createStage(document.getElementById('c'),game,host);relayout();game.on('feature',()=>{relayout();guides()});
 const box=(x,y,w,h)=>'<div class="g" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px"></div>';
-window.guides=()=>{const g=i=>game.has(i);document.getElementById('g').innerHTML=(g('cash')?box(8,8,l.w*.4,38):'')+(g('blocks')?box(8,52,l.w-16,22):'')+(g('skills')?[0,1,2,3].map(i=>box(l.w-46,l.streetH-70-i*46,40,40)).join(''):'')+(g('hype')?box(8,l.streetH-14,l.w-60,9):'')+box(0,l.stageH,l.w,l.h-l.stageH)};
+window.guides=()=>{const g=i=>game.has(i);document.getElementById('g').innerHTML=(g('cash')?box(8,8,l.w*.4,38):'')+(g('blocks')?box(8,52,l.w-16,22):'')+(g('skills')?[0,1,2,3].map(i=>box(l.w-46,l.streetH-70-i*46,40,40)).join(''):'')+(g('hype')?box(8,l.streetH-14,l.w-60,9):'')+box(0,l.panelTop,l.w,l.h-l.panelTop)};
 let t=0;window.cpu=[];window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++){t+=dt;game.tick(dt);const a=performance.now();stage.frame(dt,t);cpu.push(performance.now()-a)}};
 window.settle=async()=>{for(let i=0;i<40;i++){step(1);await new Promise(r=>setTimeout(r,12));if(i>12&&!stage.G.busy)break}};
 Object.assign(window,{game,stage,host,log,D,ready:true});

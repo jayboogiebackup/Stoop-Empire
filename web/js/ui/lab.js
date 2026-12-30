@@ -13,18 +13,18 @@ const SPOON = `<svg viewBox="0 0 60 190"><g stroke="${INK}" stroke-width="7" str
 export function createLab(ui, kit) {
   const { game, s, sfx, hap } = ui; let view = 'cook', prod = -1, choosing = true, picked = [], stirring = null, bookProd = -1;
   const head = el('mhead under'), seg = segments([['cook', 'COOK'], ['book', 'RECIPES']], v => { view = v; if (v === 'book') bookProd = prod; body.scrollTop = 0; sync(); }, 'mseg'); head.append(seg);
-  const body = el('list mlist lb'), cook = el('lb-cook'), book = el('lb-book'); body.append(cook, book);
+  const body = el('list mlist lbx'), cook = el('lb-cook'), book = el('lb-book'); body.append(cook, book);
   // Step 1: which plant. Step 2: what goes in. The bar at the bottom always reads plant + stuff = COOK.
-  const plants = el('lb-grid big'), pBtns = PRODUCTS.map((d, i) => { const n = press(el('lb-t', `${svg('bag_' + d.id)}<span>${d.name}</span><b></b>`), { tap: () => { prod = i; choosing = false; body.scrollTop = 0; sync(); anim(shelf, [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 180, { easing: 'ease-out' }); } }); n._m = q(n, 'b'); plants.append(n); return n; });
+  const plants = el('lb-grid lbp'), pBtns = PRODUCTS.map((d, i) => { const n = press(el('lb-t', `${svg('bag_' + d.id)}<span>${d.name}</span><b></b>`), { tap: () => { prod = i; choosing = false; body.scrollTop = 0; sync(); anim(shelf, [{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 180, { easing: 'ease-out' }); } }); n._m = q(n, 'b'); plants.append(n); return n; });
   const shelf = el('lb-grid'), iBtns = INGREDIENTS.map(d => { const n = press(el('lb-t ing2', `${svg('ing_' + d.id)}<b>${({ gummies: 'Gummies', pickle: 'Pickles', moonrock: 'Moon Rock', bubblegum: 'Gum' }[d.id] || d.name.split(' ').pop())}</b><em>${svg('ic_check')}</em>`), { sfx: false, tap: () => pick(d, n) }); n._b = q(n, 'b'); n._name = n._b.textContent; shelf.append(n); return n; });
   const bar = el('lb-bar', '<div class="lb-say"><b></b><span></span></div><div class="lb-eq"></div>'), sayB = q(bar, '.lb-say b'), sayT = q(bar, '.lb-say span'), eq = q(bar, '.lb-eq');
   const chip = press(el('lb-s pl', '<div></div>'), { tap: () => { if (s.pots[1].lv) { choosing = true; body.scrollTop = 0; sync(); } } }), chipIn = q(chip, 'div'); eq.append(chip, el('lb-op', '+'));
   const slotN = [0, 1, 2].map(i => { const n = press(el('lb-s', '<div></div>'), { sfx: false, tap: () => {
     if (i < s.lab) { if (picked[i]) { picked.splice(i, 1); sfx('pop'); sync(); } return; }
     if (i !== s.lab) return; const c = game.cost('lab');
-    if (armed !== i && s.cash >= c) { armed = i; sfx('click'); sync(); setTimeout(() => { armed = -1; }, 2600); return; } armed = -1; // a second tap confirms the spend
+    if (armed !== i && s.cash >= c) { armed = i; sfx('click'); sync(); clearTimeout(armT); armT = setTimeout(() => { armed = -1; }, 2600); return; } armed = -1; // a second tap confirms the spend
     if (kit.purchase(n, bar, 'lab', 0, 1, 'NEW SLOT!')) ui.toast({ icon: 'ic_lab', title: 'BIGGER POT!', text: `Mix ${s.lab} ingredients at once.`, kind: 'good' }); else kit.deny(n, { icon: 'ic_lab', title: 'ANOTHER SLOT', text: `Costs ${money(c)}. Unlocks bigger recipes.` });
-  } }); n._in = q(n, 'div'); eq.append(n); return n; }); let armed = -1;
+  } }); n._in = q(n, 'div'); eq.append(n); return n; }); let armed = -1, armT = 0;
   const cookB = button('bt cookb', '<small>COOK</small><span class="ct"></span>', { sfx: false, tap: startCook }), cookC = q(cookB, '.ct'); eq.append(cookB); const ask = el('lb-ask', 'Which plant gets the treatment?'); cook.append(ask, plants, shelf, bar);
   function pick(d, n) {
     if (!game.ingUnlocked(d.id)) { sfx('nocash'); shake(n); ui.toast({ icon: 'ing_' + d.id, title: d.name.toUpperCase(), text: `Sold on Block ${d.block}.` }); return; } const k = picked.indexOf(d.id);
@@ -45,7 +45,7 @@ export function createLab(ui, kit) {
       show(ask, choosing); show(plants, choosing); show(shelf, !choosing); show(bar, !choosing); const lock = INGREDIENTS.findIndex(d => !game.ingUnlocked(d.id));
       if (choosing) pBtns.forEach((b, i) => { show(b, owned(i)); cls(b, 'on', i === prod); text(b._m, s.mix[i] ? 'x' + s.mix[i].mult.toFixed(2) : 'Plain'); cls(b._m, 'has', !!s.mix[i]); });
       else iBtns.forEach((b, i) => { const locked = lock >= 0 && i >= lock; show(b, !locked || i === lock); cls(b, 'locked', locked); text(b._b, locked ? 'BLOCK ' + INGREDIENTS[i].block : b._name); cls(b, 'on', picked.includes(INGREDIENTS[i].id)); });
-      if (choosing) return; html(chipIn, svg('bag_' + PRODUCTS[prod].id) + (n > 1 ? '<u></u>' : ''));
+      cls(shelf, 'lbf', lock >= 0 && lock < 8); if (choosing) return; html(chipIn, svg('bag_' + PRODUCTS[prod].id) + (n > 1 ? '<u></u>' : ''));
       const lc = game.cost('lab'); slotN.forEach((b, i) => { show(b, i <= s.lab); const own = i < s.lab; html(b._in, own ? (picked[i] ? svg('ing_' + picked[i]) : '<i>?</i>') : `<b>${armed === i ? 'BUY?' : 'SLOT'}</b><small>${money(lc)}</small>`); cls(b, 'shop', !own); cls(b, 'can', !own && s.cash >= lc); cls(b, 'full', own && !!picked[i]); });
       const cost = game.cookCost(prod), old = s.mix[prod]; text(cookC, money(cost)); cls(cookB, 'can', picked.length > 0 && s.cash >= cost);
       if (!picked.length) { text(sayB, 'Throw something in'); text(sayT, old ? `now x${old.mult.toFixed(2)}` : ''); }

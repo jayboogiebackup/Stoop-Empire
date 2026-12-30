@@ -13,7 +13,8 @@ export const outCubic = k => 1 - (1 - k) ** 3;
 export class Spring {
   constructor(k = 420, c = 17) { this.k = k; this.c = c; this.x = 0; this.v = 0; }
   kick(v) { this.v += v; }
-  step(dt) { for (let n = dt > .02 ? 3 : 1, h = dt / n; n--;) { this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h; } }
+  step(dt) { for (let n = Math.ceil(dt / .017), h = dt / n; n-- > 0;) { // small steps: stiff springs blow up on slow frames
+      this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h; } }
 }
 
 const STYLES = {
@@ -48,13 +49,13 @@ export function createGfx(canvas) {
   G.spr = (id, scale) => {
     let list = cache.get(id);
     if (!list) { if (!has(id)) return null; cache.set(id, list = []); }
-    const want = scale * G.res; let best = null, any = null;
+    const want = scale * G.res, step = 1.1 ** Math.ceil(Math.log(want) / .0953); let best = null, any = null;
     for (let i = 0; i < list.length; i++) {
       const e = list[i]; if (e.res < want * .93) { if (e.bmp) any = e; continue; }
       if (e.res > want * 1.7) { if (e.bmp) any = e; continue; }
       best = e; break;
     }
-    if (!best) list.push(best = request(id, Math.max(.1, want)));
+    if (!best) list.push(best = request(id, Math.max(.1, step)));
     if (best.bmp) return best;
     if (any) return any;
     if (performance.now() - G.start < 4000) { const b = bitmap(id, .1); if (b) { best.tmp ||= { w: best.w, h: best.h, bmp: b }; return best.tmp; } }

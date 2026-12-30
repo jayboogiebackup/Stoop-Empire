@@ -21,14 +21,15 @@ export function createPopups(ui, layer) {
   // --- celebrations: a card over the street that never blocks for long
   let cele = null;
   function celebrate(o) { (o.now ? f => queue.unshift(f) : later)(() => {
-    const n = el('cele ' + (o.kind || ''), `${RAYS}<div class="cart">${o.art}</div><div class="ctx"><small>${o.small}</small><b>${o.title}</b><span>${o.text}</span></div>`);
+    const n = el('cele ' + (o.kind || ''), `${RAYS}<div class="cart">${o.html || o.art}</div><div class="ctx"><small>${o.small}</small><b>${o.title}</b><span>${o.text}</span></div>`);
     let t; const done = () => { if (!cele) return; cele = null; clearTimeout(t); n.classList.add('bye'); setTimeout(() => n.remove(), 180); o.after?.(n); }; const born = performance.now();
     press(n, { sfx: false, tap: () => { if (performance.now() - born < (o.hold || 300)) return; done(); o.go?.(); } }); swipe(n, 'lru', () => { if (cele?.done === done) { cele = null; clearTimeout(t); } n.remove(); o.after?.(n); }); cele = { done }; layer.append(n); t = setTimeout(done, o.ms || 3200); sfx(o.sfx || 'unlock'); hap('success'); confetti(n, 26); anim(n, [{ transform: 'translateX(-50%) scale(.5)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.05)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%)', opacity: 1 }], 340, { easing: 'ease-out' });
   }); }
   function bossWin(e) { const b = e.boss; celebrate({ kind: 'win', art: svg(has(b.sprite + '_mad') ? b.sprite + '_mad' : b.sprite), small: 'TURF TAKEN', title: `${b.name} is out!`, text: rewardHtml({ cashValue: e.cash, tooth: e.tooth, crate: e.crate }), ms: 2400, sfx: 'cash_big', now: true }); }
 
   function offline() {
-    const o = game.offline; if (!o) return; later(() => {
+    const o = game.offline; if (!o) return; if (o.seconds < 300) { const c = game.collectOffline(1); ui.toast({ icon: 'ic_cash', title: '+' + money(c), text: 'Sold while you were out', kind: 'good' }); return; } // a quick look away is not worth a card
+    later(() => {
       if (!game.offline) return; const c = cardEl('WHILE YOU WERE OUT', `<div class="offart">${RAYS}${svg('jay_cheer')}</div><p>Your crew kept hustling for <b>${time(o.seconds)}</b>${o.seconds > o.counted ? ` <i>(paid for ${time(o.counted)})</i>` : ''}</p><div class="bigcash">${svg('ic_cash')}<b>$0</b></div>`, 'offc');
       let m; const take = () => { const v = game.collectOffline(1); if (v) { sfx('cash_big'); hap('success'); ui.rain(); } m.close(); };
       c.append(button('big green', '<span>COLLECT</span>', { sfx: false, tap: take })); m = modal(c, { closable: true, outside: false, onClose: () => { if (game.offline) { game.collectOffline(1); sfx('cash_big'); } } });

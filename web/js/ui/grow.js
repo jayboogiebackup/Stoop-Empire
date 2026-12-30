@@ -8,25 +8,25 @@ export function createGrow(ui, kit) {
   const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl');
   PRODUCTS.forEach((d, i) => {
     const r = kit.levelRow('pot', i, { icon: 'bag_' + d.id, name: d.name, detail(more) {
-      const f = kit.facts(['Grows', 'Sells for', 'Stash', 'Next bonus']), acts = el('macts'); more.append(el('mblurb', d.blurb), f, acts); r._facts = f;
+      const f = kit.facts(['Grows', 'Sells for', 'Stash', 'Doubles at']), acts = el('macts'); more.append(el('mblurb', d.blurb), f, acts); r._facts = f;
       r._auto = button('wide-b', `${svg('ic_auto')}<span>AUTO-GROWER</span><b></b>`, { sfx: false, tap: () => { if (kit.purchase(r._auto, r, 'auto', i, 1, 'AUTO!')) ui.toast({ icon: 'ic_auto', title: 'GROWER HIRED', text: `${d.name} runs itself now.`, kind: 'good' }); else kit.deny(r._auto); } }); r._ac = q(r._auto, 'b');
       r._swap = button('wide-b cyan', `${svg('ic_heat')}<span>PUT IN HOTBAR</span>`, { sfx: false, tap: () => ui.plants.pick(i) }); acts.append(r._auto, r._swap);
     }, fresh() {
       const p = s.pots[i], k = game.potInfo(i), c = game.cost('auto', i); r._facts.set(`${fmt(k.yield / k.time)}/s`, money(k.price), p.lv ? `${fmt(Math.floor(k.stock))} / ${fmt(k.cap)}` : 'Empty', r.next());
-      show(r._auto, game.has('auto') && p.lv > 0 && !p.auto); text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); show(r._swap, p.lv > 0 && !game.isHot(i));
+      show(r._auto, ui.open('auto') && p.lv > 0 && !p.auto); text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); show(r._swap, p.lv > 0 && !game.isHot(i));
     } });
     r._hot = el('mhot', svg('ic_heat')); r._offer = el('moffer', svg('ic_auto')); r._ic.append(r._hot, r._offer); if (i) { r._pkt = el('mpkt', packet(i)); r._ic.append(r._pkt); }
     r.hidden = true; rows.push(r); body.append(r);
   });
   const next = el(''); body.append(next); let tKey = '';
   function update() {
-    head.refresh(); const slots = game.potSlots(), seeds = game.has('seeds'), plants = s.pots.filter(p => p.lv).length; let last = -1, unowned = false;
+    head.refresh(); const slots = game.potSlots(), seeds = ui.open('seeds'), plants = s.pots.filter(p => p.lv).length; let last = -1, unowned = false;
     for (let i = 0; i < 8; i++) {
       const p = s.pots[i], vis = i === 0 || (i < slots && (p.lv > 0 || (seeds && s.pots[i - 1].lv > 0))), r = rows[i]; show(r, vis); if (!vis) continue; last = i; unowned ||= !p.lv;
       const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : ''}${money(k.yield / k.time * k.price)}/s`);
       show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, game.canBuy('auto', i)); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
     }
-    const nx = last + 1, key = nx > 7 || unowned || !seeds || nx < slots || !game.has('home') ? '' : String(nx);
+    const nx = last + 1, key = nx > 7 || unowned || !seeds || nx < slots || !ui.open('home') ? '' : String(nx);
     if (key !== tKey && !pressing()) {
       tKey = key; next.replaceChildren();
       if (key) { const need = HIDEOUTS.find(h => h.pots > nx); next.append(kit.teaser('bag_' + PRODUCTS[nx].id, 'Next plant', `Needs room: ${need.name}`, () => { ui.openTab('empire', 'home'); })); }
@@ -50,9 +50,9 @@ export function createCrew(ui, kit) {
   strip.addEventListener('scroll', () => { if (cur) kit.close(); }, { passive: true });
   body.addEventListener('pointerdown', e => { if (cur && !wrap.contains(e.target)) kit.close(); });
   const tile = u => { const n = press(el('upt', `${svg(u.icon)}<b>${money(u.cost)}</b>`), { sfx: false, tap: () => pick(u, n) }); n._u = u; return n; };
-  const jay = kit.levelRow('jay', 0, { icon: 'jay_head', name: 'Jay', c: 'jayr', detail(more) { jay._facts = kit.facts(['Each tap', 'BIG SALE chance', 'BIG SALE pays', 'Next bonus']); more.append(el('mblurb', 'You. Every tap on the street is one Jay sale.'), jay._facts); }, fresh() { const m = game.mults(); jay._facts.set('Sells ' + fmt(game.tapPower()), `${Math.round(m.crit * 100)}%`, 'x' + fmt(m.critMult), jay.next()); } }); body.append(jay);
+  const jay = kit.levelRow('jay', 0, { icon: 'jay_head', name: 'Jay', c: 'jayr', detail(more) { jay._facts = kit.facts(['Each tap', 'BIG SALE chance', 'BIG SALE pays', 'Doubles at']); more.append(el('mblurb', 'You. Every tap on the street is one Jay sale.'), jay._facts); }, fresh() { const m = game.mults(); jay._facts.set('Sells ' + fmt(game.tapPower()), `${Math.round(m.crit * 100)}%`, 'x' + fmt(m.critMult), jay.next()); } }); body.append(jay);
   const rows = CREW.map((d, i) => {
-    const r = kit.levelRow('crew', i, { icon: d.id + '_head', name: d.name, detail(more) { r._facts = kit.facts(['Sells', 'Share of crew', 'Next bonus']); more.append(el('mblurb', d.blurb), r._facts); }, fresh() { const v = game.crewSell(i), t = game.crewRate(); r._facts.set(`${fmt(v)}/s`, t ? `${Math.round(Math.min(1, v / t) * 100)}%` : '0%', r.next()); } });
+    const r = kit.levelRow('crew', i, { icon: d.id + '_head', name: d.name, detail(more) { r._facts = kit.facts(['Sells', 'Share of crew', 'Doubles at']); more.append(el('mblurb', d.blurb), r._facts); }, fresh() { const v = game.crewSell(i), t = game.crewRate(); r._facts.set(`${fmt(v)}/s`, t ? `${Math.round(Math.min(1, v / t) * 100)}%` : '0%', r.next()); } });
     r.hidden = true; body.append(r); return r;
   });
   const met = s.settings.met ||= []; // people get an entrance the first time you see them

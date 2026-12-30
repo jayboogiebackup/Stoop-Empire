@@ -3,7 +3,6 @@ import { Spring, INK, clamp, lerp, rand, outBack, outCubic } from './gfx.js';
 
 const TAU = Math.PI * 2;
 export const LOOK = { poach: ['#ffb51a', '#c96a08'], stun: ['#35b8ff', '#1766b8'], swipe: ['#ff4f6e', '#b3163f'] };
-const HITS = { poach: 'STOLE YOUR CROWD!', stun: 'SPEECHLESS!', swipe: 'GRABBED YOUR STASH!' };
 const WINS = ['BLOCKED!', 'NOPE!', 'DENIED!', 'NOT TODAY!'];
 
 // geo() -> { W, SH, JX, BX, ground, CH, cs, hud, right, head, bag: {x,y} }  right = free width left of the skill column
@@ -13,8 +12,8 @@ export function createMoves({ G, F, ctx, s, game, geo, sfx, buzz, every, impact,
   const m = { get live() { return live; }, get pos() { return live ? at : null; } };
 
   function seat() {
-    const g = geo(), R = clamp(g.CH * .2, 37, 46), x0 = R + 10, x1 = g.right - R - 8, y0 = g.hud + R + 26, y1 = Math.max(y0, g.SH - R - 30);
-    const spots = [[g.BX - g.CH * .46, g.ground - g.CH * .84], [g.BX - g.CH * .5, g.ground - g.CH * .3], [g.BX + g.CH * .04, g.ground - g.CH * .46], [g.BX + g.CH * .22, g.ground - g.CH * .16]];
+    const g = geo(), R = clamp(g.CH * .2, 37, 46), x1 = Math.min(g.right, g.W - 26) - R - 6, x0 = Math.min(x1, Math.max(R + 10, g.JX + g.CH * .3 + R)), y0 = g.hud + R + 14, y1 = Math.max(y0, g.SH - R - 46); // clear of Jay's face, the HUD and the skill column
+    const spots = [[x0, g.ground - g.CH * .82], [x0, g.ground - g.CH * .2], [x1, g.ground - g.CH * .45], [g.BX - R * .3, g.ground - g.CH * .12]];
     let n; do n = Math.random() * 4 | 0; while (n === at.spot); at.spot = n; at.R = R; at.x = clamp(spots[n][0], x0, x1); at.y = clamp(spots[n][1], y0, y1);
   }
   m.start = move => {
@@ -29,7 +28,7 @@ export function createMoves({ G, F, ctx, s, game, geo, sfx, buzz, every, impact,
     sfx('crit'); sfx('customer_happy', { pitch: 5, delay: .06 }); buzz('success'); impact('counter');
   };
   m.hit = (move, lost) => {
-    const g = geo(); live = null; const f = F.say(HITS[move.id], 'red', g.W * .46, g.ground - g.CH * .16, clamp(g.CH * .12, 18, 25), 1.3, 0, -6); f.big = true; f.rot = -.03; f.pop = 1.8; sfx('nocash'); sfx('sad', { vol: .45 }); buzz('fail'); impact(move.id);
+    live = null; sfx('nocash'); // the boss bar says what happened sfx('sad', { vol: .45 }); buzz('fail'); impact(move.id);
     if (move.id === 'poach') for (const w of walkers) { w.mode = 'go'; w.t = 0; }
     if (move.id === 'stun') talk = { t: 0, x: at.x, y: at.y };
     if (move.id === 'swipe') grab = { t: 0, x: at.x, y: at.y, bag: lost ? game.bestStock() : -1 };
@@ -46,23 +45,24 @@ export function createMoves({ G, F, ctx, s, game, geo, sfx, buzz, every, impact,
   };
   // Customers being lured, drawn behind Jay and the boss.
   m.drawBack = () => { if (!walkers.length) return; const g = geo(); for (const w of walkers) { const moving = w.mode !== 'come' || w.x < w.to, h = Math.abs(Math.sin(w.ph * (moving ? 14 : 5))) * g.CH * .05, k = g.cs * .5, y = g.ground - w.lift; shadow(w.x, .5, y); person(w.k, w.x, y - h, k * (w.mode === 'back' ? 1 : -1), k, moving ? Math.sin(w.ph * 14) * .06 : 0, w.mode === 'go'); } };
-  function arm(x0, y0, x1, y1, w, bend) { // sleeve from the boss to the glove
-    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - bend; G.world(); ctx.lineCap = 'round'; for (const [c, q] of [[INK, w + 8], ['#5b2a86', w], ['#7d46b0', w * .35]]) { ctx.strokeStyle = c; ctx.lineWidth = q; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); }
-    return Math.atan2(y1 - my, x1 - mx);
+  const hold = g => [g.BX - g.CH * .34, g.ground - g.CH * .42]; // his near hand
+  function arm(x0, y0, x1, y1, w, bend) { // telescoping grabber he holds: three tubes, thinner towards the glove
+    const a = Math.atan2(y1 - y0, x1 - x0), nx = Math.sin(a) * bend, ny = -Math.cos(a) * bend, pt = q => [lerp(x0, x1, q) + nx * 4 * q * (1 - q), lerp(y0, y1, q) + ny * 4 * q * (1 - q)]; G.world(); ctx.lineCap = 'butt';
+    for (let n = 0; n < 3; n++) { const p = pt(n / 3), q = pt((n + 1.12) / 3), k = w * (1 - n * .2); for (const [c, l] of [[INK, k + 7], ['#8f9bd0', k], ['#cdd6f7', k * .4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } }
+    const p = pt(.9); return Math.atan2(y1 - p[1], x1 - p[0]);
   }
   m.draw = () => {
     if (!live) return; const g = geo(), mv = live, k = clamp(1 - mv.t / mv.dur, 0, 1), late = k > .62, R = at.R, z = outBack(clamp(t / .18, 0, 1)) * (1 + pop.x * .3 + (late ? .05 * Math.sin(t * 34) : .03 * Math.sin(t * 9))), c = LOOK[mv.id]; let { x, y } = at;
-    if (mv.id === 'swipe') { const u = outCubic(clamp(t / .22, 0, 1)), sy = g.ground - g.CH * .5; arm(g.BX - g.CH * .06, sy, lerp(g.BX, x, u), lerp(sy, y, u), g.CH * .1, g.CH * .1); }
+    if (mv.id === 'swipe') { const u = outCubic(clamp(t / .22, 0, 1)), [hx, hy] = hold(g); arm(hx, hy, lerp(hx, x, u), lerp(hy, y, u), g.CH * .06, 0); }
     if (late) x += Math.sin(t * 52) * 1.6;
     G.put(G.tex('mv_' + mv.id, 110, 110, q => disc(q, mv.id, c)), x, y, .5, .5, R / 46 * z, R / 46 * z, Math.sin(t * 7) * .06, 1);
     const r = R * (1.1 + 1.05 * (1 - k)); G.world(); ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, TAU); ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = late ? '#ff4545' : '#ffffff'; ctx.stroke();
-    const sz = clamp(g.CH * .12, 17, 23), top = y - R - sz * .8 > g.hud + 4; G.text(mv.name, 'white', clamp(x, 66, g.right - 60), top ? y - R - sz * .75 : y + R + sz * .75, sz * z, .5, 1, -.03);
-    if (s.stats.bosses < 2) G.text('TAP!', 'gold', x, y + R + (top ? sz * .7 : sz * 1.7), sz * .9, .5, 1, 0, 1, 1, .06, t * 12);
+    if (s.stats.bosses < 3) G.text('TAP!', 'gold', x, y + R + 14, 20 * z, .5, 1, 0, 1, 1, .06, t * 12); // the boss bar names the move
   };
   // Above everything: the glove diving into the hotbar, the insult on its way to Jay, stars while he is stunned.
   m.drawTop = T => {
     const stunned = s.boss?.stun > 0 && !(s.boss.intro > 0); if (!grab && !talk && !stunned) return; const g = geo();
-    if (grab) { const u = grab.t / .8, d = u < .4 ? outCubic(u / .4) : 1 - ((u - .4) / .6) ** 2, b = g.bag, x = lerp(grab.x, b.x, d), y = lerp(grab.y, b.y, d), a = arm(g.BX, g.ground - g.CH * .5, x + 10, y - 6, g.CH * .1, g.CH * .14), z = g.CH / 215; if (u > .36 && grab.bag >= 0) for (let n = 0; n < 3; n++) { const e = G.spr('bag_p' + (grab.bag + 1), .36); if (e) G.put(e, x - 14 + n * 13, y + 12 - n % 2 * 9, .5, .5, .28, .28, n * .3 - .3, 1); } G.put(G.t('grab'), x, y, .6, .5, z, z, a - Math.PI, 1); }
+    if (grab) { const u = grab.t / .8, d = u < .4 ? outCubic(u / .4) : 1 - ((u - .4) / .6) ** 2, b = g.bag, x = lerp(grab.x, b.x, d), y = lerp(grab.y, b.y, d), [hx, hy] = hold(g), a = arm(hx, hy, x + 8, y - 8, g.CH * .06, 0), z = g.CH / 215; if (u > .36 && grab.bag >= 0) for (let n = 0; n < 3; n++) { const e = G.spr('bag_p' + (grab.bag + 1), .36); if (e) G.put(e, x - 14 + n * 13, y + 12 - n % 2 * 9, .5, .5, .28, .28, n * .3 - .3, 1); } G.put(G.t('grab'), x, y, .6, .5, z, z, a - Math.PI, 1); }
     if (talk) { const u = talk.t / .24; G.put(G.t('rant'), lerp(talk.x, g.JX, u), lerp(talk.y, g.ground - g.CH * .6, u), .5, .5, .5 + u * .5, .5 + u * .5, u * 5, 1); }
     if (stunned) for (let n = 0; n < 4; n++) { const a = T * 4.2 + n * TAU / 4, z = .62 + .2 * Math.sin(a); G.put(G.t('sparkgold'), g.JX + Math.cos(a) * g.CH * .3, g.head - 2 + Math.sin(a) * 7, .5, .5, z, z, T * 3, 1); }
   };

@@ -28,9 +28,9 @@ export function createNotes(ui) {
   }
 
   // --- goal: a chip with a ring; opens as a one-line banner when new, or for as long as there is something to claim
-  const chip = press(el('rc goalc', `<div>${svg('ic_quest')}</div>`), { tap: () => { stowed = false; openTo = performance.now() + 5000; update(); } }); chip.dataset.act = 'goal'; chip.setAttribute('aria-label', 'Goal');
+  const chip = press(el('rc goalc', `<div>${svg('ic_quest')}</div>`), { tap: () => { if (s.quest > 1 && game.quest().done) return act(); stowed = false; openTo = performance.now() + 5000; update(); } }); chip.dataset.act = 'goal'; chip.setAttribute('aria-label', 'Goal');
   const ban = press(el('goalb', `<i>${svg('ic_quest')}</i><b></b><span></span><div class="gr"></div><em>CLAIM</em><u></u>`), { sfx: false, tap: act }); ban.dataset.act = 'quest'; ban.hidden = true; ban._v = false; slot.append(ban);
-  const bT = q(ban, 'b'), bN = q(ban, 'span'), bR = q(ban, '.gr'), bC = q(ban, 'em'), bP = q(ban, 'u'); let key = '', openTo = 0, stowed = false, was = false; bC._v = false; bC.hidden = true;
+  const bT = q(ban, 'b'), bN = q(ban, 'span'), bR = q(ban, '.gr'), bC = q(ban, 'em'), bP = q(ban, 'u'); let key = '', openTo = 0, stowed = false, was = false, doneAt = 0; bC._v = false; bC.hidden = true;
   swipe(ban, 'lru', () => { stowed = true; openTo = 0; sfx('whoosh', { vol: .3 }); update(); bump(chip, 1.2); });
   function act() {
     const r = game.quest(); if (r.done) { const got = game.claimQuest(); if (got) { sfx('quest'); hap('success'); ui.flyRewards(got); ui.used('goals'); update(); ui.afterClaim(got); } return; }
@@ -43,7 +43,7 @@ export function createNotes(ui) {
       if (k !== key) { if (key || s.quest < 2) openTo = Math.max(openTo, now + 4000); key = k; stowed = false; text(bT, Q.text); html(bR, rewardHtml({ ...Q, cashValue: 0, cash: 0 }) || rewardHtml({ cashValue: Q.cashValue })); }
       const v = Q.done ? 1 : move ? Math.min(s.cash / move.cost, 1) : Q.have / Q.n; prop(chip, '--p', Math.round(v * 100) + '%'); fill(bP, v); cls(chip, 'done', Q.done); cls(ban, 'done', Q.done);
       text(bN, Q.done || (Q.n === 1 && !move) ? '' : move ? (s.block < move.block ? `Block ${move.block}` : `${money(Math.min(s.cash, move.cost))}/${money(move.cost)}`) : `${fmt(Q.have)}/${fmt(Q.n)}`); show(bC, Q.done);
-      if (Q.done && !was) stowed = false; was = Q.done;
+      if (Q.done && !was) { stowed = false; doneAt = now; } was = Q.done; if (was && s.quest > 0 && now - doneAt > 5000) stowed = true; // back to a gold chip, one tap claims it
       const want = !stowed && (Q.done || now < openTo) && !ui.clean() && calm() && !s.fever, ambient = queue.some(x => !(x.hold > now)); if (want && ambient) waitFrom ||= now; else waitFrom = 0;
       if (openTo && !calm() && now < openTo) openTo = Math.max(openTo, now + 1500); // do not burn its time behind a card
       const vis = want && !cur && !(waitFrom && now - waitFrom > (Q.done ? 6000 : 0) && now - waitFrom < 1e9 && Q.done);

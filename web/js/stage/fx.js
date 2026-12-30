@@ -3,7 +3,7 @@ import { rand } from './gfx.js';
 
 const MAX = 250, FLOATS = 30;
 export function createFx(G) {
-  const ps = Array.from({ length: MAX }, () => ({ on: false, e: null, arc: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, rot: 0, vr: 0, s: 1, s1: 1, t: 0, life: 1, a: 1, add: false, tumble: 0, x0: 0, y0: 0, x1: 0, y1: 0, h: 0, land: null, arg: 0, wait: 0, top: false }));
+  const ps = Array.from({ length: MAX }, () => ({ on: false, e: null, arc: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, rot: 0, vr: 0, s: 1, s1: 1, t: 0, life: 1, a: 1, add: false, tumble: 0, x0: 0, y0: 0, x1: 0, y1: 0, h: 0, land: null, arg: 0, wait: 0, top: false, back: false }));
   const fs = Array.from({ length: FLOATS }, () => ({ on: false, str: '', style: 'white', x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 1, size: 20, rot: 0, pop: 1.5, wait: 0, wave: 0, shrink: 0, big: false }));
   let cur = 0, fcur = 0; const F = { limit: MAX, live: 0, k: 1, layer: false, // layer: false = in the street, true = above it, numbers = the garden's own layers
     clear() { for (const p of ps) p.on = false; F.hush(); }, hush() { for (const f of fs) f.on = false; } };
@@ -13,7 +13,7 @@ export function createFx(G) {
     let p = null;
     for (let i = 0; i < F.limit; i++) { cur = (cur + 1) % F.limit; if (!ps[cur].on) { p = ps[cur]; break; } }
     if (!p) { cur = (cur + 1) % F.limit; p = ps[cur]; }
-    p.on = !!e; p.e = e; p.arc = false; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.g = 0; p.drag = 0; p.rot = 0; p.vr = 0; p.s = p.s1 = s; p.t = 0; p.life = life; p.a = 1; p.add = false; p.tumble = 0; p.land = null; p.arg = 0; p.wait = 0; p.top = F.layer;
+    p.on = !!e; p.e = e; p.arc = false; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.g = 0; p.drag = 0; p.rot = 0; p.vr = 0; p.s = p.s1 = s; p.t = 0; p.life = life; p.a = 1; p.add = false; p.tumble = 0; p.land = null; p.arg = 0; p.wait = 0; p.back = false; p.top = F.layer;
     return p;
   };
   F.room = () => F.live < F.limit * .72;
@@ -35,10 +35,11 @@ export function createFx(G) {
     F.live = n;
     for (let i = 0; i < FLOATS; i++) { const f = fs[i]; if (!f.on) continue; if (f.wait > 0) { f.wait -= dt; continue; } f.t += dt; if (f.t >= f.life) { f.on = false; continue; } const d = Math.max(0, 1 - 2.6 * dt); f.x += f.vx * dt; f.y += f.vy * dt * F.k; f.vx *= d; f.vy *= d; }
   };
+  F.drawBack = () => { let add = false; for (let i = 0; i < MAX; i++) { const p = ps[i]; if (!p.on || !p.back) continue; const k = p.t / p.life, a = p.a * Math.min(1, k * 5, (1 - k) * 2.5), s = p.s + (p.s1 - p.s) * k; if (p.add !== add) G.add(add = p.add); G.put(p.e, p.x, p.y, .5, .5, s, p.tumble ? s * (.25 + .75 * Math.abs(Math.cos(p.t * p.tumble))) : s, p.rot, a); } if (add) G.add(false); }; // scenery dust, behind everyone
   F.draw = top => {
     let add = false;
     for (let i = 0; i < MAX; i++) {
-      const p = ps[i]; if (!p.on || p.wait > 0 || p.top !== top) continue;
+      const p = ps[i]; if (!p.on || p.wait > 0 || p.top !== top || p.back) continue;
       const k = p.t / p.life, s = p.s + (p.s1 - p.s) * k, a = p.a * (p.arc ? 1 : k > .65 ? (1 - k) / .35 : 1);
       if (p.add !== add) G.add(add = p.add);
       G.put(p.e, p.x, p.y, .5, .5, s, p.tumble ? s * (.25 + .75 * Math.abs(Math.cos(p.t * p.tumble))) : s, p.rot, a);

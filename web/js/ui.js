@@ -1,8 +1,11 @@
 // DOM UI over the street canvas. See DESIGN.md. Pieces live in ./ui/*.js
-import { el, q, cls, show, prop, svg, dataUri, press, bump, anim, shake, installPress, setPressHooks } from './ui/dom.js';
+// Everything on screen goes through ui.open(id): the engine's has(id), minus features still waiting for their unlock card.
+import { el, q, cls, show, prop, svg, dataUri, press, bump, anim, shake, installPress, setPressHooks, memo, MAP_ICON } from './ui/dom.js';
 import { fmt, money } from './engine.js';
-import { HIDEOUTS } from './data.js';
+import { HIDEOUTS, CREW, PERKS, PRODUCTS } from './data.js';
 import { createHud, rewardHtml } from './ui/hud.js';
+import { createNotes } from './ui/notes.js';
+import { createPhone } from './ui/phone.js';
 import { createKit } from './ui/shopkit.js';
 import { createGrow, createCrew } from './ui/grow.js';
 import { createMarket } from './ui/market.js';
@@ -13,134 +16,174 @@ import { createPopups } from './ui/popups.js';
 import { createPanel } from './ui/panel.js';
 import { createPlants } from './ui/plants.js';
 import { createBattle } from './ui/battle.js';
+import { createMap } from './ui/map.js';
 
 const compact = l => l.h < 680 || l.w < 350;
-const TABS = [['grow', 'GROW'], ['crew', 'CREW'], ['market', 'MARKET'], ['lab', 'LAB'], ['drip', 'DRIP'], ['empire', 'EMPIRE']];
+// tab, label, the feature that opens it
+const TABS = [['grow', 'GROW', 'grow'], ['crew', 'CREW', 'jay'], ['market', 'MARKET', 'market'], ['lab', 'LAB', 'lab'], ['drip', 'DRIP', 'drip'], ['empire', 'HOME', 'home'], ['map', 'MAP', 'map']];
+const NEED = Object.fromEntries(TABS.map(t => [t[0], t[2]]));
 
 export function createUI(app, game, host) {
-  const s = game.s, root = app.querySelector('#ui'); root.replaceChildren(); let L = null, tab = 'grow';
+  const s = game.s, root = app.querySelector('#ui'); root.replaceChildren(); let L = null, tab = 'grow', map = null;
   const sfx = (n, o) => { try { host.audio?.sfx(n, o); } catch { /* audio is optional */ } }, hap = k => { try { host.native?.haptic(k); } catch { /* optional */ } };
   setPressHooks({ click: () => { sfx('click'); hap('tick'); } }); installPress(root);
   root.style.setProperty('--hand', `url("${dataUri('ic_tap')}")`);
 
-  const ui = { game, s, host, sfx, hap, get layout() { return L; }, openTab, locked, goTip, balance, flyRewards, rain, collapse: () => expand(false), update: () => update(), afterClaim };
-  const hud = createHud(ui); ui.toast = hud.toast;
-  const popLayer = el('pops'), pops = createPopups(ui, popLayer);
-  Object.assign(ui, { modal: pops.modal, settings: pops.settings, confirmSkip: pops.confirmSkip, daily: pops.daily, dailyReady: pops.dailyReady });
-  const kit = createKit(ui), grow = createGrow(ui, kit), crew = createCrew(ui, kit), market = createMarket(ui, kit), lab = createLab(ui, kit), drip = createDrip(ui, kit), empire = createEmpire(ui, kit), T = { grow, crew, market, lab, drip, empire };
+  const waiting = new Set(), cards = []; let touched = performance.now();
+  const ui = { game, s, host, sfx, hap, tapAt: -1e4, get layout() { return L; }, open: id => game.has(id) && !waiting.has(id), clean: () => !!s.settings.clean, compact: () => !!L && compact(L), openTab, locked, goTip, balance, flyRewards, rain, used, collapse: () => expand(false), update: () => update(), afterClaim };
+  window.addEventListener('pointerdown', () => { touched = performance.now(); }, true);
+  window.addEventListener('pointerup', e => { if (e.target.closest?.('#ui [data-b]')) ui.tapAt = performance.now(); }, true);
+  const idle = () => (performance.now() - touched) / 1000;
+
+  const popLayer = el('pops'), pops = createPopups(ui, popLayer), onMap = () => !!map?.on;
+  Object.assign(ui, { modal: pops.modal, settings: pops.settings, confirmSkip: pops.confirmSkip, daily: pops.daily, dailyReady: pops.dailyReady, modalOpen: () => pops.stack.length > 0 || onMap(), busy: () => plants.on || battle.on || !!pops.cele(), toast: t => notes.toast(t) });
+  const phone = ui.phone = createPhone(ui, popLayer), hud = createHud(ui), notes = createNotes(ui); hud.left.prepend(notes.chip); ui.ping = () => anim(hud.phone, [0, -14, 12, -9, 6, 0].map(r => ({ transform: `rotate(${r}deg)` })), 480, { easing: 'linear' });
+  const kit = createKit(ui), grow = createGrow(ui, kit), crew = createCrew(ui, kit), market = createMarket(ui, kit), lab = createLab(ui, kit), drip = createDrip(ui, kit), empire = createEmpire(ui, kit), P = { grow, crew, market, lab, drip, empire };
 
   // --- panel
-  const pan = createPanel(ui, root), { heads, bodies } = pan, plants = createPlants(ui, popLayer), battle = createBattle(ui, popLayer);
-  for (const [id] of TABS) { heads.append(T[id].head); bodies.append(T[id].body); T[id].head.hidden = T[id].body.hidden = true; }
+  const pan = createPanel(ui, root), { heads, bodies } = pan, plants = ui.plants = createPlants(ui, popLayer), battle = ui.battle = createBattle(ui, popLayer);
+  for (const id in P) { heads.append(P[id].head); bodies.append(P[id].body); P[id].head.hidden = P[id].body.hidden = true; }
   const expand = on => { if (L && (on ? pan.mode !== 'up' : pan.mode === 'up')) pan.go(on ? 'up' : 'mid'); };
-  Object.assign(ui, { battle, plants, modalOpen: () => pops.stack.length > 0, busy: () => plants.on || battle.on, moved: m => { if (m === 'down') sawRoom(); if (m !== 'up') autoTall = false; update(); } });
-  // One-time nudge once there is a second plant to look at.
-  const coach = el('coach', `<b>SWIPE DOWN:<br>YOUR GROW ROOM</b><i>${svg('ic_tap')}</i>`); coach.hidden = true; pan.node.append(coach);
-  let roomSeen = false, coachT = 0; try { roomSeen = localStorage.getItem('stoop_room') === '1'; } catch { /* storage is optional */ }
-  function sawRoom() { if (roomSeen) return; roomSeen = true; try { localStorage.setItem('stoop_room', '1'); } catch { /* optional */ } }
-  function roomHints() {
-    const own = s.pots.filter((p, i) => p.lv && i < game.potSlots()).length, waiting = s.pots.some((p, i) => p.lv && i < game.potSlots() && !game.isHot(i) && !p.auto && (!p.on || (game.potInfo(i).ripe && s.stock[i] < game.stashCap(i) - 1)));
-    show(pan.room, own > 1 || roomSeen); show(pan.room._d ||= q(pan.room, '.dot'), waiting && pan.mode !== 'down');
-    const want = !roomSeen && own > 1 && pan.mode === 'mid' && !pan.busy && !s.boss && !s.cop && !pops.stack.length && !pops.cele() && !ui.busy(); if (!want) { coachT = Math.min(coachT, 0); show(coach, false); return; }
-    coachT++; show(coach, coachT > 0 && coachT < 90); if (coachT > 340) coachT = 0; // 9 seconds on, then a break
-  }
+  ui.moved = m => { if (m === 'down') { sawRoom(); used('room'); } if (m !== 'up') autoTall = false; look(); update(); };
+  // A hand that pulls the list down once, for players who have not found the grow room and are doing nothing.
+  const coach = el('coach', svg('ic_tap')); coach.hidden = true; coach._v = false; pan.node.append(coach);
+  let roomSeen = !!memo.get('room', 0); const sawRoom = () => { if (!roomSeen) { roomSeen = true; memo.set('room', 1); } };
 
-  // --- nav
+  // --- nav: a tab exists once its feature is open
   const nav = el('nav'), navB = {};
-  for (const [id, name] of TABS) { const n = press(el('nb n-' + id, `<div class="ni">${svg('ic_' + id)}<i class="lk">${svg('ic_lock')}</i><em class="dot" hidden></em></div><span>${name}</span>`), { sfx: false, tap: () => tapTab(id) }); n._d = q(n, '.dot'); navB[id] = n; nav.append(n); }
-  const LOCKS = { market: () => !game.marketOpen(), lab: () => !game.labOpen(), drip: () => s.stats.bestBlock < 6 && !Object.keys(s.gear).length && !Object.values(s.crates).some(Boolean) };
-  const WHY = { market: ['THE MARKET', 'Move into the tent to trade.'], lab: ['THE LAB', 'You need the van for that smell.'], drip: ['DRIP', 'Beat the Block 5 rival for your first crate.'] };
-  function locked(id) { return !!LOCKS[id]?.(); }
+  for (const [id, name] of TABS) { const n = press(el('nb n-' + id, `<div class="ni">${id === 'map' ? MAP_ICON : svg('ic_' + id)}<em class="dot" hidden></em></div><span>${name}</span>`), { sfx: false, tap: () => tapTab(id) }); n._d = q(n, '.dot'); n._d._v = false; n.hidden = true; n._v = false; navB[id] = n; nav.append(n); }
+  function locked(id) { return !NEED[id] || !ui.open(NEED[id]); }
   function tapTab(id) {
-    if (locked(id)) { sfx('nocash'); shake(navB[id]); hud.toast({ icon: 'ic_lock', title: WHY[id][0], text: WHY[id][1] }); return; }
+    if (id === 'map') { used('map'); return openMap(); }
     if (pan.mode === 'down') { sfx('tab'); hap('tick'); openTab(id); return; }
-    if (id === tab) { if (T[id].body.scrollTop > 4) T[id].body.scrollTo({ top: 0, behavior: 'smooth' }); else expand(pan.mode !== 'up'); return; } sfx('tab'); hap('tick'); openTab(id);
+    if (id === tab) { if (P[id].body.scrollTop > 4) P[id].body.scrollTo({ top: 0, behavior: 'smooth' }); else expand(pan.mode !== 'up'); return; } sfx('tab'); hap('tick'); openTab(id);
   }
   const TALL = { lab: 1, drip: 1, empire: 1 }; let autoTall = false; const small = () => L && L.basePanelH < 210;
   function openTab(id, view) {
-    if (!T[id] || locked(id)) return false; if (view) T[id].setView?.(view);
+    if (id === 'map') { openMap(); return true; } if (!P[id] || locked(id)) return false; if (view) P[id].setView?.(view);
     if (L && pan.mode === 'down' && !(small() && TALL[id])) pan.go('mid');
-    if (id !== tab || T[id].body.hidden) { show(T[tab].head, false); show(T[tab].body, false); tab = id; show(T[id].head, true); show(T[id].body, true); anim(T[id].body, [{ transform: 'translateY(16px)', opacity: .2 }, { transform: 'none', opacity: 1 }], 200, { easing: 'ease-out' }); for (const k in navB) cls(navB[k], 'on', k === id); root.dataset.tab = id; }
+    if (id !== tab || P[id].body.hidden) { show(P[tab].head, false); show(P[tab].body, false); tab = id; show(P[id].head, true); show(P[id].body, true); anim(P[id].body, [{ transform: 'translateY(12px)', opacity: .2 }, { transform: 'none', opacity: 1 }], 160, { easing: 'ease-out' }); for (const k in navB) cls(navB[k], 'on', k === id); root.dataset.tab = id; }
     // Short phones: management tabs need the room, so they open tall and fold back when you return to the shop.
     if (small()) { if (TALL[id] && pan.mode !== 'up') { pan.go('up', true); autoTall = true; } else if (!TALL[id] && autoTall) { autoTall = false; if (pan.mode === 'up') pan.go('mid', true); } }
-    update(); return true;
+    look(); update(); return true;
   }
+  function openMap() {
+    if (onMap() || s.boss || s.cop || ui.modalOpen() || !ui.open('map')) return;
+    if (!map) { map = createMap(ui); root.insertBefore(map.node, popLayer); } map.open(); look();
+  }
+  const closeMap = () => { if (onMap()) map.close(); };
+
+  // --- dots: something affordable that was not there the last time you looked
+  const seen = memo.get('dots', {});
+  const WANT = {
+    grow: () => PRODUCTS.flatMap((p, i) => i >= game.potSlots() ? [] : [!s.pots[i].lv && game.canBuy('pot', i) && 'p' + i, s.pots[i].lv && game.canBuy('auto', i) && 'a' + i]),
+    crew: () => [...CREW.map((_, i) => !s.crew[i] && game.canBuy('crew', i) && 'c' + i), ...game.upgrades().map(u => s.cash >= u.cost && u.id)],
+    market: () => { const n = s.news; return [n && n.up && s.market[n.i].until > s.clock && s.stock[n.i] > 1 && 'n' + Math.round(n.at)]; },
+    lab: () => [!s.stats.cooks && s.cash >= game.cookCost(0) && 'cook', s.lab < 3 && s.cash >= game.cost('lab') && 'pot' + s.lab],
+    drip: () => Object.entries(s.crates).map(([k, n]) => n > 0 && k + n),
+    empire: () => [game.canBuy('hideout') && 'h' + s.hideout, game.canPrestige() && 'skip' + s.stats.prestiges, ...PERKS.map(p => s.cred >= game.perkCost(p.id) && p.id + (s.perks[p.id] || 0))],
+    map: () => map ? [map.dot() && 'x' + Math.floor(s.clock / 3600)] : [game.corners().some(c => c.fill >= .5) && 'x' + Math.floor(s.clock / 3600)]
+  };
+  const fresh = id => { const old = seen[id] || []; return WANT[id]().some(k => k && !old.includes(k)); };
+  function look() { const id = onMap() ? 'map' : pan.mode === 'down' ? '' : tab; if (!id || locked(id)) return; const old = seen[id] || [], add = WANT[id]().filter(k => k && !old.includes(k)); if (add.length) { seen[id] = [...old, ...add].slice(-60); memo.set('dots', seen); } }
 
   // --- bottleneck advice
   let balState = 'ok', balSince = 0;
   function balance() {
     const p = game.prodRate(), c = game.crewRate() + (s.stats.taps > 30 ? game.tapPower() * 1.5 : 0), units = game.units(); let cap = 0; s.pots.forEach((x, i) => { if (x.lv && i < game.potSlots()) cap += game.stashCap(i); }); const full = units / Math.max(1, cap);
-    let st = full > .72 ? 'crew' : full < .06 && c > p * 1.1 && s.stats.served > 1 ? 'grow' : 'ok'; if (st !== balState && s.clock - balSince < 3) st = balState; else if (st !== balState) { balState = st; balSince = s.clock; }
+    let st = !ui.open('crew') ? 'ok' : full > .72 ? 'crew' : full < .06 && c > p * 1.1 && s.stats.served > 1 ? 'grow' : 'ok'; if (st !== balState && s.clock - balSince < 3) st = balState; else if (st !== balState) { balState = st; balSince = s.clock; }
     const sub = `<u>${svg('ic_grow')}${fmt(p)}/s</u><u>${svg('ic_crew')}${fmt(game.crewRate())}/s</u>`;
-    return st === 'crew' ? { state: st, to: 'crew', title: 'STASH IS FULL', sub: tab === 'crew' ? 'Sell faster!' : 'Go to CREW', full } : st === 'grow' ? { state: st, to: 'grow', title: 'SOLD OUT', sub: tab === 'grow' ? 'Grow more!' : 'Go to GROW', full } : { state: st, to: tab === 'grow' ? 'crew' : 'grow', title: s.stats.harvests ? 'BUSINESS GOOD' : 'TAP THE CAN', sub, full };
+    return st === 'crew' ? { state: st, to: 'crew', title: 'STASH IS FULL', sub: tab === 'crew' ? 'Sell faster!' : 'Go to CREW', full } : st === 'grow' ? { state: st, to: 'grow', title: 'SOLD OUT', sub: tab === 'grow' ? 'Grow more!' : 'Go to GROW', full } : { state: st, to: tab === 'grow' ? 'crew' : 'grow', title: 'BUSINESS GOOD', sub, full };
   }
 
-  // --- guidance: the quest tip gets a pulsing ring (nav tab first, then the exact button)
+  // --- guidance: one ring, only for a player who has stopped, only for things never done before
   let ring = null;
   const setRing = n => { if (ring === n) return; ring?.classList.remove('tip'); ring = n; ring?.classList.add('tip'); };
-  const hand = el('hand'); hand.innerHTML = svg('ic_tap');
+  const DID = { jay: () => s.jay > 1, autos: () => s.pots.some(p => p.auto), hideout: () => s.stats.bestHideout > 0, cooks: () => s.stats.cooks > 0, dumps: () => s.stats.dumps > 0, prestiges: () => s.stats.prestiges > 0, corners: () => s.stats.corners > 0, orders: () => s.stats.orders > 0, gearKinds: () => Object.keys(s.gear).length > 0, crewKinds: () => s.crew.some(Boolean) };
+  const did = st => s.stats.prestiges > 0 || (DID[st] ? DID[st]() : /^pot/.test(st) ? (+st.slice(3) ? s.pots[+st.slice(3)].lv > 0 : s.pots[0].lv > 1) : /^crew/.test(st) ? s.crew.some(Boolean) : true);
   function affordable(Q) { const st = Q.stat; if (st === 'autos') return game.canBuy('auto', 0); if (st === 'jay') return game.canBuy('jay'); if (/^pot\d/.test(st)) return game.canBuy('pot', +st.slice(3)); if (st === 'crewKinds') return s.crew.some((c, i) => !c && game.canBuy('crew', i)); if (/^crew\d/.test(st)) return game.canBuy('crew', +st.slice(4)); if (st === 'hideout') return game.canBuy('hideout'); if (st === 'cooks') return s.cash >= game.cookCost(0); if (st === 'prestiges') return game.canPrestige(); if (st === 'dumps') return game.units() >= 1; return true; }
   function guide() {
-    const Q = game.quest(); let t = null, h = ''; const quiet = s.boss || s.cop || pops.stack.length || ui.busy();
-    if (!quiet && !Q.done && Q.main) {
-      if (T[Q.tip] && !locked(Q.tip) && affordable(Q)) t = tab === Q.tip && pan.mode !== 'down' ? T[Q.tip].target(Q.stat) || null : navB[Q.tip];
-      else if (host.stage) h = ''; /* the stage points at its own targets */ else if (Q.tip === 'pot' && s.quest < 2) h = 'pot'; else if (s.quest < 8 && (Q.tip === 'street' || !affordable(Q) || !Q.tip)) h = game.bestStock() >= 0 ? (s.stats.taps < 60 ? 'street' : '') : 'pot';
-    }
-    setRing(t);
-    if (h) { const p = h === 'pot' ? host.stage?.potPos?.(0) || { x: L.w / game.potSlots() / 2, y: L.potsTop + L.potsH * .6 } : { x: L.w * .5, y: L.potsTop - L.streetH * .22 }; prop(hand, 'left', Math.round(p.x) + 'px'); prop(hand, 'top', Math.round(p.y) + 'px'); } show(hand, !!h);
+    let t = null; const Q = ui.open('goals') && idle() > 6 && !s.boss && !s.cop && !ui.modalOpen() && !ui.busy() && !notes.on ? game.quest() : null;
+    if (Q && !Q.done && Q.main && navB[Q.tip] && !locked(Q.tip) && !did(Q.stat) && affordable(Q)) t = Q.tip !== 'map' && tab === Q.tip && pan.mode !== 'down' ? P[Q.tip].target(Q.stat) || null : navB[Q.tip];
+    if (Q && !t && Q.tip === 'phone' && ui.open('phone') && !did('orders') && s.orders.length) t = hud.phone; setRing(t);
+    show(coach, !!L && idle() > 6 && !t && !roomSeen && ui.open('room') && pan.mode === 'mid' && !pan.busy && !s.boss && !s.cop && !ui.modalOpen() && !ui.busy());
   }
-  function goTip(Q) { const map = { hideout: 'home', dumps: null }; if (locked(Q.tip)) return tapTab(Q.tip); openTab(Q.tip, map[Q.stat] || undefined); const n = T[Q.tip].target?.(Q.stat); n?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); guide(); if (n) bump(n, 1.15); }
-  function afterClaim() { if (s.quest === 8 && pops.dailyReady()) setTimeout(pops.daily, 900); const Q = game.quest(); if (T[Q.tip] && !locked(Q.tip) && s.quest < 12) openTab(Q.tip, Q.stat === 'hideout' ? 'home' : undefined); }
+  function goTip(Q) { if (Q.tip === 'phone') return ui.phone.open(); if (!navB[Q.tip] || locked(Q.tip)) return; if (Q.tip === 'map') return openMap(); openTab(Q.tip, Q.stat === 'hideout' ? 'home' : undefined); const n = P[Q.tip].target?.(Q.stat); n?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); if (n) bump(n, 1.15); }
+  function afterClaim() { if (pops.dailyReady()) setTimeout(pops.daily, 1200); }
+
+  // --- features: a card says what opened, then the thing flies to its place and pulses until it is used
+  const pulses = new Map(); let cardWait = 0;
+  const anchor = id => ({ cash: hud.cash, grow: pan.node, jay: navB.crew, crew: navB.crew, ups: navB.crew, goals: notes.chip, blocks: hud.blk, hype: hud.hype, seeds: navB.grow, auto: navB.grow, skills: hud.skills, home: navB.empire, trophies: navB.empire, skip: navB.empire, map: navB.map, drip: navB.drip, market: navB.market, lab: navB.lab, room: pan.grip, phone: hud.phone })[id];
+  const PASSIVE = { cash: 0, goals: 5, blocks: 5, hype: 6 };
+  function used(id) { const p = pulses.get(id); if (!p) return; pulses.delete(id); clearTimeout(p.t); p.n.removeEventListener('pointerdown', p.f, true); if (![...pulses.values()].some(x => x.n === p.n)) p.n.classList.remove('pulse'); }
+  function pulse(id, n) { if (!n) return; const f = () => used(id); used(id); n.classList.add('pulse'); n.addEventListener('pointerdown', f, true); pulses.set(id, { n, f, t: setTimeout(f, (PASSIVE[id] ?? 60) * 1000) }); }
+  function reveal(id, card) {
+    const a = card?.isConnected ? q(card, '.cart').getBoundingClientRect() : null, art = a && q(card, '.cart').innerHTML; waiting.delete(id); host.relayout?.(); update(); const n = anchor(id); if (!n) return;
+    if (id === 'grow') { sfx('whoosh'); hap('medium'); anim(n, [{ translate: '0 105%' }, { translate: '0 -8px', offset: .75 }, { translate: '0 0' }], 460, { easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+    else if (id === 'jay') { sfx('whoosh'); hap('medium'); anim(nav, [{ translate: '0 105%' }, { translate: '0 0' }], 360, { easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+    else if (id === 'cash' || id === 'blocks') anim(n, [{ translate: '0 -70px', opacity: 0 }, { translate: '0 0', opacity: 1 }], 380, { easing: 'cubic-bezier(.2,1.3,.4,1)' });
+    else if (id !== 'goals') setTimeout(() => anim(n, [{ scale: .6 }, { scale: 1.18 }, { scale: 1 }], 320, { easing: 'ease-out' }), a ? 380 : 0);
+    if (PASSIVE[id] !== 0) pulse(id, id === 'grow' ? grow.rows[0]._buy : n);
+    if (a) requestAnimationFrame(() => { const b = n.getBoundingClientRect(), r = root.getBoundingClientRect(); if (!b.width) return; const f = el('flyic', art); f.style.left = a.left - r.left + 'px'; f.style.top = a.top - r.top + 'px'; root.append(f); const tx = b.left + b.width / 2 - a.left - a.width / 2, ty = b.top + Math.min(b.height / 2, 30) - a.top - a.height / 2; anim(f, [{ transform: 'none' }, { transform: `translate(${tx * .4}px,${ty * .4 - 50}px) scale(.9)`, offset: .4 }, { transform: `translate(${tx}px,${ty}px) scale(.35)`, opacity: .9 }], 420, { easing: 'ease-in' }).finished.catch(() => {}).then(() => { f.remove(); hap('light'); }); });
+    if (id === 'map' && pops.dailyReady()) setTimeout(pops.daily, 6000);
+  }
+  function cardTick() {
+    if (!cards.length || s.boss || s.cop || s.fever > 0 || ui.modalOpen() || ui.busy()) { cardWait = 0; return; } const now = performance.now(); cardWait ||= now;
+    if (game.storyReady?.() && now - cardWait < 8000) return; const f = cards.shift(); cardWait = 0; // a story scene goes first, it introduces the thing
+    pops.celebrate({ now: true, kind: 'feat', art: svg(f.icon === 'ic_info' ? 'ic_quest' : f.icon), html: f.id === 'phone' ? hudPhone : f.id === 'map' ? MAP_ICON : '', small: 'NEW', title: f.say[0], text: f.say[1], hold: 700, ms: 4200, after: n => reveal(f.id, n) });
+  }
+  const hudPhone = q(hud.phone, 'div').innerHTML;
+  game.on('feature', ({ f }) => { if (f.say) { waiting.add(f.id); cards.push(f); } else if (anchor(f.id)) reveal(f.id); });
+  host.shape = () => ({ panel: ui.open('grow'), nav: ui.open('jay'), slots: ui.open('seeds') ? 2 : 1, rows: ui.open('home') ? 0 : ui.open('seeds') ? 3 : 2 });
 
   // --- little rewards
   function flyRewards(r) { const n = el('fly', rewardHtml(r)); if (n.innerHTML) { root.append(n); setTimeout(() => n.remove(), 1300); } }
   function rain() { const n = el('rain'); for (let i = 0; i < 22; i++) n.append(Object.assign(el('', svg(i % 3 ? 'fx_bill' : 'fx_coin'), 'i'), { style: `left:${(i * 37) % 96}%;animation-delay:${(i * .053).toFixed(2)}s;--r:${(i * 67) % 360}deg` })); root.append(n); setTimeout(() => n.remove(), 2600); }
 
-  root.append(hand, hud.hype, hud.skills, hud.root, pan.node, nav, hud.cop, hud.toasts, popLayer);
+  root.append(hud.hype, hud.left, hud.skills, hud.tab, hud.root, pan.node, nav, hud.cop, notes.slot, popLayer);
 
   // --- events
   const row = e => e.kind === 'pot' ? grow.rows[e.i] : e.kind === 'crew' ? crew.rows[e.i] : e.kind === 'jay' ? crew.jay : null;
   game.on('milestone', e => { sfx('milestone'); hap('success'); kit.flash(row(e), `x${e.mult} OUTPUT!`); });
   game.on('buy', e => { if (e.kind === 'hideout') { expand(false); setTimeout(() => { if (tab === 'empire') openTab('grow'); }, 700); } }); // the new pot is waiting there
   game.on('unlock', e => {
-    if (e.kind === 'hideout') { const h = e.hideout; pops.celebrate({ kind: 'move', art: scenery(h.id), small: 'MOVING DAY', title: h.name, text: h.blurb, ms: 3600 }); const i = HIDEOUTS.indexOf(h); if (i === 1 && s.stats.prestiges === 0) pops.celebrate({ art: svg('ic_market'), small: 'NEW TAB', title: 'The Market', text: 'Dump your stash when prices spike.', go: () => openTab('market') }); if (i === 2 && s.stats.prestiges === 0) pops.celebrate({ art: svg('ic_lab'), small: 'NEW TAB', title: 'The Lab', text: 'Mix dumb things into your product.', go: () => openTab('lab') }); }
-    if (e.kind === 'skill') pops.celebrate({ art: svg('sk_' + e.skill.id), small: 'NEW SKILL', title: e.skill.name, text: e.skill.text });
-    if (e.kind === 'ingredient') pops.celebrate({ art: e.ings.map(x => svg('ing_' + x.id)).join(''), small: e.ings.length > 1 ? 'NEW INGREDIENTS' : 'NEW INGREDIENT', title: e.ings.map(x => x.name).join(', '), text: 'Waiting on the lab shelf.', ms: 2400, go: () => openTab('lab') });
-    if (e.kind === 'prestige') pops.celebrate({ kind: 'gold', art: svg('ic_cred'), small: 'YOU ARE A LEGEND', title: 'Skip Town unlocked', text: 'Start over with permanent Street Cred.', ms: 4500, go: () => openTab('empire', 'home') });
+    if (e.kind === 'hideout') { const h = e.hideout; if (s.seen.includes(h.id)) pops.celebrate({ kind: 'move', art: scenery(h.id), small: 'MOVING DAY', title: h.name, text: h.blurb, ms: 3000 }); } // the first time, the story scene says it better
+    if (e.kind === 'skill' && s.open.includes('skills')) pops.celebrate({ kind: 'feat', art: svg('sk_' + e.skill.id), small: 'NEW SKILL', title: e.skill.name, text: e.skill.text, ms: 2600 });
+    if (e.kind === 'ingredient' && ui.open('lab')) notes.toast({ icon: 'ing_' + e.ings[0].id, title: e.ings.length > 1 ? `${e.ings.length} NEW INGREDIENTS` : 'NEW INGREDIENT', text: e.ings.map(x => x.name).join(', '), go: () => openTab('lab') });
   });
   game.on('bosswin', pops.bossWin);
   game.on('buy', e => { if (e.kind === 'pot' && e.first) plants.seeds(e.i); });
-  game.on('bossintro', () => { plants.skip(); pops.cele()?.done(); expand(false); });
-  game.on('cop', () => { plants.skip(); expand(false); });
-  game.on('bosslose', e => { const r = game.readiness(); hud.toast({ icon: 'ic_skull', title: e.fled ? 'YOU RAN. SMART.' : `${e.boss.name} out-hustled you`, text: r.supply <= r.power ? 'Fill the stash, then go again.' : 'Upgrade Jay and the crew first.', kind: 'bad', ms: 3000 }); });
-  game.on('busted', e => hud.toast({ icon: 'cop_look', title: 'BUSTED!', text: `Fined ${money(e.fine)} and lost half the stash.`, kind: 'bad', ms: 2600 }));
-  game.on('achieve', e => { sfx('quest'); hud.toast({ icon: 'ic_trophy', title: e.a.name, text: '+2% prices', kind: 'gold', ms: 1400 }); });
-  game.on('quest', () => { sfx('unlock'); bump(hud.quest, 1.07); });
-  game.on('news', n => { sfx(n.up ? 'market_up' : 'sad'); });
+  game.on('bossintro', () => { plants.skip(); pops.cele()?.done(); notes.drop(true); closeMap(); expand(false); });
+  game.on('cop', () => { plants.skip(); notes.drop(true); closeMap(); expand(false); });
+  game.on('busted', e => notes.toast({ icon: 'cop_look', title: 'BUSTED!', text: `Fined ${money(e.fine)}. Half the stash is gone.`, kind: 'bad' }));
+  game.on('achieve', e => { if (ui.open('trophies')) notes.trophy(e.a); });
+  game.on('quest', () => { sfx('unlock'); });
+  game.on('news', n => { if (!ui.open('market')) return; sfx(n.up ? 'market_up' : 'sad'); notes.toast({ icon: 'bag_' + PRODUCTS[n.i].id, title: `${PRODUCTS[n.i].name} ${n.up ? 'UP' : 'DOWN'}`, text: n.up ? 'Dump it while it is hot' : 'Hold on to it for a bit', kind: n.up ? 'good' : '', pri: 0, go: () => openTab('market') }); });
+  game.on('prestige', () => { for (const k in seen) delete seen[k]; memo.set('dots', seen); });
 
   let tick = 0;
   function update() {
-    if (!L) return; hud.update(); T[tab].update();
-    if (tick++ % 4 === 0) for (const [id] of TABS) { const lk = locked(id); cls(navB[id], 'locked', lk); show(navB[id]._d, !lk && id !== tab && T[id].dot()); }
-    guide(); roomHints(); if (!ui.busy()) pops.pump();
+    if (!L) return; hud.update(); notes.update(); phone.update(); if (onMap()) map.update(); if (ui.open(NEED[tab])) P[tab].update();
+    if (tick++ % 4 === 0) { for (const [id] of TABS) { const lk = locked(id); show(navB[id], !lk); show(navB[id]._d, !lk && id !== tab && fresh(id)); } if (tick % 20 === 1) look(); }
+    guide(); cardTick(); pops.pump();
   }
   function resize(l) {
-    L = l; const S = root.style, set = (k, v) => S.setProperty(k, v + 'px');
-    set('--navH', l.navH); set('--potsTop', l.potsTop); set('--baseH', l.basePanelH); set('--stageH', l.stageH); root.classList.toggle('compact', compact(l)); root.classList.toggle('wide', l.w >= 400); pan.resize(l);
-    hud.hudB(); update();
+    L = l; const S = root.style, set = (k, v) => S.setProperty(k, v + 'px'), h = l.shape || { panel: true, nav: true };
+    set('--navH', l.navH); set('--potsTop', l.potsTop); set('--baseH', l.basePanelH || Math.round(l.h * .3)); set('--stageH', l.stageH); root.classList.toggle('compact', compact(l)); root.classList.toggle('wide', l.w >= 400); root.classList.toggle('nopanel', !h.panel); root.classList.toggle('nonav', !h.nav);
+    pan.allow(h.nav, ui.open('room')); pan.resize(l); tick = 0; hud.place(); update();
   }
-  openTabInit(); function openTabInit() { show(T.grow.head, true); show(T.grow.body, true); cls(navB.grow, 'on', true); root.dataset.tab = 'grow'; for (const [id] of TABS) if (id !== 'grow') { T[id].head._v = T[id].body._v = false; } }
+  show(P.grow.head, true); show(P.grow.body, true); cls(navB.grow, 'on', true); root.dataset.tab = 'grow'; for (const id in P) if (id !== 'grow') P[id].head._v = P[id].body._v = false;
   return {
-    resize, update, openTab, layer: root, toast: hud.toast,
+    resize, update, openTab, openMap, layer: root, toast: notes.toast, busy: ui.busy, modalOpen: ui.modalOpen, covered: onMap,
     frame(dt) { if (!L) return; hud.frame(dt); lab.frame(dt); pops.frame(); battle.frame(); },
-    start() { pops.offline(); if (s.quest > 8) pops.daily(); update(); },
-    back() { if (pops.stack.length) return pops.back(); if (battle.on || plants.skip()) return true; if (pops.back()) return true; if (L && pan.mode !== 'mid') { pan.go('mid'); return true; } return false; },
-    showOffline: () => pops.offline(),
+    start() { if (game.legacy && s.stats.served > 20) pops.legacy(); pops.offline(); if (ui.open('map')) pops.daily(); update(); },
+    back() { if (pops.stack.length) return pops.back(); if (onMap()) { map.back(); return true; } if (battle.on || plants.skip()) return true; if (pops.back()) return true; if (L && pan.mode !== 'mid') { pan.go('mid'); return true; } return false; },
+    storyDone() { update(); }, showOffline: () => pops.offline(),
     pickHotbar: i => plants.pick(i),
-    hudBottom: () => (L?.insets.top || 0) + hud.bottom(),
-    cashTarget: () => ({ x: 34, y: (L?.insets.top || 0) + (L && compact(L) ? 23 : 28) }),
+    hudBottom: () => (L?.insets.top || 0) + Math.max(20, hud.bottom()),
+    cashTarget: () => ({ x: 26, y: (L?.insets.top || 0) + (L && compact(L) ? 19 : 23) }),
     scene: () => lab.cooking() ? 'lab' : '',
     paused: () => pops.stack.some(m => m.o.pause !== false),
-    debug: { pan, plants, battle, pops, lab, drip, empire, hud, expand }
+    debug: { pan, plants, battle, pops, lab, drip, empire, hud, notes, phone, expand, reveal, ui }
   };
 }

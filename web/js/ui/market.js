@@ -23,7 +23,7 @@ export function createMarket(ui, kit) {
     text(led, t); slide?.cancel(); slide = null;
     requestAnimationFrame(() => { const over = led.scrollWidth - led.parentNode.clientWidth; if (over > 4 && led.animate) slide = led.animate([{ transform: 'none' }, { transform: 'none', offset: .2 }, { transform: `translateX(${-over}px)`, offset: .8 }, { transform: `translateX(${-over}px)` }], { duration: 3000 + over * 26, iterations: Infinity, direction: 'alternate' }); });
   }
-  const tier = m => m >= 1.5 ? 0 : m >= 1 ? 1 : 2;
+  const tier = i => (s.stock[i] < game.stashCap(i) * .03 ? 3 : 0) + (s.market[i].m >= 1.5 ? 0 : s.market[i].m >= 1 ? 1 : 2); let sorted = -1e9;
   function update() {
     const n = s.news, live = n && s.market[n.i].until > s.clock; let worth = 0; for (let i = 0; i < 8; i++) if (s.pots[i].lv) worth += game.dumpValue(i);
     cls(wire, 'live', live); cls(wire, 'dn', live && !n.up); const k = live ? 'n' + n.at : 'w'; if (k !== ledKey) { ledKey = k; if (live) headline(n.text); else { slide?.cancel(); slide = null; } } if (!live) text(led, `Whole stash: ${money(worth)}`);
@@ -37,8 +37,8 @@ export function createMarket(ui, kit) {
       text(r._mb, 'x' + m.m.toFixed(m.m >= 10 ? 0 : m.m >= 9.95 ? 1 : 2)); cls(r, 'hot', m.m >= 1.5); cls(r, 'ok', m.m >= 1 && m.m < 1.5); cls(r, 'bad', m.m < .5);
       const u = Math.floor(s.stock[i]); text(r._st, `${fmt(u)} bags`); r._b.set(u ? money(game.dumpValue(i)) : 'EMPTY', u > 0, u ? 'DUMP' : ''); cls(r._b, 'glow', u > 0 && m.m >= 1.5); if (r.isOpen()) r._fresh();
     });
-    // Hot first, then above street price, then the rest; best product first inside each. Holds still while a finger is around.
-    if (!pressing() && performance.now() - touched > 1500) [...own].sort((a, b) => tier(s.market[a].m) - tier(s.market[b].m) || b - a).forEach((i, k) => { if (rows[i]._o !== k) { const was = rows[i]._o; rows[i]._o = k; rows[i].style.order = k; if (was !== undefined) anim(rows[i], [{ transform: `translateY(${(was - k) * 30}px)`, opacity: .5 }, { transform: 'none', opacity: 1 }], 220, { easing: 'ease-out' }); } });
+    // Hot first, then above street price, then the rest, empty ones last; best product first inside each. Holds still while a finger is around.
+    if (!pressing() && performance.now() - touched > 1500 && performance.now() - sorted > 3000) { sorted = performance.now(); [...own].sort((a, b) => tier(a) - tier(b) || b - a).forEach((i, k) => { if (rows[i]._o !== k) { const was = rows[i]._o; rows[i]._o = k; rows[i].style.order = k; if (was !== undefined) anim(rows[i], [{ transform: `translateY(${(was - k) * 30}px)`, opacity: .5 }, { transform: 'none', opacity: 1 }], 220, { easing: 'ease-out' }); } }); }
   }
   return { id: 'market', head, body, update, dot: () => best() >= 0, target: () => { let k = best(); if (k < 0) { k = 0; for (let i = 1; i < 8; i++) if (game.dumpValue(i) > game.dumpValue(k)) k = i; } return game.dumpValue(k) > 0 ? rows[k]._b : null; } };
 }
