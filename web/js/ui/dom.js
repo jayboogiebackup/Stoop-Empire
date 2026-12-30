@@ -21,7 +21,7 @@ let hooks = { click() {}, tick() {} };
 export const setPressHooks = h => { hooks = h; };
 export const pressing = () => presses.size > 0;
 // opts: tap(e), hold() -> false to stop repeating, down(e), up(e), sfx: false to stay silent
-export function press(n, opts) { n._press = typeof opts === 'function' ? { tap: opts } : opts; n.dataset.b = ''; return n; }
+export function press(n, opts) { n._press = typeof opts === 'function' ? { tap: opts } : opts; n.dataset.b = ''; if (n.tagName !== 'BUTTON' && !n.hasAttribute('role')) n.setAttribute('role', 'button'); return n; }
 export function button(c, inner, opts) { const n = el('b ' + c, inner, 'button'); n.type = 'button'; return press(n, opts); }
 
 function end(p) { presses.delete(p.id); clearTimeout(p.timer); p.el.classList.remove('down'); }

@@ -116,7 +116,8 @@ export function createUI(app, game, host) {
   const anchor = id => ({ cash: hud.cash, grow: pan.node, jay: navB.crew, crew: navB.crew, ups: navB.crew, goals: notes.chip, blocks: hud.blk, hype: hud.hype, seeds: navB.grow, auto: navB.grow, skills: hud.skills, home: navB.empire, trophies: navB.empire, skip: navB.empire, map: navB.map, drip: navB.drip, market: navB.market, lab: navB.lab, room: pan.grip, phone: hud.phone })[id];
   const PASSIVE = { cash: 0, goals: 5, blocks: 5, hype: 6 };
   function used(id) { const p = pulses.get(id); if (!p) return; pulses.delete(id); clearTimeout(p.t); p.n.removeEventListener('pointerdown', p.f, true); if (![...pulses.values()].some(x => x.n === p.n)) p.n.classList.remove('pulse'); }
-  function pulse(id, n) { if (!n) return; const f = () => used(id); used(id); n.classList.add('pulse'); n.addEventListener('pointerdown', f, true); pulses.set(id, { n, f, t: setTimeout(f, (PASSIVE[id] ?? 60) * 1000) }); }
+  function pulse(id, n) { if (!n) return; const f = () => used(id); for (const k of [...pulses.keys()]) used(k); if (n === navB[tab]) return; // one glow at a time, the newest
+    n.classList.add('pulse'); n.addEventListener('pointerdown', f, true); pulses.set(id, { n, f, t: setTimeout(f, (PASSIVE[id] ?? 60) * 1000) }); }
   function reveal(id, card) {
     const a = card?.isConnected ? q(card, '.cart').getBoundingClientRect() : null, art = a && q(card, '.cart').innerHTML; waiting.delete(id); host.relayout?.(); update(); const n = anchor(id); if (!n) return;
     if (id === 'grow') { sfx('whoosh'); hap('medium'); anim(n, [{ translate: '0 105%' }, { translate: '0 -8px', offset: .75 }, { translate: '0 0' }], 460, { easing: 'cubic-bezier(.2,.9,.3,1)' }); }

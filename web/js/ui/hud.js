@@ -7,6 +7,7 @@ import { SKILLS, CRATES } from '../data.js';
 export const rewardHtml = r => [r.cashValue ? `<b class="rw">${svg('ic_cash')}${money(r.cashValue)}</b>` : '', r.cash && r.cashValue == null ? `<b class="rw">${svg('ic_cash')}${money(r.cash)}</b>` : '', r.tooth ? `<b class="rw">${svg('ic_tooth')}${r.tooth}</b>` : '', r.crate ? `<b class="rw">${svg('crate_' + r.crate)}${CRATES[r.crate].name}</b>` : ''].join('');
 const BUFF_ICON = { frenzy: 'ic_cash', click: 'ic_tap', grow: 'ic_grow', smooth: 'jay_hide' };
 
+const SURE = 1.15; // the odds assume you keep harvesting; only promise a win with some room to spare
 export function createHud(ui) {
   const { game, s, sfx, hap } = ui, root = el('hud');
   // --- line 1: money
@@ -101,7 +102,7 @@ export function createHud(ui) {
       if (m === 'ready') {
         const wait = s.rematch > 0, r = game.readiness().ratio, g = game.grudge?.() || 0; cls(ready, 'wait', wait); show(rBar, !wait); show(rPips, wait); show(rTag, g > 0 && !small); text(rTag, `GRUDGE +${Math.round(g * 100)}%`);
         if (wait) { rmMax = Math.max(rmMax, s.rematch); if (rPips.childElementCount !== rmMax) rPips.innerHTML = '<i></i>'.repeat(rmMax); [...rPips.children].forEach((p, i) => cls(p, 'on', i < rmMax - s.rematch)); text(rTxt, `LAUGHING AT YOU · SERVE ${s.rematch} MORE`); }
-        else { prop(ready, '--rc', r >= 1 ? '#5fd43a' : r >= .75 ? '#ffc21a' : '#ff4545'); fill(rFill, r); const pc = Math.min(99, Math.floor(r * 100)); text(rTxt, r >= 1 ? 'YOU GOT THIS' : r >= .75 ? `CLOSE ${pc}%` : `LOOKS ROUGH ${pc}%`); }
+        else { prop(ready, '--rc', r >= SURE ? '#5fd43a' : r >= .75 ? '#ffc21a' : '#ff4545'); fill(rFill, r); const pc = Math.floor(r * 100); text(rTxt, r >= SURE ? 'YOU GOT THIS' : r >= .75 ? `CLOSE ${pc}%` : `LOOKS ROUGH ${pc}%`); }
         cls(fight, 'ready', !wait && r >= 1); cls(fight, 'weak', wait || r < .5);
       } else {
         const B = s.boss; text(bTime, String(Math.max(0, Math.ceil(B.t)))); cls(boss, 'late', B.t < 8); text(hpTxt, fmt(Math.ceil(B.left)));

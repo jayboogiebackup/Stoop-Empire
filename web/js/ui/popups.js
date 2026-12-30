@@ -58,7 +58,7 @@ export function createPopups(ui, layer) {
   // Saves from before the story existed get one honest choice.
   function legacy() {
     const c = cardEl('NEW STORY', `<div class="offart small">${svg('jay_idle')}</div><p>The game now starts from <b>nothing</b>: one tin can, one street, and a story that opens up as you play.</p><p class="warn2">Starting fresh <b>deletes this save</b>: Block ${s.block}, ${money(s.cash)}, cred and drip.</p>`, 'wipec', 'magenta'); let m;
-    const b = el('btns'), keep = button('big green', '<span>KEEP MY SAVE</span>', { tap: () => { m.close(); host.save(); } }), fresh = button('big dark', '<span>START FRESH</span>', { tap: () => { if (fresh._sure) return host.reset(); fresh._sure = true; text(q(fresh, 'span'), 'SURE? TAP AGAIN'); cls(fresh, 'red', true); cls(fresh, 'dark', false); } });
+    const b = el('btns two'), keep = button('big green', '<span>KEEP MY SAVE</span>', { tap: () => { m.close(); host.save(); } }), fresh = button('big dark', '<span>START FRESH</span>', { tap: () => { if (fresh._sure) return host.reset(); fresh._sure = true; text(q(fresh, 'span'), 'REALLY?'); cls(fresh, 'red', true); cls(fresh, 'dark', false); } });
     b.append(fresh, keep); c.append(b); m = modal(c, { closable: true, outside: false });
   }
   const enc = x => 'STOOP3:' + btoa(unescape(encodeURIComponent(x))), dec = x => { x = x.trim(); if (!x.startsWith('STOOP3:')) return x; try { return decodeURIComponent(escape(atob(x.slice(7)))); } catch { return ''; } };

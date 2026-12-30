@@ -40,7 +40,7 @@ export function createNotes(ui) {
     const now = performance.now(), on = ui.open('goals');
     if (on) {
       const Q = game.quest(), k = s.quest + Q.text, move = Q.stat === 'hideout' && !Q.done && HIDEOUTS[s.hideout + 1];
-      if (k !== key) { if (key || s.quest < 2) openTo = Math.max(openTo, now + 4000); key = k; stowed = false; text(bT, Q.text); html(bR, rewardHtml({ ...Q, cashValue: 0, cash: 0 }) || rewardHtml({ cashValue: Q.cashValue })); }
+      if (k !== key) { if (key || s.quest < 2) openTo = Math.max(openTo, now + 4000); key = k; stowed = was = false; text(bT, Q.text); html(bR, rewardHtml({ ...Q, cashValue: 0, cash: 0 }) || rewardHtml({ cashValue: Q.cashValue })); }
       const v = Q.done ? 1 : move ? Math.min(s.cash / move.cost, 1) : Q.have / Q.n; prop(chip, '--p', Math.round(v * 100) + '%'); fill(bP, v); cls(chip, 'done', Q.done); cls(ban, 'done', Q.done);
       text(bN, Q.done || (Q.n === 1 && !move) ? '' : move ? (s.block < move.block ? `Block ${move.block}` : `${money(Math.min(s.cash, move.cost))}/${money(move.cost)}`) : `${fmt(Q.have)}/${fmt(Q.n)}`); show(bC, Q.done);
       if (Q.done && !was) { stowed = false; doneAt = now; } was = Q.done; if (was && s.quest > 0 && now - doneAt > 5000) stowed = true; // back to a gold chip, one tap claims it

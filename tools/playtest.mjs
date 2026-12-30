@@ -19,14 +19,16 @@ if (import.meta.url === 'file://' + path.resolve(process.argv[1])) {
   const { b, p, errors } = await launch(); let n = 0; const shot = async name => p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${name}.png` });
   for (let i = 0; i < 12; i++) { await p.waitForTimeout(3000); await shot('intro'); if (!(await p.locator('#cutscene').isVisible())) break; } await p.waitForFunction(() => window.__game && document.getElementById('cutscene').hidden, null, { timeout: 60000 });
   await p.waitForTimeout(700); await shot('start');
-  const L = await p.evaluate(async () => { const { computeLayout } = await import('./js/layout.js'); const r = document.getElementById('app').getBoundingClientRect(); return { ...computeLayout(r.width, r.height, { top: 36, bottom: 20 }), left: r.left }; });
+  const layout = () => p.evaluate(async () => { const { computeLayout } = await import('./js/layout.js'), r = document.getElementById('app').getBoundingClientRect(), h = window.__game.host; return { ...computeLayout(r.width, r.height, { top: 36, bottom: 20 }, h.panel, h.shape()), left: r.left }; });
   const t0 = Date.now(); let next = 10, taps = 0;
   while ((Date.now() - t0) / 1000 < secs) {
-    const st = await p.evaluate(() => { const { game } = window.__game, s = game.s; return { n: game.potSlots(), pots: s.pots.map((q, i) => ({ lv: q.lv, on: q.on, ripe: game.potInfo(i).ripe })), stock: game.units(), cop: s.cop?.phase }; });
-    if (st.cop === 'look') { await p.waitForTimeout(200); continue; }
+    const st = await p.evaluate(() => { const { game, host } = window.__game, s = game.s; return { n: host.shape().slots, pots: s.hot.slice(0, host.shape().slots).map(i => [s.pots[i], i]).map(([q, i]) => ({ lv: q.lv, on: q.on, ripe: game.potInfo(i).ripe })), stock: game.units(), cop: s.cop?.phase }; });
+    if (await p.locator('#cutscene').isVisible()) { await shot('story'); await p.locator('#cutscene button', { hasText: /skip/i }).last().tap({ timeout: 800 }).catch(() => {}); await p.waitForTimeout(700); continue; }
+    if (await p.locator('.modal .big:visible').count()) { await shot('card'); await p.locator('.modal .big:visible').last().tap({ timeout: 800 }).catch(() => {}); await p.waitForTimeout(400); continue; }
+    const L = await layout(); if (st.cop === 'look') { await p.waitForTimeout(200); continue; }
     const i = st.pots.findIndex((q, k) => q.lv && k < st.n && (!q.on || q.ripe || !st.stock));
-    if (i >= 0) { const slot = Math.min(L.w / st.n, 150), x = L.w / 2 + (i - (st.n - 1) / 2) * slot; await p.touchscreen.tap(L.left + x, L.potsTop + L.potsH * .55); } else await p.touchscreen.tap(L.left + L.w * .55, L.streetH * .62);
-    if (++taps % 12 === 0) for (const kind of ['quest', 'buy']) { const c = p.locator(`[data-act="${kind}"].ready:visible, [data-act="${kind}"]:not(.no):not([disabled]):visible`).first(); if (await c.count()) await c.tap({ timeout: 400 }).catch(() => {}); }
+    if (i >= 0) { const x = st.n === 1 ? L.w / 2 : L.w * (i ? .83 : .17); await p.touchscreen.tap(L.left + x, L.potsTop + L.potsH * .55); } else await p.touchscreen.tap(L.left + L.w * .55, L.streetH * .62);
+    if (++taps % 12 === 0) for (const sel of ['.goalb.done:visible', '.bt.can:visible']) { const c = p.locator(sel).first(); if (await c.count()) await c.tap({ timeout: 400 }).catch(() => {}); }
     if ((Date.now() - t0) / 1000 > next) { await shot('play' + next); next += 15; }
   }
   console.log(JSON.stringify(await p.evaluate(() => { const s = window.__game.game.s; return { block: s.block, served: s.served, cash: s.cash, jay: s.jay, pots: s.pots.map(q => q.lv), crew: s.crew, quest: s.quest, stats: s.stats }; })));

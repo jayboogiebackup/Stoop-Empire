@@ -1,8 +1,8 @@
 // Story, part two: the motel, the apartment, the trap house. Script in STORY.md, shared pieces in kit.js and kit2.js, player in cutscene.js.
-import { clamp, lerp, seg, inn, out, io, back, boing, spring, rand, noise, INK, CREAM, TAU } from '../cutscene.js';
+import { lerp, seg, inn, out, io, back, boing, spring, rand, noise, INK, CREAM, TAU } from '../cutscene.js';
 import { register } from '../sprites.js';
-import { view, path, put, actor, walk, squash, lob, say, word, card, place, tinCan, wet, sirens, tint, torch } from './kit.js';
-import { mixJay, holdJay, micro, MICRO, note, rr, poly, blob, path2, cord, at, fade, puffs, spray, shine, flick, steam, party, every, room, pane, endFade, ironOut, pablo } from './kit2.js';
+import { view, path, actor, walk, squash, say, word, card, place, tinCan, wet, sirens, torch } from './kit.js';
+import { cut, mixJay, holdJay, MICRO, micro, note, rr, poly, blob, path2, cord, at, puffs, spray, shine, flick, party, every, room, pane, endFade, pablo } from './kit2.js';
 
 const FEET = S => S.mid + 196;
 const head = (V, x, y, k = 1, h = 238) => V(x, y - h * k);       // just above somebody's head
@@ -38,7 +38,7 @@ function soggy(S, x, y, k, steps, droop, t) {
     const d = droop, w = Math.sin(t * 9) * 3, shape = `M-118 ${-142 + w}`;
     const sheet = () => { ctx.beginPath(); ctx.moveTo(-122 + d * 34, -140 + w + d * 30); ctx.quadraticCurveTo(-74, -240 + d * 8, 4, -258 + d * 14); ctx.quadraticCurveTo(82, -240 + d * 8, 126 - d * 34, -140 - w + d * 30); ctx.lineTo(108 - d * 26, -128 - w + d * 34); ctx.quadraticCurveTo(70, -212 + d * 100, 4, -232 + d * 104); ctx.quadraticCurveTo(-66, -212 + d * 100, -104 + d * 26, -128 + w + d * 34); ctx.closePath(); };
     const paint = () => { ctx.lineJoin = 'round'; ctx.fillStyle = '#c98a4a'; sheet(); ctx.fill(); ctx.save(); sheet(); ctx.clip(); ctx.fillStyle = '#a8662c'; ctx.fillRect(40, -270, 120, 200); ctx.fillStyle = '#7a2f1a'; ctx.beginPath(); ctx.moveTo(-34, -246 + d * 30); ctx.lineTo(-14, -254 + d * 30); ctx.lineTo(6, -238 + d * 34); ctx.lineTo(-10, -230 + d * 70); ctx.lineTo(-24, -226 + d * 70); ctx.fill(); ctx.restore(); ctx.lineWidth = 6; ctx.strokeStyle = INK; sheet(); ctx.stroke(); };
-    void shape;
+   
     if (d < .5) paint();
     actor(S, d > .3 ? 'jay_shock' : mixJay('cheer', 'sad'), 0, 0, 1);
     // the can travels in the hoodie pocket
@@ -454,10 +454,10 @@ function kitchen(S, t, C, sw = 0) {
   rr(S, 186, C + 12, 300, 92, 0, '#e2707f'); rr(S, 200, C + 26, 76, 66, 4, '#d3586a', 4); rr(S, 290, C + 26, 90, 66, 4, '#d3586a', 4); blob(S, 262, C + 44, 4, 7, '#ffc21a', 3); blob(S, 304, C + 44, 4, 7, '#ffc21a', 3);
   rr(S, 172, C - 4, 320, 20, 5, '#fff3d6'); ctx.fillStyle = '#d9c9b0'; ctx.fillRect(180, C + 8, 300, 6);
   ctx.fillStyle = '#b9704a'; ctx.fillRect(-120, C + 104, 600, S.H); ctx.fillStyle = INK; ctx.fillRect(-120, C + 101, 600, 5); ctx.fillStyle = '#a35c3a'; for (let i = 0; i < 6; i++) for (let j = -2; j < 7; j++) if ((i + j) % 2) ctx.fillRect(j * 70 - i * 12, C + 106 + i * 34, 70, 34);
-  void sw; void t;
+ 
 }
 const KC = S => S.mid + 66, KIT = [...PUFF, ...MICRO, 'cs_kwall'];
-const plugLine = (S, C, out1, hx, hy) => { rr(S, 326, C - 74, 30, 36, 5, '#fff3d6', 4); blob(S, 336, C - 60, 2.5, 4, INK, 0); blob(S, 346, C - 60, 2.5, 4, INK, 0); if (!out1) { cord(S, [[322, C - 8], [352, C - 6, 341, C - 44]], 4, '#3a324c', 6); rr(S, 330, C - 66, 22, 18, 5, '#4b4470', 4); } void hx; void hy; };
+const plugLine = (S, C, out1, hx, hy) => { rr(S, 326, C - 74, 30, 36, 5, '#fff3d6', 4); blob(S, 336, C - 60, 2.5, 4, INK, 0); blob(S, 346, C - 60, 2.5, 4, INK, 0); if (!out1) { cord(S, [[322, C - 8], [352, C - 6, 341, C - 44]], 4, '#3a324c', 6); rr(S, 330, C - 66, 22, 18, 5, '#4b4470', 4); } };
 const kitchenIn = {
   id: 'fourb', dur: 5, music: 'cutscene', art: KIT, ext: ['jay_cheer', 'jay_shock', 'jay_idle', mixJay('idle', 'shock'), holdJay('can', 'idle')],
   cues: [[.05, S => { S.sfx('unlock'); shine(S, 200, S.mid - 60, 12, 150); }], [.45, 'pop'], [1.7, S => { S.music('none'); S.sfx('sting'); }], [2, 'sting'], [2.55, 'whoosh'], [2.95, 'whoosh'], [3.3, 'whoosh'], [3.6, 'whoosh'], [3.85, 'whoosh'], [4.05, S => { S.sfx('ripe', { pitch: 12 }); }]],
@@ -495,9 +495,9 @@ const unplug = {
     const pose = t < 1.3 ? holdJay('plug', 'idle') : t < 2.3 ? mixJay('cheer', 'idle') : t > 3.05 ? mixJay('idle', 'shock') : t > 2.55 && t < 2.7 ? 'jay_blink' : 'jay_idle';
     const jy = y - (t > 1.3 && t < 2.1 ? Math.sin(seg(t, 1.35, 2.05) * Math.PI) * 16 : 0);
     if (set) tinCan(S, 254, mt + 1 - (t > 3.05 ? Math.abs(Math.sin(t * 19)) * 4 : 0), .8, { plant: 'p1_3', pk: 1.1, sway: Math.sin(t * 2) * .05, ...squash(t - 2.1, .16) });
-    actor(S, pose, set ? lerp(128, 100, out(seg(t, 2.3, 2.7))) : jx, jy, 1.12, { rot: t < .75 ? -.06 - Math.abs(tug) * .01 : 0, ...(off && t < 1.3 ? squash(t - .75, .1) : {}) });
+    actor(S, pose, set ? lerp(128, 114, out(seg(t, 2.3, 2.7))) : jx, jy, 1.12, { rot: t < .75 ? -.06 - Math.abs(tug) * .01 : 0, ...(off && t < 1.3 ? squash(t - .75, .1) : {}) });
     if (!set && t > 1.3) { const q = io(seg(t, 1.72, 2.1)); tinCan(S, lerp(jx + 88, 254, q), lerp(jy - 192, mt + 1, q) - Math.sin(q * Math.PI) * 24, .8, { plant: 'p1_3', pk: 1.1, sway: Math.sin(t * 9) * .08 }); }
-    S.parts(1); void up;
+    S.parts(1);
   },
   over(S, t, s) {
     const C = KC(S);
@@ -744,7 +744,7 @@ const nine = {
 const LK = i => [206 + (i % 3) * 48, -140 + (i / 3 | 0) * 84];
 const SW = [.95, 1.4, 1.8, 2.15], COLX = [-60, 90, 180, 270, 440];
 const glowup = {
-  id: 'glowup', dur: 4, music: 'none', art: PUFF, ext: ['shelf_trap', 'p2_4', 'p3_4', 'p1_4', 'pot_p1', 'pot_p2', 'pot_p3', ...CREW6, 'jay_cheer', mixJay('idle', 'shock'), 'fx_leaf', 'fx_bill', 'fx_coin'],
+  id: 'glowup', dur: 3.8, music: 'none', art: PUFF, ext: ['shelf_trap', 'p2_4', 'p3_4', 'p1_4', 'pot_p1', 'pot_p2', 'pot_p3', ...CREW6, 'jay_cheer', mixJay('idle', 'shock'), 'fx_leaf', 'fx_bill', 'fx_coin'],
   cues: [[.35, 'pop'], ...SW.map((a, i) => [a, S => { S.sfx('crate_shake'); S.sfx('bignote', { vol: .6 }); S.sfx('ripe', { pitch: i * 4 }); S.shake(6 + i * 2); }]), [2.45, S => { S.sfx('milestone'); S.music('cutscene'); S.shake(14); S.flash(.5, '#ffd0f0'); party(S, 180, FEET(S) - 40, 30, ['fx_leaf', 'fx_leaf', 'fx_bill'], 620); }], [2.6, 'customer_happy']],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S) + 10, n = SW.filter(a => t > a).length, yay = t > 2.45, last = n ? t - SW[n - 1] : 0;
@@ -899,9 +899,8 @@ const roof = {
   },
   over(S, t, s) { const y = S.mid + 262; say(S, 'We could always skip town.', ...s.V(146, y - 226), t - .9, { dy: -56, max: 236, dx: 20 }); endFade(S, t, 3.95, 4.2); }
 };
-void ironOut; void fade; void steam; void lob; void tint; void clamp; void HOOK;
 
-export const MID = {
+export const MID = cut({
   motel: [vacancy, desk, bed, sill], terry: [jingle, scoops], static: [bounce, dj, rave], b3: [descend, forgive],
   apartment: [stairs, kitchenIn, unplug, taps], dirty: [knock, consult], b4: [mona], trap: [ride, lean, nine, glowup, mantel], raid: [space, boxes, roof]
-};
+}, { motel: 1.08, apartment: 1.08, ride: 1.15, lean: 1.3, nine: 1.25, glowup: 1.25, mantel: 1.13, space: 1.15, boxes: 1.15, roof: 1.12 });

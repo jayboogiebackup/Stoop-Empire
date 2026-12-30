@@ -109,3 +109,9 @@ export function micro(S, x, y, { k = .5, label = '0:00', lit = 0, dead = false, 
 export const MICRO = ['cs_micro', 'cs_micro_in', 'cs_plate', 'cs_sticker'];
 // a music note that reads on dark skies
 export const note = (S, x, y, k, col = '#fff3d6', rot = 0) => { if (k > .02) at(S, x, y, k, rot, () => { for (const [w, c] of [[14, INK], [5, col]]) { path2(S, 'M-8 16 V-18 L18 -24 V10', null, w, c); } blob(S, -14, 18, 8, 6, col, 4, -.3); blob(S, 12, 12, 8, 6, col, 4, -.3); }); };
+// play a shot f times faster without touching its timings; also puts its cues in order, because the player walks them with an index
+export const pace = (q, f = 1) => ({
+  ...q, dur: q.dur / f, cues: (q.cues || []).map(([t, ...r]) => [t / f, ...r]).sort((a, b) => a[0] - b[0]),
+  ...(q.tick && { tick: (S, t, s, dt) => q.tick(S, t * f, s, dt * f) }), ...(q.draw && { draw: (S, t, s) => q.draw(S, t * f, s) }), ...(q.over && { over: (S, t, s) => q.over(S, t * f, s) })
+});
+export const cut = (scenes, speeds = {}) => Object.fromEntries(Object.entries(scenes).map(([id, shots]) => [id, shots.map(q => pace(q, speeds[q.id] ?? speeds[id]))]));
