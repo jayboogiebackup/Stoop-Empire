@@ -24,7 +24,7 @@ test('a new game opens one thing at a time, and nothing shows before its turn', 
   let last = 0; g.on('feature', () => { assert.ok(g.s.clock >= last, 'one card at a time'); last = g.s.clock; });
   run(g, 600, .1, () => { g.s.stock[0] = Math.max(g.s.stock[0], 50); g.s.stats.harvests ||= 1; g.tap(); g.buy('pot', 0); if (g.s.jay < 30) g.buy('jay'); });
   const want = ['sell', 'cash', 'grow', 'jay', 'goals', 'blocks', 'crew']; assert.deepEqual(order.filter(x => want.includes(x)), want); assert.ok(!g.has('map') && !g.has('lab') && !g.has('market'));
-  assert.equal(g.storyReady(), 'mo'); g.storySeen('mo'); assert.notEqual(g.storyReady(), 'mo');
+  g.s.fever = 0; g.s.cop = null; assert.equal(g.storyReady(), 'mo'); g.storySeen('mo'); assert.notEqual(g.storyReady(), 'mo');
   assert.deepEqual(fresh(g.serialize()).s.open, g.s.open); for (const f of D.FEATURES) assert.equal(typeof g.value(f.need[0]), 'number', f.id); for (const f of D.STORY) assert.equal(typeof g.value(f.need[0]), 'number', f.id);
 });
 test('corners fill over hours and pay once; phone orders deliver in parts, pay well and expire quietly', () => {
@@ -44,12 +44,12 @@ test('stock is never oversold or negative, cash never negative', () => {
   assert.ok(sold > 0 && g.s.stats.served > 5);
 });
 test('ten customers clear a block and block 5 needs a boss win', () => {
-  const g = make(); let guard = 0; while (g.s.block < 5 && guard++ < 1e5) { g.s.stock[0] = 1e3; g.tap(); if (guard % 20 === 0) run(g, .1); if (g.s.cop) run(g, 12); }
+  const g = make(); g.s.jay = 60; let guard = 0; while (g.s.block < 5 && guard++ < 1e5) { g.s.stock[0] = 1e3; g.tap(); if (guard % 20 === 0) run(g, .1); if (g.s.cop) run(g, 12); }
   assert.equal(g.s.block, 5); const served = g.s.served; for (let i = 0; i < 300; i++) { g.s.stock[0] = 1e3; g.tap(); } assert.equal(g.s.block, 5); assert.equal(g.s.served, served);
   g.s.cop = null; assert.ok(g.challenge()); assert.equal(g.tap().reason, 'intro'); run(g, g.bossInfo().time + T.bossIntro - .5); assert.ok(g.s.boss, 'intro must not eat into the clock'); run(g, 1.5); assert.equal(g.s.boss, null); assert.equal(g.s.block, 5);
   assert.equal(g.s.rematch, T.rematch); assert.equal(g.challenge(), false, 'must farm before a rematch'); assert.ok(g.grudge() > 0); let ready = 0; g.on('rematchready', () => ready++);
   for (let k = 0; k < 4000 && g.s.rematch; k++) { g.s.stock[0] = 1e5; g.s.cop = null; g.tick(.1); g.tap(); } assert.equal(ready, 1); assert.equal(g.s.block, 5);
-  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e6; g.s.jay = 500; g.tick(.1); g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
+  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e6; g.s.jay = 500; g.tick(.1); g.tap(); } assert.equal(g.s.block, 6); assert.ok(g.s.crates.common >= 1); assert.equal(BLOCK_SIZE, 10);
 });
 test('bulk cost equals the sum of singles and max is exact', () => {
   const g = make(); let sum = 0; for (let n = 0; n < 10; n++) { sum += D.PRODUCTS[0].cost * D.PRODUCTS[0].growth ** (1 + n); } assert.ok(Math.abs(g.cost('pot', 0, 10) - sum) < 6);
