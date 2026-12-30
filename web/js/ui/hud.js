@@ -118,7 +118,7 @@ export function createHud(ui) {
     for (const [id, n] of chipMap) if (!list.some(b => b.id === id)) { n.remove(); chipMap.delete(id); }
     for (const b of list) { let n = chipMap.get(b.id); if (!n) { n = el('chip', `${svg(b.icon)}<span>${b.name}</span><b></b><i></i>`); n._b = q(n, 'b'); n._i = q(n, 'i'); chipMap.set(b.id, n); chips.append(n); } text(n._b, Math.ceil(b.left) + 's'); n._i.style.transform = `scaleX(${(b.left / b.dur).toFixed(3)})`; }
     // skills: appear with the first unlock, then only ever tease the next one
-    const best = s.stats.bestBlock, any = best >= SKILLS[0].block; show(skills, any); let teased = false;
+    const best = s.stats.bestBlock, any = best >= SKILLS[0].block; show(skills, any && ui.host.panel !== 'up'); let teased = false;
     if (any) for (const n of sk) {
       const d = game.skillInfo(n._id), see = d.unlocked || !teased; if (!d.unlocked) teased = true; show(n, see); if (!see) continue;
       cls(n, 'locked', !d.unlocked); cls(n, 'active', d.active > 0); cls(n, 'ready', d.unlocked && !d.wait);
