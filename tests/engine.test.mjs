@@ -25,8 +25,8 @@ test('stock is never oversold or negative, cash never negative', () => {
 test('ten customers clear a block and block 5 needs a boss win', () => {
   const g = make(); let guard = 0; while (g.s.block < 5 && guard++ < 1e5) { g.s.stock[0] = 1e3; g.tap(); if (guard % 20 === 0) run(g, .1); if (g.s.cop) run(g, 12); }
   assert.equal(g.s.block, 5); const served = g.s.served; for (let i = 0; i < 300; i++) { g.s.stock[0] = 1e3; g.tap(); } assert.equal(g.s.block, 5); assert.equal(g.s.served, served);
-  g.s.cop = null; assert.ok(g.challenge()); run(g, g.bossInfo().time + 1); assert.equal(g.s.boss, null); assert.equal(g.s.block, 5);
-  g.s.cop = null; assert.ok(g.challenge()); while (g.s.boss) { g.s.stock[0] = 1e5; g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
+  g.s.cop = null; assert.ok(g.challenge()); assert.equal(g.tap().reason, 'intro'); run(g, g.bossInfo().time + T.bossIntro - .5); assert.ok(g.s.boss, 'intro must not eat into the clock'); run(g, 1.5); assert.equal(g.s.boss, null); assert.equal(g.s.block, 5);
+  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e5; g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
 });
 test('bulk cost equals the sum of singles and max is exact', () => {
   const g = make(); let sum = 0; for (let n = 0; n < 10; n++) { sum += D.PRODUCTS[0].cost * D.PRODUCTS[0].growth ** (1 + n); } assert.ok(Math.abs(g.cost('pot', 0, 10) - sum) < 2);
@@ -82,4 +82,10 @@ test('number formatting', () => {
 });
 test('extreme late game stays finite', () => {
   const g = rich(make()); g.s.credTotal = 1e6; g.debug.recompute(); g.s.hideout = 8; for (let i = 0; i < 8; i++) { g.s.pots[i].lv = 900; g.s.pots[i].auto = true; g.s.crew[i] = 900; } g.s.block = 301; g.debug.recompute(); const t = performance.now(); run(g, 60, .1, () => g.tap()); assert.ok(Number.isFinite(g.s.cash) && Number.isFinite(g.bossInfo().need)); assert.ok(performance.now() - t < 3000);
+});
+test('hotbar: only two pots can be tap-grown, new seeds take the weaker slot, slots can be swapped', () => {
+  const g = rich(make()); g.s.hideout = 1; g.buy('pot', 1); g.buy('pot', 2); assert.deepEqual([...g.s.hot].sort(), [1, 2]);
+  g.s.pots.forEach(p => { p.on = true; p.t = 0; }); assert.equal(g.tapPot(0), 'slow'); assert.equal(g.s.pots[0].t, 0); assert.equal(g.tapPot(2), 'grow'); assert.ok(g.s.pots[2].t > 0);
+  run(g, 5); assert.equal(g.tapPot(0), 'harvest'); assert.ok(g.setHot(0, 0)); assert.ok(g.isHot(0)); assert.equal(g.setHot(1, 5), false);
+  const [a, b] = g.s.hot; assert.ok(g.setHot(0, b)); assert.deepEqual(g.s.hot, [b, a]); assert.deepEqual(make(g.serialize()).s.hot, [b, a]); assert.deepEqual(make(JSON.stringify({ v: 3, hot: [3, 3] })).s.hot, [0, 1]);
 });

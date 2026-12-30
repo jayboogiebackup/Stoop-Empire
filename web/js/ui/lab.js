@@ -1,6 +1,6 @@
 // LAB tab: pick a product, throw nonsense in the pot, stir, discover.
-import { el, q, text, html, cls, show, prop, fill, bar, svg, button, press, segments, bump, shake, anim, floater, confetti, RAYS } from './dom.js';
-import { fmt, money } from '../engine.js';
+import { el, q, text, html, cls, show, fill, svg, button, press, segments, bump, shake, confetti, RAYS } from './dom.js';
+import { money } from '../engine.js';
 import { PRODUCTS, INGREDIENTS, RECIPES } from '../data.js';
 
 const INK = '#1d1030';
@@ -17,7 +17,7 @@ export function createLab(ui, kit) {
   const body = el('list lab'), cook = el('cookv'), book = el('bookv'); body.append(cook, book);
   // cook view
   const shelfP = el('hs prods'), pBtns = PRODUCTS.map((d, i) => { const n = press(el('pb', `${svg('bag_' + d.id)}<b></b>`), { tap: () => { prod = i; sync(); } }); n.style.setProperty('--ac', d.color); n._m = q(n, 'b'); shelfP.append(n); return n; });
-  const grid = el('ings'), iBtns = INGREDIENTS.map(d => { const n = press(el('ing', `<div>${svg('ing_' + d.id)}</div><small>${d.name.replace('Gas Station ', '')}</small><em>${svg('ic_lock')}<span>BLOCK ${d.block}</span></em>`), { sfx: false, tap: () => pick(d, n) }); grid.append(n); return n; });
+  const grid = el('ings'), iBtns = INGREDIENTS.map(d => { const n = press(el('ing', `<div>${svg('ing_' + d.id)}</div><small>${({ gummies: 'Gummies', pickle: 'Pickles', moonrock: 'Moon Rock', bubblegum: 'Gum' }[d.id] || d.name.split(' ').pop())}</small><em>${svg('ic_lock')}<span>BLOCK ${d.block}</span></em>`), { sfx: false, tap: () => pick(d, n) }); grid.append(n); return n; });
   const go = el('cookbar', `<div class="pv"><b></b><span></span></div>`), pvN = q(go, 'b'), pvT = q(go, 'span'), cookB = button('cook magenta', '<small>COOK!</small><span class="ct"></span>', { sfx: false, tap: startCook }), cookC = q(cookB, '.ct'); go.append(cookB);
   cook.append(shelfP, grid, go);
   const slotN = [0, 1, 2].map(i => { const n = press(el('slot'), { sfx: false, tap: () => {
@@ -70,12 +70,12 @@ export function createLab(ui, kit) {
     const m = ui.modal(c, { cls: 'cookm', closable: true, onClose: () => { stirring = null; } });
     stirring = { frame(dt) {
       if (done) return; const v = Math.abs(mv) / Math.max(dt, .001); mv = 0; spd += (v - spd) * Math.min(1, dt * 7);
-      const pos = Math.min(1, spd / 15); needle.style.transform = `translateX(${(pos * 100 - 100).toFixed(1)}%)`;
-      const good = spd > 4 && spd < 10.5 ? 1 : spd <= 4 ? spd / 4 * .7 : Math.max(.25, 1 - (spd - 10.5) / 8);
+      const pos = Math.min(1, spd / 18); needle.style.transform = `translateX(${(pos * 100 - 100).toFixed(1)}%)`;
+      const good = spd > 4.8 && spd < 12.6 ? 1 : spd <= 4.8 ? spd / 4.8 * .7 : Math.max(.25, 1 - (spd - 12.6) / 9);
       const L = Math.min(1, Math.hypot(px, py) / (ket._w ||= box ? box.width * .36 : 100)), A = Math.atan2(py, px), R = L * 74; spoon.style.transform = `translate(${(Math.cos(A) * R).toFixed(1)}px,${(Math.sin(A) * R * .34).toFixed(1)}px) rotate(${(Math.cos(A) * 12).toFixed(1)}deg)`;
       rot += spd * dt * 40; swirl.style.transform = `translate(-50%,-50%) scaleY(.36) rotate(${rot.toFixed(0)}deg)`;
       if (held && spd > .8) { const k = dt / 4; t += k; qual += good * k; if ((snd -= dt) < 0) { snd = .26; sfx('mix_stir', { speed: pos }); hap('tick'); } }
-      text(say, !held && t === 0 ? 'Drag circles in the pot' : !held ? 'Keep stirring!' : spd < 4 ? 'Faster!' : spd > 10.5 ? 'Easy, easy!' : 'PERFECT!'); cls(c, 'perf', held && spd >= 4 && spd <= 10.5); fill(pb, t);
+      text(say, !held && t === 0 ? 'Drag circles in the pot' : !held ? 'Keep stirring!' : spd < 4.8 ? 'Faster!' : spd > 12.6 ? 'Easy, easy!' : 'PERFECT!'); cls(c, 'perf', held && spd >= 4.8 && spd <= 12.6); fill(pb, t);
       if (t >= 1) { done = true; stirring = null; m.close(true); finish(p, ing, Math.min(1, qual / t)); }
     } };
     sfx('mix_drop');

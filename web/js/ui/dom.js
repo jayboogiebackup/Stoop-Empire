@@ -25,6 +25,7 @@ export function press(n, opts) { n._press = typeof opts === 'function' ? { tap: 
 export function button(c, inner, opts) { const n = el('b ' + c, inner, 'button'); n.type = 'button'; return press(n, opts); }
 
 function end(p) { presses.delete(p.id); clearTimeout(p.timer); p.el.classList.remove('down'); }
+export const releaseAll = () => { for (const p of [...presses.values()]) { end(p); p.el._press.up?.({}); } }; // a drag took over
 export function installPress(root) {
   root.addEventListener('pointerdown', e => {
     if (e.button) return; const n = e.target.closest('[data-b]'); if (!n || !n._press || n.disabled) return;
@@ -36,7 +37,7 @@ export function installPress(root) {
   window.addEventListener('pointermove', e => { const p = presses.get(e.pointerId); if (p && !p.el._press.sticky && Math.hypot(e.clientX - p.x, e.clientY - p.y) > (p.el._press.slop || 14)) end(p); });
   window.addEventListener('pointerup', e => { const p = presses.get(e.pointerId); if (!p) return; end(p); const o = p.el._press; o.up?.(e); if (!p.fired && o.tap) { if (o.sfx !== false) hooks.click(); o.tap(e, p.el); } });
   window.addEventListener('pointercancel', e => { const p = presses.get(e.pointerId); if (p) { end(p); p.el._press.up?.(e); } });
-  window.addEventListener('blur', () => { for (const p of [...presses.values()]) { end(p); p.el._press.up?.({}); } });
+  window.addEventListener('blur', releaseAll);
 }
 
 // ---- motion --------------------------------------------------------------------------------------

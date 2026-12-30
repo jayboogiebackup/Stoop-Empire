@@ -60,6 +60,7 @@ export function createGfx(canvas) {
     return null;
   };
   G.warm = (ids, scale) => { for (const id of ids) G.spr(id, scale); };
+  G.forget = id => cache.delete(id);
   G.flush = () => { cache = new Map(); texs.clear(); atlases.clear(); };
 
   // ---- drawing with the camera ------------------------------------------------------------------
@@ -96,6 +97,7 @@ export function createGfx(canvas) {
     sparkgold: [40, 40, k => { k.fillStyle = '#ffd23a'; k.strokeStyle = INK; k.lineWidth = 3; k.beginPath(); k.moveTo(20, 3); k.quadraticCurveTo(23, 17, 37, 20); k.quadraticCurveTo(23, 23, 20, 37); k.quadraticCurveTo(17, 23, 3, 20); k.quadraticCurveTo(17, 17, 20, 3); k.stroke(); k.fill(); }],
     puff: [60, 60, k => { k.fillStyle = INK; for (const [x, y, r] of PUFF) { k.beginPath(); k.arc(x, y, r + 3, 0, 7); k.fill(); } k.fillStyle = '#efe4ff'; for (const [x, y, r] of PUFF) { k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); } }],
     drop: [24, 32, k => { k.beginPath(); k.moveTo(12, 3); k.bezierCurveTo(16, 11, 21, 15, 21, 21); k.arc(12, 21, 9, 0, Math.PI); k.bezierCurveTo(3, 15, 8, 11, 12, 3); k.strokeStyle = INK; k.lineWidth = 4; k.stroke(); k.fillStyle = '#5fd8ff'; k.fill(); k.fillStyle = '#e8fbff'; k.beginPath(); k.ellipse(8.5, 20, 2, 4, .3, 0, 7); k.fill(); }],
+    juice: [16, 22, k => { k.beginPath(); k.moveTo(8, 2); k.quadraticCurveTo(14, 11, 14, 15); k.arc(8, 15, 6, 0, Math.PI); k.quadraticCurveTo(2, 11, 8, 2); k.strokeStyle = INK; k.lineWidth = 3; k.stroke(); k.fillStyle = '#f8ef4a'; k.fill(); }],
     feather: [44, 20, k => { k.beginPath(); k.moveTo(3, 10); k.quadraticCurveTo(18, -4, 41, 8); k.quadraticCurveTo(26, 22, 3, 10); k.strokeStyle = INK; k.lineWidth = 3.5; k.stroke(); k.fillStyle = '#c9cfe8'; k.fill(); k.beginPath(); k.moveTo(3, 10); k.lineTo(36, 9); k.lineWidth = 2; k.stroke(); }],
     bill: [52, 30, k => { k.fillStyle = INK; k.fillRect(1, 1, 50, 28); k.fillStyle = '#5fd43a'; k.fillRect(4, 4, 44, 22); k.fillStyle = '#c9ff9c'; k.fillRect(7, 7, 38, 16); k.fillStyle = '#2f9e2f'; k.beginPath(); k.arc(26, 15, 6.5, 0, 7); k.fill(); k.fillRect(9, 12, 5, 6); k.fillRect(38, 12, 5, 6); }],
     coin: [32, 32, k => { k.fillStyle = INK; k.beginPath(); k.arc(16, 16, 15, 0, 7); k.fill(); k.fillStyle = '#ffc21a'; k.beginPath(); k.arc(16, 16, 11.5, 0, 7); k.fill(); k.fillStyle = '#fff0a0'; k.beginPath(); k.arc(14.5, 14.5, 7.5, 0, 7); k.fill(); k.fillStyle = '#e8940c'; k.fillRect(14.5, 9, 3, 14); }],

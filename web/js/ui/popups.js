@@ -1,10 +1,8 @@
 // Modal stack, celebration queue and the standard popups.
-import { el, q, text, cls, show, svg, button, press, anim, confetti, floater, RAYS, has } from './dom.js';
-import { fmt, money, time, T, VERSION } from '../engine.js';
-import { DAILY, CRATES, HIDEOUTS, PRODUCTS, QUESTS } from '../data.js';
+import { el, q, text, cls, svg, button, press, anim, confetti, RAYS, has } from './dom.js';
+import { fmt, money, time, VERSION } from '../engine.js';
+import { DAILY, CRATES } from '../data.js';
 import { rewardHtml } from './hud.js';
-import { scenery } from './empire.js';
-import { wear } from './drip.js';
 
 export function createPopups(ui, layer) {
   const { game, s, host, sfx, hap } = ui, stack = [], queue = [];
@@ -16,7 +14,7 @@ export function createPopups(ui, layer) {
     layer.append(n); stack.push(m); anim(content, [{ transform: 'scale(.7) translateY(30px)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], 300, { easing: 'ease-out' }); return m;
   }
   const later = f => { queue.push(f); };
-  const pump = () => { if (!stack.length && !cele && !s.cop && !s.boss && queue.length) queue.shift()(); };
+  const pump = () => { if (!stack.length && !cele && !(ui.busy?.()) && !s.cop && !s.boss && queue.length) queue.shift()(); };
   const cardEl = (title, body, c = '', rib = '') => el('card ' + c, `<div class="ribbon ${rib}"><span>${title}</span></div>${body}`);
   const closeX = m => button('x', svg('ic_close'), { tap: () => m().close() });
 

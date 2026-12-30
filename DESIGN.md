@@ -11,8 +11,8 @@ no gore, no real brands or real people, no slurs. The game never says how anythi
 ┌──────────────────────┐
 │ CASH  $/s   hype bar │  HUD
 │   STREET (canvas)    │  Jay + home on the left, customers walk in from the right. TAP = sell
-│   POTS (canvas)      │  up to 8 pots. TAP = grow faster, tap/swipe ripe ones = harvest
-│   PANEL (DOM)        │  upgrade list, always visible, expandable
+│   HOTBAR (canvas)    │  your 2 chosen plants. TAP = grow faster, ripe = harvest
+│   PANEL (DOM)        │  upgrade list. Swipe UP = taller, swipe DOWN = GROW ROOM: all 8 plants
 │   NAV (DOM)          │  Grow / Crew / Lab / Empire / Drip
 └──────────────────────┘
 ```

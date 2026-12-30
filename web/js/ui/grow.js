@@ -2,10 +2,11 @@
 import { el, q, text, html, cls, show, svg, button, press, segments, pressing } from './dom.js';
 import { fmt, money } from '../engine.js';
 import { PRODUCTS, CREW, HIDEOUTS, UPGRADES } from '../data.js';
+import { packet } from './plants.js';
 
 // Shared header: who is the bottleneck + buy amount.
 function flowHead(ui) {
-  const { game, s } = ui, head = el('ph flowhead');
+  const { s } = ui, head = el('ph flowhead');
   const hint = press(el('hint', `<div class="hx"><b></b><span></span></div>`), { tap: () => ui.openTab(hint._to || 'grow') }), hb = q(hint, 'b'), hs = q(hint, 'span');
   const seg = segments([[1, 'x1'], [10, 'x10'], [100, 'x100'], [0, 'MAX']], v => { s.settings.buyN = v; ui.update(); }, 'amt');
   head.append(hint, seg);
@@ -17,11 +18,11 @@ function flowHead(ui) {
 }
 
 export function createGrow(ui, kit) {
-  const { game, s, sfx } = ui, head = flowHead(ui), body = el('list'), rows = [];
+  const { game, s } = ui, head = flowHead(ui), body = el('list'), rows = [];
   PRODUCTS.forEach((d, i) => {
     const r = kit.levelRow('pot', i, { icon: 'bag_' + d.id, name: d.name }); r.style.setProperty('--ac', d.color);
     r._auto = button('auto', `${svg('ic_auto')}<span class="ct"></span>`, { sfx: false, tap: () => { if (kit.purchase(r._auto, r, 'auto', i, 1, 'AUTO!')) ui.toast({ icon: 'ic_auto', title: 'GROWER HIRED', text: `${d.name} runs itself now.`, kind: 'good' }); else kit.deny(r._auto, { icon: 'ic_auto', title: 'AUTO-GROWER', text: 'Plants and harvests this pot for you.' }); } });
-    r._ac = q(r._auto, '.ct'); r.insertBefore(r._auto, r._buy); r._on = el('badge', svg('ic_auto')); q(r, '.ico').append(r._on); r.hidden = true; rows.push(r); body.append(r);
+    r._ac = q(r._auto, '.ct'); r.insertBefore(r._auto, r._buy); r._on = el('badge', svg('ic_auto')); const ic = press(q(r, '.ico'), { sfx: false, tap: () => { if (s.pots[i].lv) ui.plants.pick(i); } }); r._hot = el('hott', svg('ic_heat')); r._swp = el('swpt', 'SWAP'); ic.append(r._on, r._hot, r._swp); if (i) { r._pkt = el('pkw', packet(i)); ic.append(r._pkt); } r.hidden = true; rows.push(r); body.append(r);
   });
   const tease = el(''); body.append(tease); let tKey = '';
   function update() {
@@ -29,7 +30,7 @@ export function createGrow(ui, kit) {
     for (let i = 0; i < 8; i++) {
       const p = s.pots[i], vis = i < slots && (i === 0 || s.pots[i - 1].lv > 0 || p.lv > 0), r = rows[i]; show(r, vis); if (!vis) continue; last = i;
       r.refresh(p.lv); const k = game.potInfo(i); html(r._st, p.lv ? `<u class="up">${fmt(k.yield / k.time)}/s</u><u class="pr">${money(k.price)} each</u>` : `<u class="fl">${PRODUCTS[i].blurb}</u>`);
-      const c = game.cost('auto', i), av = p.lv > 0 && !p.auto && (s.cash >= c * .2 || p.lv >= 8 || i > 0); show(r._auto, av); if (av) { text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); } show(r._on, p.auto); cls(r, 'hasauto', av);
+      const c = game.cost('auto', i), av = p.lv > 0 && !p.auto && (s.cash >= c * .2 || p.lv >= 8 || i > 0); show(r._auto, av); if (av) { text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); } show(r._on, p.auto); const hot = p.lv > 0 && game.isHot(i); show(r._hot, hot); show(r._swp, p.lv > 0 && !hot); cls(r, 'swappable', p.lv > 0 && !hot); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); } cls(r, 'hasauto', av);
     }
     const nx = last + 1, key = nx > 7 ? '' : nx + ':' + (nx < slots) + ':' + s.hideout;
     if (key !== tKey && !pressing()) {

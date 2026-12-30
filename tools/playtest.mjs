@@ -12,7 +12,7 @@ export async function launch({ save, query = 'debug', w = W, h = H, insets = '36
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await p.route('**/*', r => { const u = new URL(r.request().url()); if (!u.href.startsWith(ORIGIN)) { if (!/^(data|blob):/.test(u.href)) errors.push('external request ' + u.href); return r.abort(); } const f = path.join(root, u.pathname); if (!fs.existsSync(f)) { if (!f.endsWith('favicon.ico')) errors.push('404 ' + u.pathname); return r.fulfill({ status: 404, body: '' }); } return r.fulfill({ body: fs.readFileSync(f), contentType: MIME[f.split('.').pop()] || 'application/octet-stream' }); });
-  await p.addInitScript(([save, insets]) => { let mem = sessionStorage.getItem('n') || save || ''; window.StoopNative = { insets: () => insets, save: x => { mem = x; sessionStorage.setItem('n', x); }, load: () => mem, haptic() {}, exit() {} }; }, [save, insets]);
+  await p.addInitScript(([save, insets]) => { let mem = sessionStorage.getItem('n') ?? save ?? ''; window.StoopNative = { insets: () => insets, save: x => { mem = x; sessionStorage.setItem('n', x); }, load: () => mem, haptic() {}, exit() {} }; }, [save, insets]);
   await p.goto(ORIGIN + 'index.html?' + query); return { b, p, errors };
 }
 if (import.meta.url === 'file://' + path.resolve(process.argv[1])) {

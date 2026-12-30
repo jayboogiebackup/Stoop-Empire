@@ -1,12 +1,13 @@
 // Everything that floats over the street: money, block progress, boss, quest, hype, buffs, skills, cop.
 import { el, q, text, html, cls, show, prop, fill, bar, svg, button, press, bump, shake, anim, esc } from './dom.js';
 import { fmt, money, BLOCK_SIZE } from '../engine.js';
-import { SKILLS, CRATES } from '../data.js';
+import { SKILLS, CRATES, HIDEOUTS } from '../data.js';
 
+const HINT = { planted: 'Tap the tin can', harvests: 'Keep tapping till it glows, then grab it', fevers: 'Tap the street like a maniac', pigeons: 'Fat bird over the street. Tap it!', smooth: '5-0 shows up? Hold HIDE', dumps: 'Hit DUMP in the MARKET tab', cooks: 'Pick a snack in the LAB tab', autos: 'Look for the gear button in GROW', prestiges: 'Reach Block 36, then EMPIRE tab', pot: 'Tap your pots', street: 'Tap the street', grow: 'Unlock it in the GROW tab', crew: 'Hire in the CREW tab', empire: 'Look in the EMPIRE tab', lab: 'Look in the LAB tab' };
 export const rewardHtml = r => [r.cashValue ? `<b class="rw">${svg('ic_cash')}${money(r.cashValue)}</b>` : '', r.cash && r.cashValue == null ? `<b class="rw">${svg('ic_cash')}${money(r.cash)}</b>` : '', r.tooth ? `<b class="rw">${svg('ic_tooth')}${r.tooth}</b>` : '', r.crate ? `<b class="rw">${svg('crate_' + r.crate)}${CRATES[r.crate].name}</b>` : ''].join('');
 
 export function createHud(ui) {
-  const { game, s, host, sfx, hap } = ui, root = el('hud');
+  const { game, s, sfx, hap } = ui, root = el('hud');
   // --- money row
   const top = el('hud-top'), cash = press(el('cashbox', `<div class="ci">${svg('ic_cash')}</div><div class="cv"><span class="num">$0</span><small>$0/s</small></div>`), { tap: () => ui.openTab('empire', 'stats') });
   const teeth = press(el('pill teeth', `${svg('ic_tooth')}<span class="num">0</span>`), { tap: () => ui.locked('drip') ? ui.toast({ icon: 'ic_tooth', title: 'GOLD TEETH', text: 'Spend them on loot after Block 5.' }) : ui.openTab('drip', 'shop') });
@@ -20,16 +21,16 @@ export function createHud(ui) {
   const blk = el('blk', `<div class="where"><b></b><span></span></div><div class="pips">${'<i></i>'.repeat(BLOCK_SIZE)}<em>${svg('ic_skull')}</em></div>`);
   const dName = q(blk, '.where b'), dBlock = q(blk, '.where span'), pips = [...blk.querySelectorAll('.pips i')], skull = q(blk, '.pips em');
   const ready = el('bready', `<div class="face"></div><div class="mid"><div class="nm"></div><div class="meter">${bar('ready')}<span></span></div></div>`);
-  const fight = button('fight magenta', '<span>FIGHT!</span>', { sfx: false, tap: () => { if (game.challenge()) hap('heavy'); else { sfx('nocash'); shake(fight); } } }); ready.append(fight);
+  const fight = button('fight magenta', '<span>FIGHT!</span>', { sfx: false, tap: () => ui.battle.ask(fight) }); ready.append(fight);
   const boss = el('bfight', `<div class="face"></div><div class="mid"><div class="top"><div class="nm"></div><div class="tm">${svg('ic_clock')}<span></span></div></div><div class="hp"><i class="lag"></i><i class="cur"></i><span></span></div></div>`);
   const flee = button('flee dark', '<span>RUN</span>', { tap: () => game.flee() }); boss.append(flee);
-  const taunt = el('taunt'); boss.append(taunt);
   plate.append(blk, ready, boss);
   const rBar = q(ready, '.bar i'), rTxt = q(ready, '.meter span'), hpCur = q(boss, '.cur'), hpLag = q(boss, '.lag'), hpTxt = q(boss, '.hp span'), bTime = q(boss, '.tm span');
 
   // --- quest banner
-  const quest = press(el('quest', `<div class="qi">${svg('ic_quest')}</div><div class="qb"><div class="qt"></div><div class="qp">${bar('gold')}<span></span></div></div><div class="qr"></div><div class="qc"><span>CLAIM</span></div>`), { sfx: false, tap: questTap });
-  const qT = q(quest, '.qt'), qBar = q(quest, '.bar i'), qN = q(quest, '.qp span'), qR = q(quest, '.qr');
+  const quest = press(el('quest', `<div class="qi">${svg('ic_quest')}</div><div class="qb"><div class="qt"></div><div class="qp">${bar('gold')}<span></span><em></em></div></div><div class="qr"></div><div class="qc"><span>CLAIM</span></div>`), { sfx: false, tap: questTap });
+  quest.dataset.act = 'quest';
+  const qT = q(quest, '.qt'), qBar = q(quest, '.bar i'), qN = q(quest, '.qp span'), qH = q(quest, '.qp em'), qR = q(quest, '.qr');
   let curQ = null, qKey = '';
   function questTap() {
     const r = game.quest();
@@ -48,14 +49,14 @@ export function createHud(ui) {
   // --- hype bar + skills hug the bottom of the street
   const hype = el('hype', `<div class="hi">${svg('ic_hype')}</div>${bar('hy')}<span class="ht"></span>`), hBar = q(hype, '.bar i'), hTxt = q(hype, '.ht');
   const skills = el('skills'), sk = SKILLS.slice().sort((a, b) => a.block - b.block).map(d => {
-    const n = press(el('sk', `<div class="sf">${svg('sk_' + d.id)}<i class="cd"></i><span class="st"></span><span class="lk">${svg('ic_lock')}<small>BLOCK ${d.block}</small></span></div><small class="sn">${d.name}</small>`), { sfx: false, tap: () => useSkill(d.id) });
+    const n = press(el('sk', `<div class="sf">${svg('sk_' + d.id)}<i class="cd"></i><span class="st"></span><span class="lk">${svg('ic_lock')}<small>BLOCK ${d.block}</small></span></div>`), { sfx: false, tap: () => useSkill(d.id) });
     n._id = d.id; n._cd = q(n, '.cd'); n._tx = q(n, '.st'); skills.append(n); return n;
   });
   function useSkill(id) {
     const k = game.skillInfo(id), n = sk.find(x => x._id === id);
     if (!k.unlocked) { sfx('nocash'); shake(n); ui.toast({ icon: 'sk_' + id, title: k.name, text: `Reach Block ${k.block} to unlock.` }); return; }
     if (!game.skill(id)) { sfx('nocash'); shake(n); return; }
-    sfx('party' === id ? 'fever_start' : 'whoosh'); hap('medium'); bump(n, 1.3); ui.toast({ icon: 'sk_' + id, title: k.name + '!', text: k.text, kind: 'good', ms: 1500 }); update();
+    sfx('party' === id ? 'fever_start' : 'whoosh'); hap('medium'); bump(n, 1.3); ui.toast({ icon: 'sk_' + id, title: k.name + '!', text: k.text, kind: 'good', ms: 1300 }); update();
   }
 
   // --- cop overlay: covers the panel so the button is huge and under the thumb
@@ -65,7 +66,7 @@ export function createHud(ui) {
   const cT = q(cop, '.copt b'), cS = q(cop, '.copt span'), cBar = q(cop, '.bar i'), hT = q(hideBtn, 'b'), hS = q(hideBtn, 'small');
   let holdId = null;
   const release = e => { if (holdId === null || (e && e.pointerId !== holdId)) return; holdId = null; cls(hideBtn, 'held', false); game.hide(false); copUpdate(); };
-  hideBtn.addEventListener('pointerdown', e => { if (!s.cop) return; e.preventDefault(); holdId = e.pointerId; try { hideBtn.setPointerCapture(e.pointerId); } catch { /* gone */ } cls(hideBtn, 'held', true); game.hide(true); sfx('hide'); hap('medium'); copUpdate(); });
+  hideBtn.addEventListener('pointerdown', e => { if (!s.cop) return; e.preventDefault(); holdId = e.pointerId; try { hideBtn.setPointerCapture(e.pointerId); } catch { /* gone */ } cls(hideBtn, 'held', true); game.hide(true); hap('medium'); copUpdate(); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hideBtn.addEventListener(ev, release);
   function copUpdate() {
     const c = s.cop; show(cop, !!c); if (!c) { if (holdId !== null) { holdId = null; cls(hideBtn, 'held', false); if (s.hidden) game.hide(false); } return; }
@@ -79,25 +80,27 @@ export function createHud(ui) {
   const toasts = el('toasts'), tq = []; let tBusy = false;
   function toast(t) { if (tq.some(x => x.title === t.title && x.text === t.text)) return; if (tq.length > 3) tq.shift(); tq.push(t); if (!tBusy) nextToast(); }
   function nextToast() {
+    if (s.boss && tq.length) { tBusy = true; setTimeout(nextToast, 500); return; } // keep fights readable
     const t = tq.shift(); if (!t) { tBusy = false; return; } tBusy = true;
     const n = el('toast ' + (t.kind || ''), `${t.icon ? `<div class="ti">${svg(t.icon)}</div>` : ''}<div><b>${esc(t.title)}</b>${t.text ? `<span>${esc(t.text)}</span>` : ''}</div>`); toasts.append(n);
-    const ms = tq.length ? 1100 : t.ms || 2000; setTimeout(() => n.classList.add('out'), ms); setTimeout(() => { n.remove(); nextToast(); }, ms + 180);
+    const ms = tq.length ? 1000 : t.ms || 1800; setTimeout(() => n.classList.add('out'), ms); setTimeout(() => { n.remove(); nextToast(); }, ms + 180);
   }
 
+  let bottom = 124; const hudB = () => { const c = ui.layout.h < 680 || ui.layout.w < 350; bottom = { block: c ? 108 : 126, ready: c ? (quest.hidden ? 94 : 131) : 154, fight: c ? 94 : 112 }[mode] || 126; root.parentNode.style.setProperty('--hudB', bottom + 'px'); };
   let shown = s.cash, mode = '', bossKey = '', lag = 1, lastTeeth = s.teeth, lastPip = -1;
   function update() {
     text(cashRate, `${money(game.recent())}/s`); text(teethNum, fmt(s.teeth)); if (s.teeth > lastTeeth) bump(teeth, 1.25); lastTeeth = s.teeth;
     show(teeth, s.teeth > 0 || s.quest > 6 || s.stats.bestBlock > 3);
     // block / boss plate
-    const isBoss = game.isBossBlock(), m = s.boss ? 'fight' : isBoss ? 'ready' : 'block';
-    if (m !== mode) { mode = m; show(blk, m === 'block'); show(ready, m === 'ready'); show(boss, m === 'fight'); root.dataset.mode = m; anim(plate, [{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], 300); lag = 1; if (m === 'fight') { const b = s.boss; text(taunt, b.taunt); taunt.classList.remove('go'); void taunt.offsetWidth; taunt.classList.add('go'); } }
+    const isBoss = game.isBossBlock(), m = s.boss && !(s.boss.intro > 0) ? 'fight' : isBoss ? 'ready' : 'block';
+    if (m !== mode) { mode = m; show(blk, m === 'block'); show(ready, m === 'ready'); show(boss, m === 'fight'); root.dataset.mode = m; hudB(); lag = 1; anim(plate, m === 'fight' ? [{ transform: 'translateY(-130px)' }, { transform: 'translateY(8px)', offset: .7 }, { transform: 'none' }] : [{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], m === 'fight' ? 420 : 300, { easing: 'ease-out' }); }
     if (m === 'block') {
       text(dName, game.district().name); text(dBlock, 'BLOCK ' + s.block);
       if (lastPip !== s.served) { pips.forEach((p, i) => { cls(p, 'on', i < s.served); cls(p, 'cur', i === s.served); }); if (s.served > 0 && lastPip >= 0) bump(pips[s.served - 1], 1.7); lastPip = s.served; }
       cls(skull, 'next', s.block % 5 === 4);
     } else {
-      const b = s.boss || game.bossInfo(), k = b.sprite + b.name;
-      if (k !== bossKey) { bossKey = k; for (const n of [ready, boss]) { html(q(n, '.face'), svg(b.sprite)); text(q(n, '.nm'), b.name); } }
+      const b = s.boss || game.bossInfo(), k = b.sprite + b.name + s.block;
+      if (k !== bossKey) { bossKey = k; for (const n of [ready, boss]) { html(q(n, '.face'), svg(b.sprite)); html(q(n, '.nm'), n === ready ? `${b.name}<em>BLOCK ${s.block}</em>` : b.name); } }
       if (m === 'ready') {
         const r = game.readiness(), c = r.ratio >= 1 ? 'g' : r.ratio >= .65 ? 'y' : 'r'; prop(ready, '--rc', { g: '#5fd43a', y: '#ffc21a', r: '#ff4545' }[c]); fill(rBar, r.ratio);
         text(rTxt, r.ratio >= 1 ? 'YOU GOT THIS!' : r.supply <= r.power ? 'STOCK UP FIRST' : 'NEED MORE SELLERS'); cls(fight, 'ready', r.ratio >= 1); cls(fight, 'weak', r.ratio < .65);
@@ -106,7 +109,7 @@ export function createHud(ui) {
     // quest
     const Q = curQ = game.quest(), k = s.quest + Q.text;
     if (k !== qKey) { if (qKey) anim(quest, [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320); qKey = k; text(qT, Q.text); html(qR, rewardHtml({ ...Q, cashValue: 0, cash: 0 }) || rewardHtml({ cashValue: Q.cashValue })); }
-    fill(qBar, Q.have / Q.n); text(qN, Q.stat === 'hideout' ? '' : `${fmt(Q.have)}/${fmt(Q.n)}`); cls(quest, 'done', Q.done); show(quest, !s.boss);
+    const move = Q.stat === 'hideout' && !Q.done && HIDEOUTS[s.hideout + 1], one = Q.n === 1 && !move; show(qBar.parentNode, !one); show(qN, !one); show(qH, one); if (one) text(qH, HINT[Q.stat] || HINT[Q.tip] || 'Keep hustling'); fill(qBar, move ? Math.min(s.cash / move.cost, 1) : Q.have / Q.n); text(qN, move ? (s.block < move.block ? `Reach Block ${move.block}` : `${money(Math.min(s.cash, move.cost))}/${money(move.cost)}`) : `${fmt(Q.have)}/${fmt(Q.n)}`); cls(quest, 'done', Q.done); const qv = !s.boss && !(m === 'ready' && !Q.done && ui.layout.basePanelH < 210); if (quest.hidden === qv) { show(quest, qv); hudB(); }
     // market ticker while a story is live
     const nw = s.news, live = game.marketOpen() && nw && s.market[nw.i].until > s.clock && !s.boss; show(ticker, live);
     if (live && newsKey !== nw.at) { newsKey = nw.at; text(tickTxt, nw.text); cls(ticker, 'up', nw.up); tickTxt.style.animation = 'none'; void tickTxt.offsetWidth; tickTxt.style.animation = ''; }
@@ -131,5 +134,5 @@ export function createHud(ui) {
     if (s.boss) { const v = s.boss.left / s.boss.need; fill(hpCur, v); lag += (v - lag) * Math.min(1, dt * 3); fill(hpLag, Math.max(v, lag)); }
   }
   game.on('served', () => bump(plate, 1.02));
-  return { root, hype, skills, cop, toasts, toast, update, frame, quest, cash, get q() { return curQ; } };
+  return { hudB, bottom: () => bottom, root, hype, skills, cop, toasts, toast, update, frame, quest, cash, get q() { return curQ; } };
 }

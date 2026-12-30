@@ -32,5 +32,5 @@ export function createMarket(ui, kit) {
       const u = Math.floor(s.stock[i]); text(r._s, u ? `DUMP ${fmt(u)}` : 'EMPTY'); text(r._c, u ? money(game.dumpValue(i)) : '$0'); cls(r._b, 'can', u > 0); cls(r._b, 'glow', u > 0 && m.m >= 1.5);
     });
   }
-  return { id: 'market', head, body, update, dot: () => best() >= 0, target: () => rows[Math.max(0, best())]._b };
+  return { id: 'market', head, body, update, dot: () => best() >= 0, target: () => { let k = best(); if (k < 0) { k = 0; for (let i = 1; i < 8; i++) if (game.dumpValue(i) > game.dumpValue(k)) k = i; } return game.dumpValue(k) > 0 ? rows[k]._b : null; } };
 }

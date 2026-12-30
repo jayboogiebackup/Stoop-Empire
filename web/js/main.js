@@ -21,17 +21,19 @@ register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART);
 setPixelScale(Math.min(2, window.devicePixelRatio || 1));
 
 const game = createGame({ save: native.load() }), s = game.s;
-let stage, ui, expanded = false, running = true, inCutscene = false, resetting = false;
+let stage, ui, panel = 'mid', running = true, inCutscene = false, resetting = false;
 
 function relayout() {
   const box = app.getBoundingClientRect(), insets = native.insets();
   document.documentElement.style.setProperty('--sat', insets.top + 'px'); document.documentElement.style.setProperty('--sab', insets.bottom + 'px');
-  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, expanded);
+  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, panel);
   stage.resize(l); ui.resize(l);
 }
 const host = {
   audio, native,
-  setExpanded(on) { expanded = on; relayout(); },
+  setPanel(mode) { panel = mode; relayout(); }, // 'down' (grow room) | 'mid' | 'up'
+  setExpanded(on) { host.setPanel(on ? 'up' : 'mid'); },
+  get panel() { return panel; },
   save: () => { if (!resetting) native.save(game.serialize()); },
   reset() { resetting = true; native.wipe(); location.reload(); },
   importSave(text) { try { const o = JSON.parse(text); if (o.v !== 3) return false; resetting = true; o.time = Date.now(); native.save(JSON.stringify(o)); location.reload(); return true; } catch { return false; } },

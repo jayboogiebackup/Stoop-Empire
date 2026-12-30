@@ -1,6 +1,6 @@
 // DRIP tab: wearables, crates, tooth shop.
 import { el, q, text, html, cls, show, svg, has, button, press, segments, bump, anim, confetti, RAYS } from './dom.js';
-import { fmt, money } from '../engine.js';
+import { money } from '../engine.js';
 import { GEAR, SLOTS, RARITY, STAT_NAMES, CRATES, TOOTH_SHOP } from '../data.js';
 
 const ORDER = ['legend', 'epic', 'rare', 'common'], TYPES = ['common', 'rare', 'epic', 'legend'];
@@ -13,16 +13,16 @@ export function createDrip(ui, kit) {
   const head = el('ph'), seg = segments([['fit', 'OUTFIT'], ['crates', 'CRATES'], ['shop', 'TOOTH SHOP']], v => { view = v; body.scrollTop = 0; update(); }); head.append(seg);
   const body = el('list drip');
   // outfit
-  const fit = el('fitv'), left = el('mirror', `<div class="dollw"></div><div class="slotc"></div>`), dollW = q(left, '.dollw'), slotC = q(left, '.slotc'), right = el('wardrobe'), info = el('ginfo'), grid = el('ggrid'); right.append(info, grid); fit.append(left, right);
-  const slotN = SLOTS.map(([id, name]) => { const n = press(el('gs'), { tap: () => { const e = s.equip[id]; if (e) { sel = e; update(); } else ui.toast({ icon: 'ic_drip', title: name + ' SLOT', text: 'Open crates to find something for it.' }); } }); n._id = id; n._n = name; slotC.append(n); return n; });
-  const gN = [...GEAR].sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity)).map(g => { const n = press(el('gi r-' + g.rarity, `${svg('icon_gear_' + g.id)}<b></b><em>${svg('ic_check')}</em>`), { sfx: false, tap: () => {
+  const fit = el('fitv'), left = el('mirror', `<div class="dollw"></div>`), dollW = q(left, '.dollw'), right = el('wardrobe'), info = el('ginfo'), grid = el('ggrid'); right.append(info, grid); fit.append(left, right);
+  // one row per slot (head, face, neck, fit, feet), common to legendary
+  const SI = SLOTS.map(x => x[0]), gN = [...GEAR].sort((a, b) => SI.indexOf(a.slot) - SI.indexOf(b.slot) || ORDER.indexOf(b.rarity) - ORDER.indexOf(a.rarity)).map(g => { const n = press(el('gi r-' + g.rarity, `${svg('icon_gear_' + g.id)}<b></b><em>${svg('ic_check')}</em>`), { sfx: false, tap: () => {
     if (!s.gear[g.id]) { sfx('click'); sel = g.id; update(); return; }
     if (sel === g.id || s.equip[g.slot] !== g.id) { game.equip(g.id); sfx('pop'); hap('light'); anim(dollW, [{ transform: 'scale(1.08,.94)' }, { transform: 'none' }], 300); } else sfx('click'); sel = g.id; bump(n, 1.12); update();
   } }); n._g = g; n._l = q(n, 'b'); grid.append(n); return n; });
   // crates
   const cr = el('cratev'), daily = el('row dailyr', `<div class="ico">${svg('ic_gift')}</div><div class="inf"><div class="nm">Daily drop</div><div class="st">Free loot is waiting</div></div>`); daily.append(button('buy can', '<span class="ct">OPEN</span>', { tap: () => ui.daily() }));
-  const cN = TYPES.map(t => { const c = CRATES[t], n = el('cratec r-' + t, `<div class="art">${svg('crate_' + t)}<b class="cnt"></b></div><div class="nm">${c.name}</div><small>${c.items} item${c.items > 1 ? 's' : ''} · ${t === 'legend' ? '20%' : (c.odds.legend * 100).toFixed(1) + '%'} legendary</small>`); n._b = button('buy', '<span class="ct">OPEN</span>', { sfx: false, tap: () => { if (s.crates[t] > 0) openCrate(t); else { kit.deny(n._b, { icon: 'crate_' + t, title: `NO ${c.name.toUpperCase()}`, text: t === 'common' ? 'Beat rivals and serve VIPs to earn one.' : 'Beat bosses or buy one in the Tooth Shop.' }); } } }); n.append(n._b); n._c = q(n, '.cnt'); cr.append(n); return n; });
-  cr.prepend(daily);
+  const cN = TYPES.map(t => { const c = CRATES[t], n = el('cratec r-' + t, `<div class="art">${svg('crate_' + t)}<b class="cnt"></b></div><div class="nm">${c.name}</div><small>${c.items} item${c.items > 1 ? 's' : ''}</small>`); n._b = button('buy', '<span class="ct">OPEN</span>', { sfx: false, tap: () => { if (s.crates[t] > 0) openCrate(t); else { kit.deny(n._b, { icon: 'crate_' + t, title: `NO ${c.name.toUpperCase()}`, text: t === 'common' ? 'Beat rivals and serve VIPs to earn one.' : 'Beat bosses or buy one in the Tooth Shop.' }); } } }); n.append(n._b); n._c = q(n, '.cnt'); cr.append(n); return n; });
+  cr.append(daily);
   // tooth shop
   const shop = el('shopv'), sN = TOOTH_SHOP.map(x => { const n = el('row shopr', `<div class="ico">${svg(x.crate ? 'crate_' + x.crate : x.warp ? 'ic_clock' : 'ic_cash')}</div><div class="inf"><div class="nm">${x.name}</div><div class="st"></div></div>`); n._s = q(n, '.st'); n._b = button('buy tooth', `<span class="ct">${svg('ic_tooth')}${x.cost}</span>`, { sfx: false, tap: () => {
     const gain = x.warp ? game.flow() * x.warp : 0; if (!game.shop(x.id)) return kit.deny(n._b, { icon: 'ic_tooth', title: 'NOT ENOUGH TEETH', text: 'Bosses, quests and trophies drop them.' });
@@ -34,7 +34,6 @@ export function createDrip(ui, kit) {
     seg.set(view); show(fit, view === 'fit'); show(cr, view === 'crates'); show(shop, view === 'shop'); seg.dot('crates', TYPES.some(t => s.crates[t] > 0) || ui.dailyReady());
     if (view === 'fit') {
       const k = JSON.stringify([s.equip]); if (k !== dKey) { dKey = k; html(dollW, wear(s)); }
-      for (const n of slotN) { const e = s.equip[n._id], g = e && GEAR.find(x => x.id === e); html(n, g ? svg('icon_gear_' + e) : `<small>${n._n}</small>`); n.className = 'gs' + (g ? ' r-' + g.rarity : ''); }
       for (const n of gN) { const g = n._g, lv = game.gearLevel(g.id); cls(n, 'none', !lv); text(n._l, lv ? 'LV ' + lv : ''); cls(n, 'worn', s.equip[g.slot] === g.id); cls(n, 'sel', sel === g.id); }
       const g = GEAR.find(x => x.id === sel) || GEAR.find(x => s.equip[x.slot] === x.id), own = Object.keys(s.gear).length;
       if (!g) html(info, `<b>${own}/${GEAR.length} COLLECTED</b><span>Open crates. Get dressed. Look dangerous.</span>`);
@@ -62,7 +61,7 @@ export function createDrip(ui, kit) {
     }
     function finish() {
       if (step === 2) return; step = 2; timers.forEach(clearTimeout); show(tapto, false); const f = el('btns'); f.append(button('big green', '<span>SWEET!</span>', { tap: () => m.close() }));
-      if (s.crates[type] > 0) f.append(button('big magenta', `<span>OPEN NEXT (${s.crates[type]})</span>`, { tap: () => { m.close(); openCrate(type); } })); c.append(f); anim(f, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260);
+      if (s.crates[type] > 0) f.append(button('big magenta', `<span>NEXT (${s.crates[type]})</span>`, { tap: () => { m.close(); openCrate(type); } })); c.append(f); anim(f, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260);
     }
     function advance() { if (!step) burst(); else if (step === 1) { timers.forEach(clearTimeout); timers = []; while (idx < items.length) cards.children[idx++].classList.add('up'); if (best === 'legend') sfx('legend'); else sfx('pop'); finish(); } }
   }

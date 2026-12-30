@@ -4,19 +4,23 @@
 //   g.s                      live state (read-only for callers)
 //   g.on(event, fn)          events listed in EVENTS below; fn(payload)
 //   g.tick(dt)               advance dt seconds (dt <= 1 in real time)
+//   Boss:    challenge() emits 'bossintro' (s.boss.intro counts down, no selling, clock stopped), then 'boss' = fight on
 //   Street:  tap() hide(bool) challenge() flee() pigeonTap() skill(id)
-//   Pots:    tapPot(i) -> 'plant' | 'grow' | 'harvest' | 'full' | null
+//   Pots:    tapPot(i) -> 'plant' | 'grow' | 'harvest' | 'full' | 'slow' | null. Only the two hotbar pots (s.hot) can be
+//            tap-grown; the rest of the grow room can be planted and harvested but returns 'slow' while growing.
+//            isHot(i) setHot(slot 0|1, i)
 //   Buying:  cost(kind,i,n) maxBuy(kind,i) buy(kind,i,n)   kind: jay pot crew auto up hideout lab
 //   Lab:     cook(product, [ing...], quality 0..1)   previewMix(product, ings)
 //   Market:  dumpValue(i) dump(i)
 //   Drip:    openCrate(type) equip(id) shop(id)
 //   Meta:    claimQuest() claimDaily() dailyInfo() prestigeGain() prestige() perkCost(id) buyPerk(id)
 //   Save:    serialize() ; offline result at g.offline after creation, collectOffline()
+//   Queue:   s.cust is being served; s.line lists the kinds behind them, next first
 //   Read:    price(i) tapPower() crewRate() idleIncome() flow() potInfo(i) crewInfo(i) boss() readiness() ...
 import * as D from './data.js';
 
-export const EVENTS = ['sell','crewsell','customer','served','block','bossready','boss','bosswin','bosslose','stockout','full',
-  'grow','plant','ripe','harvest','buy','milestone','unlock','fever','feverend','cop','copend','busted','smooth','pigeon','pigeongone','pigeonbuff',
+export const EVENTS = ['sell','crewsell','customer','served','block','bossready','bossintro','boss','bosswin','bosslose','stockout','full',
+  'grow','slow','hot','plant','ripe','harvest','buy','milestone','unlock','fever','feverend','cop','copend','busted','smooth','pigeon','pigeongone','pigeonbuff',
   'skill','skillend','news','dump','mix','crate','gear','quest','questclaim','achieve','daily','prestige','cash','tooth','buffend'];
 
 export const VERSION = 3;
@@ -30,7 +34,7 @@ const geo = (base, g, lv, n) => base * g ** lv * (g ** n - 1) / (g - 1);
 // ---- tuning -------------------------------------------------------------------------------------
 export const T = {
   demand0: 6, demandG: 1.17, demandEarly: 1.5, earlyBlocks: 18, blockPrice: 1.03, hideoutPrice: 1.5, tip: .25,
-  bossMid: 11, bossBig: 16, bossTime: 30, critBase: .03, critMult: 8,
+  bossMid: 11, bossBig: 16, bossTime: 30, bossIntro: 3.2, critBase: .03, critMult: 8,
   hypePerTap: .0068, hypeDecay: .06, feverTime: 10, feverPay: 3, feverUnits: 2,
   heatPerTap: .0009, heatIdle: .0008, warn: 3, lookMin: 3.5, lookMax: 6, copBlock: 4,
   stashHarvests: 12, offlineRate: .5, offlineHours: 8, prestigeBlock: 36, credBonus: .1,
@@ -42,8 +46,8 @@ export function freshRun(perks = {}) {
   return {
     cash: perks.trust ? 200 * 25 ** perks.trust : 0, runEarned: 0, block: start, served: 0,
     jay: 1, pots: Array.from({ length: N }, (_, i) => ({ lv: i ? 0 : 1, auto: i < (perks.auto || 0), on: false, t: 0 })),
-    crew: Array(N).fill(0), stock: Array(N).fill(0), ups: [], hideout: 0,
-    cust: null, boss: null, hype: 0, fever: 0, heat: 0, cop: null, hidden: false,
+    hot: [0, 1], crew: Array(N).fill(0), stock: Array(N).fill(0), ups: [], hideout: 0,
+    cust: null, line: [], boss: null, hype: 0, fever: 0, heat: 0, cop: null, hidden: false,
     skills: {}, buffs: [], mix: Array(N).fill(null), lab: 1, peak: 0
   };
 }
@@ -78,6 +82,7 @@ export function sanitize(raw, now) {
   const s = merge(base, raw);
   const int = (x, hi = 1e6) => clamp(Math.floor(finite(x) ? x : 0), 0, hi);
   s.pots = base.pots.map((d, i) => { const p = s.pots[i] || d; return { lv: Math.max(d.lv, int(p.lv, 1e5)), auto: !!p.auto, on: !!p.on, t: finite(p.t) ? p.t : 0 }; });
+  s.hot = [0, 1].map(k => int(s.hot[k] ?? k, N - 1)); if (s.hot[0] === s.hot[1]) s.hot = [0, 1];
   s.crew = base.crew.map((_, i) => int(s.crew[i], 1e5));
   s.stock = base.stock.map((_, i) => finite(s.stock[i]) ? s.stock[i] : 0);
   s.jay = Math.max(1, int(s.jay, 1e5)); s.block = Math.max(1, int(s.block, 5000)); s.served = int(s.served, BLOCK_SIZE - 1);
@@ -90,6 +95,7 @@ export function sanitize(raw, now) {
   s.market = base.market.map((d, i) => { const m = s.market[i]; return m && finite(m.m) && Array.isArray(m.hist) ? { ...d, ...m, hist: m.hist.filter(finite).slice(-40) } : d; });
   s.buffs = s.buffs.filter(b => b && finite(b.until) && typeof b.id === 'string');
   s.boss = null; s.cop = null; s.hidden = false; s.cust = null; s.pigeonGone = 0;
+  s.line = s.line.filter(k => k === 'vip' || D.CUSTOMERS.includes(k)).slice(0, 4);
   return s;
 }
 
@@ -177,13 +183,19 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     const b = g.bossInfo(), power = (g.crewRate() + 6 * g.tapPower()) * M.boss, supply = (g.units() + g.prodRate() * b.time * .8) * M.boss;
     return { power: power * b.time / b.need, supply: supply / b.need, ratio: Math.min(power * b.time, supply) / b.need };
   };
+  function nextKind() {
+    if (s.stats.served > 15 && rng() < .035) return 'vip';
+    const kinds = Math.min(12, 4 + Math.floor(s.stats.bestBlock / 2)), prev = s.line.at(-1);
+    let k; do { k = D.CUSTOMERS[Math.floor(rng() * kinds)]; } while (k === prev);
+    return k;
+  }
   function newCustomer() {
     const farmBlock = isBossBlock() ? s.block - 1 : s.block;
-    const vip = s.stats.served > 15 && rng() < .035, owned = s.pots.map((p, i) => p.lv && i < g.potSlots() ? i : -1).filter(i => i >= 0);
-    const kinds = Math.min(12, 3 + Math.floor(s.stats.bestBlock / 2));
-    let k; do { k = D.CUSTOMERS[Math.floor(rng() * kinds)]; } while (s.cust && k === s.cust.k);
+    while (s.line.length < 4) s.line.push(nextKind());
+    const k = s.line.shift(), vip = k === 'vip', owned = s.pots.map((p, i) => p.lv && i < g.potSlots() ? i : -1).filter(i => i >= 0);
+    s.line.push(nextKind());
     const demand = demandAt(farmBlock) * (.8 + rng() * .4) * (vip ? 4 : 1);
-    s.cust = { k: vip ? 'vip' : k, vip, demand, left: demand, crave: owned[Math.floor(rng() * owned.length)] ?? 0 };
+    s.cust = { k, vip, demand, left: demand, crave: owned[Math.floor(rng() * owned.length)] ?? 0 };
     emit('customer', { cust: s.cust });
   }
   function finishCustomer(source, unitPrice) {
@@ -231,8 +243,8 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   g.challenge = () => {
     if (!isBossBlock() || s.boss || s.cop) return false;
     const b = g.bossInfo();
-    s.boss = { ...b, left: b.need, t: b.time }; s.hidden = false;
-    emit('boss', s.boss); return true;
+    s.boss = { ...b, left: b.need, t: b.time, intro: T.bossIntro }; s.hidden = false;
+    emit('bossintro', s.boss); return true;
   };
   g.flee = () => { if (s.boss) loseBoss(true); };
   function winBoss() {
@@ -252,6 +264,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   function doTap(auto) {
     if (s.hidden) return { ok: false, reason: 'hidden' };
     if (s.cop?.phase === 'look') { if (auto) return { ok: false, reason: 'cop' }; bust(); return { ok: false, reason: 'busted' }; }
+    if (s.boss?.intro > 0) return { ok: false, reason: 'intro' };
     if (!auto) { s.stats.taps++; sinceTap = 0; }
     if (g.bestStock() < 0) { if (s.clock - outNotified > 1) { outNotified = s.clock; emit('stockout', {}); } return { ok: false, reason: 'empty' }; }
     const fever = s.fever > 0, crit = rng() < M.crit;
@@ -324,11 +337,20 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     const q = Math.min(room, g.potYield(i)); s.stock[i] += q; p.t = 0; p.on = true; s.stats.harvests++;
     emit('harvest', { i, units: q, manual }); return true;
   }
+  g.isHot = i => s.hot.includes(i);
+  // Put pot i in a hotbar slot. If it already sits in the other slot the two trade places.
+  g.setHot = (slot, i) => {
+    if ((slot !== 0 && slot !== 1) || !s.pots[i]?.lv || i >= g.potSlots()) return false;
+    const other = 1 - slot; if (s.hot[other] === i) s.hot[other] = s.hot[slot]; s.hot[slot] = i; emit('hot', { slot, i }); return true;
+  };
+  // Fresh seeds are the best plant you own, so they take the weaker hotbar slot.
+  function promote(i) { if (g.isHot(i)) return; const v = k => s.pots[k].lv ? D.PRODUCTS[k].value : 0; g.setHot(v(s.hot[0]) <= v(s.hot[1]) ? 0 : 1, i); }
   g.tapPot = i => {
     const p = s.pots[i]; if (!p || !p.lv || i >= g.potSlots()) return null;
     if (!p.on) { p.on = true; p.t = 0; s.stats.planted++; emit('plant', { i }); return 'plant'; }
     const dur = D.PRODUCTS[i].time;
     if (p.t >= dur) { if (harvest(i, true)) return 'harvest'; emit('full', { i }); return 'full'; }
+    if (!g.isHot(i)) { emit('slow', { i }); return 'slow'; }
     p.t += Math.max(.25, dur * .05); emit('grow', { i });
     if (p.t >= dur) { p.t = dur; emit('ripe', { i }); }
     return 'grow';
@@ -379,7 +401,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     s.cash = Math.max(0, s.cash - g.cost(kind, i, n));
     if (track[kind]) {
       const before = track[kind](i)[1];
-      if (kind === 'jay') s.jay += n; else if (kind === 'pot') { s.pots[i].lv += n; if (!before && s.pots[i].auto) s.pots[i].on = true; } else s.crew[i] += n;
+      if (kind === 'jay') s.jay += n; else if (kind === 'pot') { s.pots[i].lv += n; if (!before) { s.pots[i].on = true; s.pots[i].t = 0; promote(i); } } else s.crew[i] += n;
       recompute(); emit('buy', { kind, i, n, first: before === 0 });
       const hit = D.MILESTONES.filter(x => before < x && before + n >= x);
       if (hit.length) emit('milestone', { kind, i, lv: hit[hit.length - 1], mult: 2 ** hit.length });
@@ -518,9 +540,10 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     for (const k of D.SKILLS) { const x = s.skills[k.id]; if (x && x.until && x.until <= s.clock) { x.until = 0; emit('skillend', { id: k.id }); } }
     potTick(dt);
     if (skillOn('flash')) { flash += dt * 15; while (flash >= 1) { flash--; doTap(true); } } else flash = 0;
-    if (s.cop?.phase !== 'look') { const rate = g.crewRate(); if (rate > 0) { const r = sell(rate * dt, 1, 'crew'); crewAcc.cash += r.cash; crewAcc.units += r.units; } }
+    if (s.cop?.phase !== 'look' && !(s.boss?.intro > 0)) { const rate = g.crewRate(); if (rate > 0) { const r = sell(rate * dt, 1, 'crew'); crewAcc.cash += r.cash; crewAcc.units += r.units; } }
     crewAcc.t += dt; if (crewAcc.t > .5) { if (crewAcc.cash > 0) emit('crewsell', { cash: crewAcc.cash, units: crewAcc.units }); crewAcc = { cash: 0, units: 0, t: 0 }; }
-    if (s.boss) { s.boss.t -= dt; if (s.boss.t <= 0) loseBoss(false); }
+    if (s.boss?.intro > 0) { s.boss.intro -= dt; if (s.boss.intro <= 0) { s.boss.intro = 0; emit('boss', s.boss); } }
+    else if (s.boss) { s.boss.t -= dt; if (s.boss.t <= 0) loseBoss(false); }
     if (s.fever > 0) { s.fever -= dt; s.hype = clamp(s.fever / M.feverTime, 0, 1); if (s.fever <= 0) { s.fever = 0; s.hype = 0; emit('feverend', {}); } }
     else if (sinceTap > .8) s.hype = Math.max(0, s.hype - T.hypeDecay * dt);
     copTick(dt); marketTick();

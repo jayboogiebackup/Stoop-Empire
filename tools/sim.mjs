@@ -13,7 +13,7 @@ export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty =
     const active = (s.clock % 60) < 60 * duty;
     if (active) {
       if (s.cop?.phase === 'look') g.hide(true);
-      else { tapAcc += dt * tps; while (tapAcc >= 1) { tapAcc--; const manual = s.pots.findIndex((p, i) => p.lv && i < g.potSlots() && !p.auto && (!p.on || p.t >= D.PRODUCTS[i].time)); if (manual >= 0 && s.stock[manual] < g.stashCap(manual) * .95) g.tapPot(manual); else if (g.bestStock() >= 0) g.tap(); else { const k = s.pots.findIndex((p, i) => p.lv && i < g.potSlots() && p.t < D.PRODUCTS[i].time); if (k >= 0) g.tapPot(k); } } }
+      else { tapAcc += dt * tps; while (tapAcc >= 1) { tapAcc--; const manual = s.pots.findIndex((p, i) => p.lv && i < g.potSlots() && !p.auto && (!p.on || p.t >= D.PRODUCTS[i].time)); if (manual >= 0 && s.stock[manual] < g.stashCap(manual) * .95) g.tapPot(manual); else if (g.bestStock() >= 0) g.tap(); else { const k = s.pots.findIndex((p, i) => p.lv && g.isHot(i) && i < g.potSlots() && p.t < D.PRODUCTS[i].time); if (k >= 0) g.tapPot(k); } } }
       if (s.pigeonGone) g.pigeonTap();
       if (s.clock > next) { next = s.clock + 1; // decide purchases by payback
         while (g.claimQuest()); if (g.isBossBlock() && !s.boss && s.clock > bossTry && g.readiness().ratio > 1) g.challenge();

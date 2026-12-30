@@ -1,7 +1,7 @@
 // EMPIRE tab: hideouts, skipping town, perks, trophies, stats.
 import { el, q, text, html, cls, show, fill, bar, svg, button, segments, floater, bump } from './dom.js';
 import { fmt, money, time, T } from '../engine.js';
-import { HIDEOUTS, PERKS, ACHIEVEMENTS, PRODUCTS, RECIPES, GEAR } from '../data.js';
+import { HIDEOUTS, PERKS, ACHIEVEMENTS, RECIPES, GEAR } from '../data.js';
 
 export const scenery = id => `<div class="scenery">${svg('bg_' + id, 'bg')}${svg('home_' + id, 'hm')}</div>`;
 export function createEmpire(ui, kit) {

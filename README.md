@@ -1,22 +1,35 @@
-# Stoop Empire 2.0
+# Stoop Empire 3
 
-A portrait idle game about Jay, a 21-year-old trying to move off his aunt’s couch. Play offline, starting with empty pockets and one rooftop crop.
+Your house blows up. You live in a box. You own one tin can and one seed. Take over the city.
 
-## First run
+A cartoon idle clicker for Android: grow product, sell it by hammering the screen, out-hustle rival dealers, hide from the 5-0 in your own cardboard box, and skip town when it gets too hot. Fully offline, no ads, no purchases, no network permission.
 
-- **Grow** — Drop a seed into the pot and tap to tend the plant. The first timer lasts 12 seconds and subsequent timers last 30 seconds. Tending can shorten either to eight seconds. Swipe the three targets, brush away the leaves, drag the pieces into the bag and close the seal. Every target also accepts taps.
-- **Street** — Tap the scene or gold button to sell one bag. Every ten quick sales raises the multiplier by one, up to 5×. A 1.4 second pause breaks the streak. When inventory runs out the same button opens your workspace.
-- **Crew** — Fast Talk raises the price. Backpack expands inventory and batch yield. Bodyguards increase damage and health. Win the first two fights to unlock growers, packers and runners. Workers advance the same stages and sell actual stock for up to eight hours away. Finish the first batch yourself in each tier before workers take over.
-- **Turf** — Spending cash never lowers progress toward a fight. Strike repeatedly and block in the green zone to counter. Each victory doubles base prices. After Big Mona your remaining weed bags cash out at base price. The second tier uses fictional arcade puzzles called Orbit, Pulse and Frost. Defeat Crown to reach Kingpin and unlock an optional dynasty reset for a permanent multiplier.
+**[Download Stoop-Empire.apk](Stoop-Empire.apk)** (Android 8.0+). It installs as its own app next to version 2; saves are not shared.
 
-## Android
+## How to play
 
-Build with `./build-apk.sh`. See [setup and signing](android/BUILD.md). Install this test APK over the original build to retain your local save. Clearing app data or uninstalling erases progress. On the first v2 launch, cash and earnings carry over, legacy ranks map to the new ladder, and club and motorcade levels become growers and packers. The new inventory starts empty.
+- **Tap a pot** to plant, water and harvest. Swipe across ripe pots to harvest them all.
+- **Tap the street** to sell. What you grow is your ammo: run dry and customers wait.
+- Ten customers clear a **block**. Every fifth block is a **boss** with a 30 second timer, so stock up first.
+- Tap fast to fill **HYPE** and set off **FEVER**. Tap **Pablo the pigeon** when he flies past.
+- When the **5-0** shows up, hold **HIDE**. Do not sell while they are looking.
+- Spend on pots, crew, auto-growers and bigger hideouts. Levels 25, 50, 100, 150… double output.
+- **Market** opens with the tent, the **Lab** with the van, **Drip** with your first crate, and **Skip Town** at block 36.
 
-## Development
+## Build
 
-- Serve the game with `python3 -m http.server 8123 --bind 127.0.0.1 --directory web`.
-- Run `node --test tests/engine.test.js` for simulated production, inventory limits, combat, migration, offline time and campaign balance.
-- After building, run `python3 tests/mobile.py` with Python Playwright and Chromium installed. It loads assets directly from the APK into mobile Chromium under the app origin. It advances the clock for growth and uses staged saves for boss and second-tier checks. The native activity still needs on-device testing.
+`./build-apk.sh` builds, tests and signs the APK. Requirements are listed at the top of the script. No Gradle.
 
-The original AI-generated illustrations are supplemented by animated Canvas pixel art. Barlow and Barlow Condensed are bundled under the [SIL Open Font License](web/OFL.txt).
+`android/debug.keystore` is a public debug key, committed so every build installs over the last one and keeps the save. Use a private key for any store release.
+
+## Develop
+
+| | |
+|---|---|
+| `npm run serve` | play in a browser at `http://127.0.0.1:8123` (`?nointro` skips the intro, `?debug` exposes `__game`) |
+| `npm test` | engine tests |
+| `node tools/sim.mjs 180 4 1 1 .4` | balance bot: minutes, taps/s, seed, prestige, attention |
+| `node tools/playtest.mjs out 412x915 90` | plays the built APK's files with real touches and takes screenshots |
+| `node tools/preview.mjs web/js/art/heroes.js out.png` | sprite contact sheet |
+
+`DESIGN.md` has the design, the art rules and the module contracts. All art is SVG generated in `web/js/art`; all sound is synthesised in `web/js/audio.js`. Fonts: Lilita One and Nunito (SIL OFL, licences in `web/fonts`).
