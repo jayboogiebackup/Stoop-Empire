@@ -44,7 +44,7 @@ const geo = (base, g, lv, n) => base * g ** lv * (g ** n - 1) / (g - 1);
 // ---- tuning -------------------------------------------------------------------------------------
 export const T = {
   // Units a customer wants at the start of each 5-block stretch, and what each boss (every 5th block) needs. Baked by tools/calibrate.mjs.
-  demand: [10, 2000, 6080, 27000, 120000, 364000, 522000, 1080000, 1690000], bossNeed: [3210, 13200, 90500, 225000, 336000, 312000, 773000, 790000, 722000], demandIn: 1.12, demandIn0: 4.58, demandG: 3, blockPrice: 1.029, hideoutPrice: 1.38, tip: .25,
+  demand: [10, 2030, 8200, 44100, 75500, 229000, 475000, 689000, 1430000, 2070000, 3000000, 4310000, 60000000, 93400000, 284000000], bossNeed: [3470, 10300, 39900, 123000, 148000, 244000, 540000, 777000, 855000, 2210000, 2430000, 6510000, 19900000, 38300000, 91800000], demandIn: 1.12, demandIn0: 4.58, demandG: 1.6, blockPrice: 1.029, hideoutPrice: 1.38, tip: .25,
   bossTime: 30, bossIntro: 3.2, rematch: 8, rematchFled: 5, moveFirst: 4.5, moveGap: 6, moveTime: 2, counter: .05, poach: .08, stun: 2, swipe: .12, tapCap: 15, grudge: .05, grudgeMax: 8, critBase: .03, critMult: 8,
   hypePerTap: .0068, hypeDecay: .06, feverTime: 10, feverPay: 3, feverUnits: 2,
   heatPerTap: .0009, heatIdle: .0008, warn: 3, lookMin: 3.5, lookMax: 6, copBlock: 4,
