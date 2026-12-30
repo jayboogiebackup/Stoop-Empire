@@ -2,21 +2,23 @@
 import { createGame, fmt } from '../web/js/engine.js';
 import * as D from '../web/js/data.js';
 export function rngOf(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep }) {
+export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep, hook, eager = false, skill = .7 }) {
   let ms = 1.7e12; const g = createGame({ now: () => ms, rng: rngOf(seed) }); const s = g.s, marks = []; let gapStart = 0, worst = [0, 0], lastBuy = 0, bossTry = 0, tapAcc = 0;
   const mark = t => { marks.push([s.clock, t]); log(`${(s.clock / 60).toFixed(1).padStart(6)}m  ${t}  cash=${fmt(s.cash)} inc=${fmt(g.idleIncome())}/s rec=${fmt(g.recent())} prod=${fmt(g.prodRate())} sell=${fmt(g.crewRate())} tap=${fmt(g.tapPower())}`); };
   g.on('buy', e => { const gap = s.clock - lastBuy; if (gap > worst[0]) worst = [gap, s.clock]; lastBuy = s.clock; if (e.first && e.kind !== 'up' && e.kind !== 'perk') mark(`FIRST ${e.kind} ${e.i}`); });
   g.on('bosswin', e => { log('   '+Object.entries(g.ledger).map(([k,v])=>k+'='+fmt(v)).join(' ')); mark(`BEAT ${e.boss.name} (block ${s.block - 1}) left ${e.boss.t.toFixed(0)}s`); }); g.on('bosslose', e => { mark(`lost to ${e.boss.name}`); bossTry = s.clock + 45; });
+  hook?.(g); let react = 0; g.on('bossmove', m => { react = rngB() < skill ? m.dur * .6 : 0; }); const rngB = rngOf(seed + 99);
   const dt = .1; let next = 0;
   while (s.clock < minutes * 60) {
     ms += dt * 1000; g.tick(dt); onStep?.(g);
     const active = (s.clock % 60) < 60 * duty;
-    if (active) {
+    if (s.boss?.move && react && s.boss.move.t < react) { g.counter(); react = 0; }
+    if (active || s.boss) {
       if (s.cop?.phase === 'look') g.hide(true);
       else { tapAcc += dt * tps; while (tapAcc >= 1) { tapAcc--; const manual = s.pots.findIndex((p, i) => p.lv && i < g.potSlots() && !p.auto && (!p.on || p.t >= D.PRODUCTS[i].time)); if (manual >= 0 && s.stock[manual] < g.stashCap(manual) * .95) g.tapPot(manual); else if (g.bestStock() >= 0) g.tap(); else { const k = s.pots.findIndex((p, i) => p.lv && g.isHot(i) && i < g.potSlots() && p.t < D.PRODUCTS[i].time); if (k >= 0) g.tapPot(k); } } }
       if (s.pigeonGone) g.pigeonTap();
       if (s.clock > next) { next = s.clock + 1; // decide purchases by payback
-        while (g.claimQuest()); if (g.isBossBlock() && !s.boss && s.clock > bossTry && g.readiness().ratio > 1) g.challenge();
+        while (g.claimQuest()); if (g.isBossBlock() && !s.boss && s.clock > bossTry && (eager ? (!s.losses || g.readiness().ratio > .95 || s.clock > bossTry + 400) : g.readiness().ratio > 1)) g.challenge();
         for (const k of D.SKILLS) g.skill(k.id);
         for (const t of Object.keys(s.crates)) while (s.crates[t]) g.openCrate(t); for (const sl of D.SLOTS) { const best = D.GEAR.filter(x => x.slot === sl[0] && s.gear[x.id]).sort((a, b) => b.val - a.val)[0]; if (best && s.equip[sl[0]] !== best.id) g.equip(best.id); }
         if (s.teeth >= 22) g.shop('epic');

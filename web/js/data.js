@@ -246,8 +246,8 @@ export const NEWS = [ // market events
 ];
 export const PIGEON_BUFFS = [
   { id:'rich',   name:'PIGEON MONEY',   text:'Cash drop!', weight:35 },
-  { id:'frenzy', name:'BLOCK IS HOT',   text:'Prices x5 for 25s', weight:28, dur:25, price:5 },
-  { id:'click',  name:'GOLDEN THUMB',   text:'Taps x15 for 12s',  weight:17, dur:12, tap:15 },
+  { id:'frenzy', name:'BLOCK IS HOT',   text:'Prices x3 for 25s', weight:28, dur:25, price:3 },
+  { id:'click',  name:'GOLDEN THUMB',   text:'Taps x7 for 12s',  weight:17, dur:12, tap:7 },
   { id:'grow',   name:'BIRD FERTILIZER',text:'Pots x8 speed for 25s', weight:12, dur:25, grow:8 },
   { id:'tooth',  name:'GOLD TOOTH',     text:'Whose is this?!', weight:8 }
 ];

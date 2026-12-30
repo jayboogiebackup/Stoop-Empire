@@ -83,3 +83,26 @@ Sizes: characters 200×260, feet on y=250, centre x=100. **Jay, Mo and crew face
 - Works from 320×568 to 430×932 and 20:9+ screens. No horizontal scroll, no clipped text.
 - Everything offline. No network, no analytics, no ads, no purchases.
 - Own only the files you were assigned. Don't run git commands that change state.
+
+## 6. Version 3.1: less on screen, harder fights, slower climb (owner feedback)
+
+Owner's words: "colors are good, theme is perfect, it just feels a little cluttered… a lot of stuff on the screen at once. I want to be able to
+swipe stuff away, or compact some of the stuff, or make the menus more compact. Look at popular mobile game UIs… the one that comes to mind is Clicker Heroes."
+"Pacing is too quick… I want players to lose a fight and have to go back and farm a bit, do some upgrades, then beat the boss. Like a Roblox simulator, a little more grindy."
+
+**What Clicker Heroes style games do, and we copy (structure only, never their art):**
+one clear hero area with a single health bar over the target; one slim row for zone progress; one list of same-height rows with ONE button each;
+one cycling x1/x10/x100/MAX button instead of a four-part bar; skills as a slim column of small icons at the edge; tabs as icons; losing a boss drops you to farming
+with a clear "fight again" button; everything not needed right now is hidden until it is.
+
+**Rules for v3.1**
+1. *Calm by default.* At rest, on 412x915, the street shows at most: cash line, one progress line, the customer + one bar, hype line, skill icons. Nothing else permanent.
+2. *One message at a time.* Goals, trophies, news, unlocks share one slot at the top; queued, short, swipeable away sideways; trophies earned together merge ("3 TROPHIES +6%").
+3. *Every overlay can be swiped away* in the direction it came from, or tapped. The goal collapses to a small round chip with a progress ring; tap to open, swipe to stow. It pops by itself only when new or claimable.
+4. *Show it when it matters.* Locked tabs, locked skills, zero counts, unaffordable extras and tutorial hands are hidden, not greyed out. One teaser at most.
+5. *One number per thing.* No duplicate stats. Details live behind a tap on the row/sprite.
+6. *Rows ≤ 56px* (48 on small phones): icon, name + level, one stat line, one button. Milestone progress is a thin line on the row's edge.
+7. Colours, fonts, chunky outline buttons and the jokes stay. This is subtraction, not a new theme.
+
+**Boss rules (engine.js header has the API):** bosses make moves you must counter by tapping them; rage below half; losing sets `s.rematch` customers to serve before you can fight again;
+`bosslose` says how close you were and what was short; `bossTips()` says what to buy.
