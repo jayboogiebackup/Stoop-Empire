@@ -805,7 +805,7 @@ const mantel = {
   over(S, t, s) {
     const M = S.mid + 26, y = M + 128;
     say(S, 'Home.', ...s.V(150, y + 40 - 266), t - 2, { hold: 1.6, size: 34, dx: -30 });
-    say(S, "I'm not crying. You are.", ...s.V(306, y - 66), t - 3.85, { hold: 1.5, dy: 176, dx: -96, max: 230 });
+    say(S, "I'm not crying. You are.", ...s.V(306, y - 66), t - 3.85, { hold: 1.5, dy: 172, dx: -96, max: 165 });
     if (t > 5) { const [ix, iy] = s.V(246, M - 40), k = seg(t, 5, 5.58); S.iris(ix, iy, lerp(S.H * .75, 0, k < .5 ? out(k * 2) * .86 : .86 + inn((k - .5) * 2) * .14)); }
   }
 };
@@ -887,8 +887,8 @@ const roof = {
     // the highway out: a ribbon of lights to somewhere that is not here
     ctx.fillStyle = '#2c1a50'; ctx.fillRect(-120, G - 48, 600, 400); 
     const rd = u => { const e = 1 - (1 - u) ** 1.7; return [lerp(150, 318, e) + Math.sin(u * 5.5 + .6) * 70 * (1 - u), lerp(y + 60, G - 62, e)]; };
-    for (const [w, c] of [[1, INK], [.8, '#5b4a86']]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const [x, h] = rd(i / 24); ctx.lineTo(x, h - 30 * w * (1 - i / 26)); } for (let i = 24; i >= 0; i--) { const [x, h] = rd(i / 24); ctx.lineTo(x, h + 30 * w * (1 - i / 26)); } ctx.fill(); }
-    for (let i = 0; i < 9; i++) { const u = (i / 9 + t * .09) % 1, [x, h] = rd(u), z = 1 - u * .82; ctx.fillStyle = '#ff5a5a'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * 7 * z, h + 10 * z, 4.5 * z, 0, TAU); ctx.fill(); } const v = 1 - u, [a, b] = rd(v), m = 1 - v * .82; ctx.fillStyle = '#fff6c0'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(a + d * 7 * m, b - 13 * m, 4.5 * m, 0, TAU); ctx.fill(); } }
+    for (const [w, c] of [[1, INK], [.8, '#5b4a86']]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const [x, h] = rd(i / 24); ctx.lineTo(x - 34 * w * (1 - i / 26), h); } for (let i = 24; i >= 0; i--) { const [x, h] = rd(i / 24); ctx.lineTo(x + 34 * w * (1 - i / 26), h); } ctx.fill(); }
+    for (let i = 0; i < 9; i++) { const u = (i / 9 + t * .09) % 1, [x, h] = rd(u), z = 1 - u * .82; ctx.fillStyle = '#ff5a5a'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + (15 + d * 7) * z, h, 4.5 * z, 0, TAU); ctx.fill(); } const v = 1 - u, [a, b] = rd(v), m = 1 - v * .82; ctx.fillStyle = '#fff6c0'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(a - (15 + d * 7) * m, b, 4.5 * m, 0, TAU); ctx.fill(); } }
     S.glow(334, G - 66, 90 + 20 * seg(t, 2.6, 3.4), '255,200,120', .75);
     // green sign, far away, reading nothing in particular yet
     const p = back(seg(t, 2.5, 2.8), 2); if (p > 0) at(S, 296, G - 84, p * 1.35, 0, () => { cord(S, [[-16, 0], [-16, 26]], 3, '#8a90b5', 4); cord(S, [[16, 0], [16, 26]], 3, '#8a90b5', 4); rr(S, -34, -34, 68, 38, 5, '#1fae5a', 4); S.text('NEXT', 0, -22, 13, '#fff', 0); S.text('CITY', 0, -8, 13, '#ffd21f', 0); });
