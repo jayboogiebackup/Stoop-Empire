@@ -1,7 +1,7 @@
 // Story, part one: the alley and the park. Script in STORY.md, shared pieces in kit.js, player in cutscene.js.
-import { clamp, lerp, seg, inn, out, io, back, boing, spring, rand, noise, alleySet, movingBox, INK, CREAM, TAU } from '../cutscene.js';
+import { clamp, lerp, seg, inn, out, io, back, boing, spring, rand, noise, movingBox, INK, CREAM, TAU } from '../cutscene.js';
 import { has, register } from '../sprites.js';
-import { view, path, put, actor, walk, crowd, squash, lob, say, word, card, place, moonlit, bench, tinCan, wet, sirens, tint, torch, tempo } from './kit.js';
+import { view, path, put, actor, walk, squash, lob, say, word, card, place, moonlit, bench, tinCan, sirens, tint, torch, tempo } from './kit.js';
 
 // ---------- props ----------
 const st = `stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
@@ -27,8 +27,7 @@ export const EARLY_ART = {
     <path d="M196 88 C208 90 214 94 218 100 M196 112 C208 112 214 116 220 122 M192 136 C204 136 212 140 216 146" fill="none" stroke="${SK2}" stroke-width="6"/>
     ${limb('M142 140 C160 128 176 124 196 126', SK, 24)}
     ${[[74, 0], [98, 6], [122, 6], [146, -2]].map(([y, d]) => limb(`M292 ${y - 8} C262 ${y - 16} 236 ${y - 12} ${222 - d} ${y}`, SK, 19)).join('')}</g>` },
-  st_cart: { w: 200, h: 130, svg: `<g ${st}><circle cx="44" cy="106" r="17" fill="#4a4668"/><circle cx="156" cy="106" r="17" fill="#4a4668"/><circle cx="44" cy="106" r="4" fill="#ffc21a" stroke-width="3"/><circle cx="156" cy="106" r="4" fill="#ffc21a" stroke-width="3"/><path d="M14 36 H184 V96 C184 101 181 104 176 104 H22 C17 104 14 101 14 96 Z" fill="#e8323f"/><path d="M16 56 H182" stroke-width="15" stroke-linecap="butt"/><path d="M17 56 H181" stroke="#ffc21a" stroke-width="8" stroke-linecap="butt"/><rect x="8" y="24" width="182" height="15" rx="5" fill="#fff3d6"/><path d="M78 96 C78 70 118 70 118 96 Z" fill="#ffc04a"/><path d="M82 78 C86 66 110 66 114 78" fill="none" stroke="#5fd43a" stroke-width="6"/><path d="M30 74 H52 M30 86 H44 M146 74 H168 M154 86 H168" stroke="#ff9a8c" stroke-width="5"/></g>` },
-  st_note: { w: 60, h: 60, svg: `<path d="M20 44 V12 L46 6 V38" fill="none" ${st}/><circle cx="14" cy="46" r="8" fill="${INK}"/><circle cx="40" cy="40" r="8" fill="${INK}"/>` }
+  st_cart: { w: 200, h: 130, svg: `<g ${st}><circle cx="44" cy="106" r="17" fill="#4a4668"/><circle cx="156" cy="106" r="17" fill="#4a4668"/><circle cx="44" cy="106" r="4" fill="#ffc21a" stroke-width="3"/><circle cx="156" cy="106" r="4" fill="#ffc21a" stroke-width="3"/><path d="M14 36 H184 V96 C184 101 181 104 176 104 H22 C17 104 14 101 14 96 Z" fill="#e8323f"/><path d="M16 56 H182" stroke-width="15" stroke-linecap="butt"/><path d="M17 56 H181" stroke="#ffc21a" stroke-width="8" stroke-linecap="butt"/><rect x="8" y="24" width="182" height="15" rx="5" fill="#fff3d6"/><path d="M78 96 C78 70 118 70 118 96 Z" fill="#ffc04a"/><path d="M82 78 C86 66 110 66 114 78" fill="none" stroke="#5fd43a" stroke-width="6"/><path d="M30 74 H52 M30 86 H44 M146 74 H168 M154 86 H168" stroke="#ff9a8c" stroke-width="5"/></g>` }
 };
 register(EARLY_ART);
 
@@ -84,7 +83,7 @@ const moRide = {
   },
   over(S, t, s) {
     const y = FEET(S) - 200;
-    word(S, 'squeak', 62, y + 40, t - .15, { size: 26, hold: .5, rot: .08, col: CREAM }); word(S, 'SQUEAK', 84, y, t - .62, { size: 36, hold: .5 }); word(S, 'SQUEEEAK', 118, y - 46, t - 1.05, { size: 46, hold: .62, rot: -.06, col: '#ff8a2b' });
+    word(S, 'squeak', 62, y + 40, t - .15, { size: 26, hold: .5, rot: .08, col: CREAM }); word(S, 'SQUEAK', 84, y, t - .62, { size: 36, hold: .5 }); word(S, 'SQUEEEAK', 148, y - 46, t - 1.05, { size: 44, hold: .62, rot: -.06, col: '#ff8a2b' });
     if (t > 1.72) word(S, 'TINK.', 180, y - 40, t - 1.72, { size: 44, hold: .75, col: '#7feaff' });
   }
 };
@@ -289,7 +288,7 @@ const fiveBeam = {
   },
   over(S, t, s) {
     const y = FEET(S) + 26;
-    if (t > 2.1 && t < 3.25) for (let i = 0; i < 3; i++) { const q = t - 2.25 - i * .28; if (q > 0) { const [px, py] = s.V(236 + i * 22, y - 262); S.text('.', px, py - Math.abs(boing(q, 20, 2, 5)), 64, '#fff'); } }
+    if (t > 2.1 && t < 3.25) for (let i = 0; i < 3; i++) { const q = t - 2.25 - i * .28; if (q > 0) { const [px, py] = s.V(236 + i * 22, y - 262); const { ctx } = S; ctx.beginPath(); ctx.arc(px, py - 14 - Math.abs(boing(q, 20, 2, 5)), 8, 0, TAU); ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.fill(); } }
     say(S, 'Nice box.', ...top(s.V, lerp(276, 430, seg(t, 3.7, 4.5)), y, .98), t - 3.2, { dx: -20, size: 32, hold: 1.2 });
   }
 };
@@ -308,7 +307,7 @@ const fiveSigh = {
     if (t > 1.6) { const f = out(seg(t, 1.6, 1.98)), top = y - 152 * k * sy; put(S, f < 1 && Math.floor(t * 16) % 2 ? 'pablo2' : 'pablo', lerp(-60, x + 6, f), lerp(top - 220, top, f), .62, { ay: .93, sy: 1 + l }); }
     S.parts(0);
   },
-  over(S, t, s) { say(S, 'phew', ...s.V(150, FEET(S) - 140), t - .4, { hold: .7, size: 25, dx: -40, dy: -62 }); say(S, 'Nice bird.', 372, FEET(S) - 176, t - 2.3, { dx: -70, dy: -58, size: 30 }); }
+  over(S, t, s) { say(S, 'phew', ...s.V(150, FEET(S) - 140), t - .4, { hold: .7, size: 25, dx: -40, dy: -62 }); say(S, 'Nice bird.', 372, FEET(S) - 290, t - 2.3, { dx: -90, dy: -74, size: 30 }); }
 };
 
 // ---------- KNUCKLES ----------
@@ -503,7 +502,7 @@ const flacoHill = {
 };
 const flacoStop = {
   id: 'flaco_stop', dur: 3.1, music: 'cutscene', art: PARK_ART, ext: [...PARK_EXT, 'c3', 'st_cart', 'jay_shock', 'jay_idle', 'jay_sell'],
-  cues: [[0, 'whoosh'], [.3, 'cop_warn', { vol: .3 }], [.8, S => S.sfx('_flick')], [.86, 'quest', { vol: .7 }], [1.02, 'whoosh'], [1.36, S => { S.sfx('plant'); S.shake(7); puffs(S, 142, FEET(S) + 26, 8, 1); }], [1.7, 'pop'], [2.6, S => { S.sfx('ripe'); shine(S, 148, FEET(S) - 150, 5, 30); }]],
+  cues: [[0, 'whoosh'], [.3, 'cop_warn', { vol: .3 }], [.8, 'tap'], [.86, 'quest', { vol: .7 }], [1.02, 'whoosh'], [1.36, S => { S.sfx('plant'); S.shake(7); puffs(S, 142, FEET(S) + 26, 8, 1); }], [1.7, 'pop'], [2.6, S => { S.sfx('ripe'); shine(S, 148, FEET(S) - 150, 5, 30); }]],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (t < .75 && s.a < 0) { s.a = .03; S.emit('line', cartX(t) - 50, FEET(S) + 22, { vx: -rand(160, 380), vy: -rand(40, 200), g: 500, s0: 1.4, s1: .4, life: .35, col: '#ffd21f' }); } },
   draw(S, t, s) {
     const y = FEET(S), x = cartX(t), stop = t - .84, jump = seg(t, 1.02, 1.36), on = t > 1.36;
@@ -601,7 +600,7 @@ const b2Pablo = {
     s.V = view(S, z, lerp(180, 172, q), lerp(S.H / 2 + 24, y - 60, q)); place(S, 'bench', y, { night: .75 });
     actor(S, t > 2.6 ? 'jay_idle' : 'jay_shock', 70, y + 10, .9, { rot: t > 2.6 ? 0 : Math.sin(t * 50) * .006 });
     const mad = t > 2.35; actor(S, mad ? 'b2_mad' : 'b2', 276, y + 14, .98, { rot: mad ? 0 : Math.sin(t * 7) * .015, ...(mad ? squash(t - 2.35, .08) : {}) });
-    for (let i = 0; i < 13; i++) bird(S, 206 + (i % 5) * 42 + noise(i) * 14, y + 54 + Math.floor(i / 5) * 36, .7, 0, i, { flip: !(t > 1.3) || i % 3 > 0, ...(t > 1.32 && t < 1.7 ? squash(t - 1.32 - noise(i) * .1, .14) : {}) });
+    for (let i = 0; i < 9; i++) bird(S, 214 + (i % 3) * 52 + Math.floor(i / 3) * 18 + noise(i) * 12, y + 74 + Math.floor(i / 3) * 40, .7, 0, i, { flip: !(t > 1.3) || i % 3 > 0, ...(t > 1.32 && t < 1.7 ? squash(t - 1.32 - noise(i) * .1, .14) : {}) });
     pablo(S, lerp(-20, 156, f), y + 56 - hop, .62 * (1 + puff * .16), { flap: f < 1 && f > 0 ? t : 0, sx: 1 + puff * .06 });
     S.splashes(t, y + 10, S.H + 20, .8); S.rain(t, .9); tint(S, '#2a4cff', .08);
   },
@@ -709,5 +708,5 @@ const benchNight = {
 
 export const EARLY = {
   mo: tempo(1.12, [moRide, moAir, moTalk, moDeal]), dave: tempo(1.08, [daveSlam, daveMe, daveCrack]), five0: tempo(1.12, [fiveDive, fiveBeam, fiveSigh]), b1: tempo(1.1, [b1Steps, b1Block, b1Peek]),
-  bench: [benchOut, benchView, benchFlag, benchNight], pearl: tempo(1.1, [pearlFeed, pearlLine, pearlMove]), flaco: tempo(1.05, [flacoHill, flacoStop, flacoLine]), b2: tempo(1.1, [b2Birds, b2Vic, b2Pablo])
+  bench: tempo(1.05, [benchOut, benchView, benchFlag, benchNight]), pearl: tempo(1.1, [pearlFeed, pearlLine, pearlMove]), flaco: tempo(1.05, [flacoHill, flacoStop, flacoLine]), b2: tempo(1.1, [b2Birds, b2Vic, b2Pablo])
 };

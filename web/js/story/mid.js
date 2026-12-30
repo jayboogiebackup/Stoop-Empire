@@ -433,7 +433,6 @@ const stairs = {
       ctx.fillStyle = wall; ctx.fillRect(-300, y - FL, 960, FL); ctx.save(); ctx.globalAlpha = .12; ctx.fillStyle = INK; for (let q = 0; q < 24; q++) ctx.fillRect(-290 + q * 40 + (i & 1) * 20, y - FL, 5, FL); ctx.fillRect(-300, y - FL, 960, 30); ctx.restore();
       if (i < 0) continue;
       rr(S, up ? 250 : 48, y - 176, 64, 58, 6, '#fff3d6'); S.text(String(i + 1), (up ? 250 : 48) + 32, y - 145, 44, '#e5203c', 0);
-      if (i === 1) { rr(S, 206, y - 96, 58, 96, 0, '#6e3a24'); S.text('2A', 235, y - 66, 17, '#ffc21a', 0); }
       if (i === 2) { rr(S, 128, y - 190, 62, 46, 3, '#fff3d6'); S.text('LIFT', 159, y - 176, 15, INK, 0); S.text('NOPE', 159, y - 159, 17, '#e5203c', 0); }
     }
     for (let i = 3; i >= -1; i--) {
@@ -476,7 +475,7 @@ const kitchenIn = {
     const q = t - 2.5, cuts = [0, .45, .8, 1.1, 1.35, 1.55]; let i = 0; while (i < 5 && cuts[i + 1] <= q) i++;
     const a = q - cuts[i], me = i % 2 === 0, z = 1 + i * .12 + a * .1; s.V = view(S);
     if (me && i < 5) { S.fill('#ff8a2b'); S.rays(180, S.H * .5, 700, 16, t * .3, '#ffa24a', 1); actor(S, t > 3.2 ? mixJay('idle', 'shock') : 'jay_idle', 168, S.H * .5 + 172 * 3 * z, 3.1 * z, { rot: Math.sin(t * 2) * .01 }); if (i > 0) { ctx.save(); ctx.translate(98, S.H * .5 - 40 + a * 60); path2(S, 'M0 -16 C16 4 12 20 0 20 C-12 20 -16 4 0 -16 Z', '#7fd0ff', 5); ctx.restore(); } }
-    else { S.fill('#6b1fb0'); S.rays(180, S.H * .5, 700, 16, -t * .3, '#8336cc', 1); micro(S, 180, S.H * .5 + 118 * z, { k: 1.12 * z, label: t > 4.05 ? 'HI JAY' : '0:09', lit: .4 + .2 * Math.sin(t * 9), col: t > 4.05 ? '#ff6a6a' : '#5dff8a' }); }
+    else { S.fill('#6b1fb0'); S.rays(180, S.H * .5, 700, 16, -t * .3, '#8336cc', 1); const hi = t > 4.05, zz = i < 5 ? 1 + a * .06 : 2.3 + a * .1; micro(S, i < 5 ? 180 : 180 - 101 * zz, i < 5 ? S.H * .5 + 100 * zz : S.H * .5 + 163 * zz, { k: zz, label: hi ? 'HI JAY' : '0:09', lit: .4 + .2 * Math.sin(t * 9), col: hi ? '#ff6a6a' : '#5dff8a' }); }
     const b = S.H * .2; ctx.fillStyle = '#120822'; ctx.fillRect(-120, -60, 600, b + 60); ctx.fillRect(-120, S.H - b, 600, b + 60);
   },
   over(S, t, s) { if (t < 1.7) say(S, 'A REAL KITCHEN!', ...s.V(110, KC(S) + 128 - 262), t - .45, { size: 27, hold: 1.15 }); }
@@ -503,7 +502,7 @@ const unplug = {
   over(S, t, s) {
     const C = KC(S);
     say(S, 'Never again.', ...s.V(116, C + 128 - 262), t - .95, { hold: .8, dx: 6 });
-    say(S, 'Home sweet 4B.', ...s.V(104, C + 128 - 262), t - 2.5, { hold: 1.1, dx: 0 });
+    say(S, 'Home sweet 4B.', ...s.V(104, C + 128 - 262), t - 2.5, { hold: 1.1, dx: -10, max: 120 });
     [3.05, 3.4, 3.7, 3.98, 4.25].forEach((a, i) => word(S, i % 2 ? 'TAP' : 'TIP', [70, 180, 110, 230, 150][i], Math.max(100, S.mid - 290) + (i % 2) * 34, t - a, { size: 38 + i * 3, hold: .5, rot: i % 2 ? .1 : -.1, col: i % 2 ? '#7feaff' : '#ff3d9a' }));
   }
 };
@@ -515,7 +514,7 @@ const taps = {
     const { ctx } = S, D = S.mid - 6, C = D + 330, y = C + 128, up = io(seg(t, 0, .5));
     s.V = view(S, 1.04, 180, lerp(D + 300, D + 34, up));
     kitchen(S, t, C); micro(S, 254, C - 2, { dead: true }); tinCan(S, 254, C - 103 - Math.abs(Math.sin(t * 22)) * 3, .8, { plant: 'p1_3', pk: 1.1 });
-    actor(S, t > 1.9 && t < 2.1 ? 'jay_blink' : t > 1.5 ? 'jay_sad' : 'jay_sad', 100, y, 1.12);
+    actor(S, t > 1.95 && t < 2.1 ? 'jay_blink' : t > 1.5 ? 'jay_idle' : 'jay_sad', 100, y, 1.12);
     // the slab between Jay and show business
     ctx.save(); ctx.beginPath(); ctx.rect(-300, -900, 960, 900 + D); ctx.clip(); room(S, D, { wall: '#b04a78', wall2: '#bd5785', floor: '#a8623c', trim: '#ffc21a' }); ctx.restore();
     S.glow(180, D - 120, 240, '255,240,190', .35); rr(S, -200, D, 760, 34, 0, '#8b4d30'); rr(S, -200, D, 760, 11, 0, '#ffd9a0', 4);
@@ -524,7 +523,7 @@ const taps = {
     for (let i = 0; i < 4; i++) { const q = (t * .9 + i / 4) % 1; note(S, 70 + i * 74, D - 236 - q * 60, Math.sin(q * Math.PI) * .7, i % 2 ? '#ffd21f' : '#7feaff', Math.sin(t * 5 + i) * .3); }
     S.parts(1);
   },
-  over(S, t, s) { const D = S.mid - 6; say(S, 'Still beats a box.', ...s.V(112, D + 330 + 128 - 262), t - 1.6, { dx: 40, dy: -48 }); }
+  over(S, t, s) { const D = S.mid - 6; say(S, 'Still beats a box.', ...s.V(112, D + 330 + 128 - 262), t - 1.6, { dx: -10, dy: -52, max: 120 }); }
 };
 
 // ---------- DIRTY ----------
@@ -537,21 +536,21 @@ function flat(S, t, y, open = 0) {
   // table full of evidence
   rr(S, 34, F + 6, 130, 12, 4, '#ffd9a0'); for (const x of [46, 144]) rr(S, x, F + 18, 9, 44, 2, '#8b4d30', 4);
 }
-const crop = (S, F, t) => { [['p1_4', 'pot_p1', 58], ['p2_4', 'pot_p2', 100], ['p3_4', 'pot_p3', 140]].forEach(([p, q, x], i) => { S.ext(p, x, F - 24, .8, { ay: 136 / 140, rot: Math.sin(t * 2 + i) * .03 }); S.ext(q, x, F + 7, .62, { ay: 66 / 70 }); }); };
+const crop = (S, F, t) => { [['p1_4', 'pot_p1', 58], ['p2_4', 'pot_p2', 100], ['p3_4', 'pot_p3', 140]].forEach(([p, q, x], i) => { S.ext(p, x, F - 30, 1.1, { ay: 136 / 140, rot: Math.sin(t * 2 + i) * .03 }); S.ext(q, x, F + 7, .72, { ay: 66 / 70 }); }); };
 const knock = {
   id: 'knock', dur: 4.2, music: 'street', art: [...PUFF, 'cs_skydawn'], ext: ['c1', 'c2', 'c6', 'jay_sell', 'jay_shock', 'jay_idle', 'p1_4', 'p2_4', 'p3_4', 'pot_p1', 'pot_p2', 'pot_p3', 'pab2'],
   cues: [[.55, S => { S.sfx('crate_shake'); S.shake(7); S.music('none'); }], [.8, S => { S.sfx('crate_shake'); S.shake(7); }], [.95, 'cop_warn'], [1.9, 'whoosh'], [2.05, 'cop_in'], [2.9, 'pop']],
   draw(S, t, s) {
     const y = FEET(S), F = y - 34, ice = t > .8, open = out(seg(t, 1.85, 2.1)), bz = t > .55 && t < .75 || t > .8 && t < 1 ? Math.sin(t * 90) * 2 : 0;
-    s.V = view(S, 1.05 + seg(t, 2, 4) * .05, 180 + bz, S.H / 2 + 16);
+    s.V = view(S, 1.08 + seg(t, 2, 4) * .05, 180 + bz, y - 130);
     flat(S, t, y, open); crop(S, F, ice ? 0 : t);
-    if (open > 0) actor(S, 'c6', lerp(300, 268, out(seg(t, 2, 2.4))), lerp(F, y + 6, out(seg(t, 2, 2.4))), .96, { flip: true, sy: 1 + Math.sin(t * 2.4) * .008 });
+    if (open > 0) actor(S, 'c6', lerp(300, 276, out(seg(t, 2, 2.4))), lerp(F, y + 6, out(seg(t, 2, 2.4))), .96, { flip: true, sy: 1 + Math.sin(t * 2.4) * .008 });
     // nobody moves. everybody is furniture
     const w = ice ? 0 : Math.sin(t * 8), hop = t > .55 ? Math.abs(boing(t - .55, 26, 1.8, 5)) : 0;
     actor(S, 'c2', 36, y + 56 - hop, .8, { rot: w * .03 });
     actor(S, 'c1', 322, y + 96 - hop, .82, { flip: true, rot: w * -.03 });
     pablo(S, 190, F + 26 - hop, .6, t, {});
-    actor(S, ice ? 'jay_shock' : 'jay_sell', 134, y + 58 - hop, .98, { rot: w * .02, ...(ice ? squash(t - .8, .1) : {}) });
+    actor(S, ice ? 'jay_shock' : 'jay_sell', 128, y + 58 - hop, .98, { rot: w * .02, ...(ice ? squash(t - .8, .1) : {}) });
     S.parts(0);
   },
   over(S, t, s) {
@@ -563,7 +562,7 @@ const knock = {
 const SKN = '#a5653c', PNK = '#f0a883', limb = (d, c, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 12}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 // flat hand, palm up, fingers to the right; thumb resting on the near side
 const palmUp = (skin, sh, sl, cuff) => `<g stroke-linejoin="round" stroke-linecap="round">${limb('M-30 150 L96 112', sl, 66)}<path d="M92 76 L112 144" stroke="${INK}" stroke-width="34"/><path d="M92 76 L112 144" stroke="${cuff}" stroke-width="22"/>
-  <path d="M116 92 C150 84 200 88 232 92 L306 92 C320 92 320 110 306 111 L300 111 C316 113 314 130 300 130 L288 130 C300 134 296 148 284 147 L214 148 C180 152 140 146 122 136 Z" fill="${skin}" stroke="${INK}" stroke-width="6"/><path d="M302 111 H238 M290 130 H236" fill="none" stroke="${INK}" stroke-width="4.500"/><path d="M130 104 C160 96 196 98 222 104" fill="none" stroke="${sh}" stroke-width="5"/>
+  <path d="M116 92 C150 84 200 88 232 92 L306 92 C320 92 320 110 306 111 L300 111 C316 113 314 130 300 130 L288 130 C300 134 296 148 284 147 L214 148 C180 152 140 146 122 136 Z" fill="${skin}" stroke="${INK}" stroke-width="6"/><path d="M302 111 H238 M290 130 H236" fill="none" stroke="${INK}" stroke-width="4.5"/><path d="M130 104 C160 96 196 98 222 104" fill="none" stroke="${sh}" stroke-width="5"/>
   ${limb('M150 128 C172 140 196 136 214 118', skin, 20)}</g>`;
 Object.assign(MID_ART, {
   st2_palm_jay: { w: 340, h: 200, svg: palmUp(SKN, '#7d4627', '#ffbc1f', '#d97f0c') }, st2_palm_cop: { w: 340, h: 200, svg: palmUp(PNK, '#c97a5a', '#3a68e0', '#2747a8') },
@@ -588,11 +587,11 @@ const consult = {
     // the envelope goes in, the envelope comes out
     S.fill('#ff8a2b'); S.rays(180, cy, 700, 16, t * .3, '#ffa24a', 1);
     const give = out(seg(t, 1.42, 1.85)), away = io(seg(t, 1.95, 2.3)), beg = back(seg(t, 2.4, 2.75), 1.2), back1 = io(seg(t, 3.05, 3.45)), hit = t - 3.45, nod = boing(t - 1.85, 10, 3, 6);
-    const jx = 96 + back1 * 46, jy = cy + 40 - back1 * 40 + nod;
+    const jx = 96 + (hit > 0 ? 46 * (1 - io(seg(hit, 0, .35))) : back1 * 46), jy = cy + 40 - back1 * 26 + nod;
     // cop: first lays it down from above, then holds out an innocent palm
     if (away < 1) at(S, lerp(400, 232, give) + away * 260, lerp(cy - 190, cy - 62, give) - away * 90, [-1, 1], .5, () => S.ext('st2_palm_cop', -60, 0, .9, { sy: -1 }));
     const px = 278, py = cy + 74 + (hit > 0 ? boing(hit, 12, 3, 6) : 0); if (beg > 0) S.ext('st2_palm_cop', lerp(560, px, beg), py, .98, { flip: true });
-    const env = t < 1.85 ? [lerp(330, 196, give), lerp(cy - 160, cy + 4, give), lerp(-.5, 0, give)] : back1 < 1 ? [lerp(jx + 100, px - 72, back1), lerp(jy - 36, py - 38, back1) - Math.sin(back1 * Math.PI) * 26, 0] : [px - 72, py - 38, boing(hit, .1)];
+    const env = t < 1.85 ? [lerp(330, 206, give), lerp(cy - 160, cy + 40, give), lerp(-.5, 0, give)] : back1 < 1 ? [lerp(jx + 110, px - 72, back1), lerp(jy, py - 2, back1) - Math.sin(back1 * Math.PI) * 30, 0] : [px - 72, py - 2, boing(hit, .1)];
     S.ext('st2_palm_jay', jx, jy, .98); S.ext('st2_env', env[0], env[1], .84, { rot: env[2], ay: .84 });
     S.parts(1);
   },
@@ -606,7 +605,7 @@ const consult = {
 function ring(S, t, y) {
   const { ctx } = S; S.sky(['#1a0838', '#4a1470', '#a0287a']);
   // neon mile, from ringside
-  for (const [x, h, c, w] of [[40, 300, '#ff3d9a', 'JABS'], [316, 330, '#35d6ff', 'HOOKS']]) { S.glow(x, y - h, 100, c === '#ff3d9a' ? '255,61,154' : '53,214,255', .5 + .15 * Math.sin(t * 13)); rr(S, x - 52, y - h - 24, 104, 48, 8, '#2a1245'); S.text(w, x, y - h + 2, 30, c, 0); }
+  for (const [x, h, c, w] of [[74, 330, '#ff3d9a', 'JABS'], [288, 352, '#35d6ff', 'HOOKS']]) { S.glow(x, y - h, 100, c === '#ff3d9a' ? '255,61,154' : '53,214,255', .5 + .15 * Math.sin(t * 13)); rr(S, x - 44, y - h - 20, 88, 40, 7, '#2a1245'); S.text(w, x, y - h + 2, 25, c, 0); }
   for (const x of [60, 180, 300]) { ctx.save(); ctx.globalAlpha = .2; ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(x - 10, -100); ctx.lineTo(x + 10, -100); ctx.lineTo(180 + (x - 180) * .3 + 120, y + 20); ctx.lineTo(180 + (x - 180) * .3 - 120, y + 20); ctx.fill(); ctx.restore(); }
   for (let i = 0; i < 17; i++) { const x = -30 + i * 27 + (i % 2) * 6, b = Math.abs(Math.sin(t * 7 + i * 1.7)) * 9; blob(S, x, y - 92 - b, 17, 19, i % 3 ? '#35184f' : '#42205f', 4); if (i % 4 === 1) cord(S, [[x + 6, y - 84 - b], [x + 20, y - 132 - b * 2]], 7, '#42205f', 7); }
   ctx.fillStyle = '#35184f'; ctx.fillRect(-120, y - 78, 600, 90);
@@ -623,7 +622,7 @@ const cracks = (S, x, y, t) => {
   poly(S, [[x - 14, y - 12], [x + 6, y - 20], [x + 20, y + 2], [x + 4, y + 18], [x - 18, y + 10]], '#120822', 3);
 };
 const mona = {
-  id: 'mona', dur: 6.6, music: 'boss', art: PUFF, ext: ['b4', 'b4_mad', 'st2_glove'],
+  id: 'mona', dur: 6.3, music: 'boss', art: PUFF, ext: ['b4', 'b4_mad', 'st2_glove'],
   cues: [[.05, 'ripe', { pitch: 5 }], [.25, 'ripe', { pitch: 5 }], [.45, 'ripe', { pitch: 5 }], [.8, 'whoosh'], [1.05, 'whoosh'], [1.3, 'pop'], [2.95, 'crate_shake'], [3.3, 'whoosh'], [3.45, S => { S.sfx('explosion'); S.sfx('crate_open'); S.shake(30); S.flash(1); }], [4.35, 'whoosh'], [4.55, S => { S.sfx('sting'); S.shake(10); }]],
   draw(S, t, s) {
     const y = FEET(S), hit = t - 3.45, wind = back(seg(t, 2.95, 3.25), 1.4) * (1 - seg(t, 3.28, 3.36)), z = path(t, [[0, 1.5], [.9, 1.12], [2.9, 1.2], [3.3, 1.34], [3.6, 1.1]]);
@@ -633,14 +632,276 @@ const mona = {
     actor(S, t > 2.95 && t < 4.3 ? 'b4_mad' : 'b4', 184 + foot * 7 - (jab ? 18 : 0) + wind * 34, y + 12 - Math.abs(foot) * 7, 1.1, { rot: wind * .2 - (jab ? .13 : 0) + (hit > -.12 && hit < .3 ? -.2 : 0), sx: 1 + wind * .06, sy: 1 - wind * .07 });
   },
   over(S, t, s) {
-    const y = FEET(S), hit = t - 3.45, gx = 176, gy = S.H * .46;
+    const y = FEET(S), hit = t - 3.45, gx = 246, gy = Math.max(150, S.mid - 170), [fx, fy] = s.V(101, y - 60);
     say(S, "Corner's for closers, baby.", ...s.V(170, y - 312), t - 1.3, { hold: 1.55, dy: -52, max: 210, size: 26 });
     const k = seg(t, 3.27, 3.45), out2 = inn(seg(hit, .12, .5));
-    if (k > 0 && out2 < 1) S.ext('st2_glove', lerp(120, gx, k), lerp(S.H * .6, gy, k), lerp(.2, 1.75, inn(k)) * (1 - out2 * .9), { rot: -.25 + k * .2 + boing(hit, .1) });
+    if (k > 0 && out2 < 1) S.ext('st2_glove', lerp(fx, gx - 40, k), lerp(fy, gy + 60, k), lerp(.4, 1.75, inn(k)) * (1 - out2 * .9), { rot: -.25 + k * .2 + boing(hit, .1) });
     if (hit > 0) cracks(S, gx, gy, hit);
     card(S, t - 4.4, 'BIG MONA', 'Neon Mile. Undefeated. Unpaid tab.', { col: '#d3206a' });
   }
 };
-void ironOut; void fade; void steam; void lob; void sirens; void tint; void torch; void clamp; void CREAM; void HOOK;
 
-export const MID = { motel: [vacancy, desk, bed, sill], terry: [jingle, scoops], static: [bounce, dj, rave], b3: [descend, forgive], apartment: [stairs, kitchenIn, unplug, taps], dirty: [knock, consult], b4: [mona] };
+// ---------- TRAP ----------
+const CREW6 = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+Object.assign(MID_ART, {
+  st2_sofaback: { w: 260, h: 130, svg: `<g ${st}><path d="M22 124 V26 C22 12 32 6 44 6 H216 C228 6 238 12 238 26 V124 Z" fill="#8aa33a"/><path d="M130 8 V120" /><path d="M36 26 C38 18 44 16 52 16 H104" stroke="#c3d86a" stroke-width="6"/></g>`.replace('<path d="M130 8 V120" />', '<path d="M130 8 V120"/>') },
+  st2_sofafront: { w: 260, h: 90, svg: `<g ${st}><path d="M30 14 H230 V72 H30 Z" fill="#74892c"/><path d="M34 12 H128 V40 H34 Z M132 12 H226 V40 H132 Z" fill="#9db648"/><path d="M6 24 C6 6 40 6 40 24 V80 H6 Z M254 24 C254 6 220 6 220 24 V80 H254 Z" fill="#8aa33a"/><path d="M14 24 C16 16 28 16 32 22" stroke="#c3d86a" stroke-width="5"/></g>` }
+});
+register(MID_ART);
+// everybody Jay knows, on one sofa, on one wheel. (x, y) = where that wheel touches the road
+function trailer(S, x, y, k, t, tip) {
+  const { ctx } = S;
+  at(S, x, y - 30 * k, k, tip, () => {
+    const b = i => Math.sin(t * 9 + i * 1.9) * 3, act = (id, ax, ay, z, i, o) => actor(S, id, ax, ay + b(i), z, { rot: Math.sin(t * 5 + i) * .04, ...o });
+    // floor lamp, still on, because Mo packed
+    cord(S, [[-104, -26], [-104, -196]], 5, '#ffc21a', 6); S.glow(-104, -196, 70, '255,240,170', .7); poly(S, [[-126, -178], [-82, -178], [-92, -214], [-116, -214]], '#ff8ac4', 5);
+    S.ext('st2_sofaback', 0, -34, 1, { ay: 1 });
+    ctx.save(); ctx.beginPath(); ctx.rect(-300, -600, 600, 572); ctx.clip();
+    act('c5', -66, -78, .74, 1); act('c6', 6, -72, .74, 2); act('c3', 76, -78, .74, 3);
+    act('c2', -74, -20, .72, 4); act(holdJay('can', 'idle'), -8, -24, .74, 5); act('c4', 70, -20, .7, 6); ctx.restore();
+    S.ext('st2_sofafront', 0, -20, 1, { ay: 82 / 90 });
+    rr(S, -140, -26, 280, 18, 3, '#a8623c'); ctx.fillStyle = '#ffd9a0'; ctx.fillRect(-134, -23, 268, 4);
+    // rope over the lot
+    cord(S, [[-128, -16], [-122, -70, -110, -78]], 3, '#e8d9b0', 5); cord(S, [[128, -16], [130, -60, 116, -74]], 3, '#e8d9b0', 5);
+  });
+  S.ext('st_wheel', x, y - 30 * k, .92 * k, { rot: t * 7 });
+}
+const street = (S, t, y, d) => {
+  const { ctx } = S; S.sky(['#140a30', '#2c1a58', '#5a3a7a', '#8a8a5a']); S.stars(t, y - 260); S.glow(300, y - 420, 120, '255,240,200', .4); S.spr('cs_moon', 300, y - 420, .7);
+  for (let i = 0; i < 2; i++) S.spr('cs_skynight', 180 - (d * .1) % 540 + i * 540, y - 30, 1, { ay: 1 });
+  // crooked houses going by
+  for (let i = -1; i < 5; i++) {
+    const n = i + Math.floor(d * .45 / 150), x = i * 150 - (d * .45) % 150, h = 120 + noise(n) * 70, l = (noise(n + 3) - .5) * .12;
+    at(S, x + 60, y - 28, 1, l, () => { rr(S, -52, -h, 104, h, 0, '#3d2a66', 5); poly(S, [[-66, -h + 4], [0, -h - 52], [66, -h + 4]], '#2c1a50', 5); for (const [a, b] of [[-34, 30], [10, 30], [-34, 84]]) rr(S, a, -h + b, 24, 28, 0, noise(n * 5 + a + b) > .5 ? '#d9e86a' : '#23143f', 4); });
+  }
+  ctx.fillStyle = '#5b4a86'; ctx.fillRect(-300, y - 34, 960, 26); ctx.fillStyle = '#3a2d5c'; ctx.fillRect(-300, y - 10, 960, S.H); ctx.fillStyle = INK; ctx.fillRect(-300, y - 36, 960, 5); ctx.fillRect(-300, y - 12, 960, 5);
+  for (let i = -1; i < 4; i++) { const x = i * 190 - (d % 190); S.glow(x, y - 236, 60, '255,230,150', .5); cord(S, [[x, y - 24], [x, y - 220], [x - 4, y - 238, x - 22, y - 238]], 5, '#6a628c', 6); }
+  ctx.fillStyle = '#ffd35c'; for (let i = -1; i < 6; i++) ctx.fillRect(i * 110 - d % 110, y + 62, 58, 9);
+};
+const ride = {
+  id: 'ride', dur: 3.5, music: 'street', art: [...PUFF, 'cs_moon', 'cs_skynight'], ext: [...CREW6.slice(1), 'mo2_tow', holdJay('can', 'idle'), 'st2_sofaback', 'st2_sofafront', 'st_wheel', 'pab', 'pab2', 'st2_cap'],
+  cues: [[.1, 'pigeon', { pitch: 16, vol: .5 }], [.5, 'pop'], [.8, 'pigeon', { pitch: 17, vol: .5 }], [1.4, S => { S.sfx('crate_shake'); S.shake(5); }], [1.5, 'pigeon', { pitch: 19, vol: .6 }], [1.8, 'pop'], [2.4, S => { S.sfx('crate_shake'); S.shake(5); }]],
+  tick(S, t, s, dt) { s.d = (s.d || 0) + dt * 210; every(s, 'p', dt, .14, () => S.emit('cs_puff_dust', 96, FEET(S) + 24, { vx: -rand(90, 160), vy: rand(-40, -10), s0: .1, s1: .28, life: .5 })); },
+  draw(S, t, s) {
+    const y = FEET(S), bump = boing(t - 1.4, .12, 2, 3) + boing(t - 2.4, .12, 2, 3), tip = Math.sin(t * 2.6) * .045 + bump * .4;
+    s.V = view(S, lerp(1.24, 1.02, io(seg(t, 0, .9))), 180, lerp(y - 150, y - 130, seg(t, 0, .9)), -bump * .1); street(S, t, y, s.d || 0);
+    const hop = Math.abs(bump) * 70, mx = 288, my = y + 24 - hop * .5;
+    trailer(S, 112, y + 28 - hop, .84, t, tip);
+    // tow bar: from the deck to the back of Mo's frame
+    cord(S, [[112 + 116, y - 12 - hop + tip * 100], [mx - 50, my - 26]], 6, '#c8d0e6', 6);
+    actor(S, 'mo2_tow', mx, my, .84, { rot: Math.sin(t * 8) * .03 });
+    pablo(S, 206 + Math.sin(t * 1.4) * 22, y - 268 + Math.sin(t * 3) * 10, .66, t, { fly: true, wear: () => S.ext('st2_cap', 0, -4, .5, { ay: .9, rot: .1 }) });
+    S.parts(0);
+  },
+  over(S, t, s) { const y = FEET(S); say(S, 'Where is the other wheel?', ...s.V(110, y - 250), t - .4, { hold: 1.35, dy: -62, dx: -10 }); say(S, 'One is plenty!', ...s.V(292, y - 188), t - 1.8, { dy: -70 }); }
+};
+const lean = {
+  id: 'lean', dur: 3.6, music: 'none', art: PUFF, ext: ['bg_trap', 'home_trap', ...CREW6, 'jay_idle', 'jay_blink', 'cs_fr_plank'],
+  cues: [[.1, 'crate_shake', { vol: .4 }], [.75, 'crate_shake', { vol: .5 }], [1.02, S => { S.sfx('tap'); S.sfx('plant'); S.shake(4); puffs(S, 306, FEET(S) - 18, 5, .7); }], [1.35, 'pop'], [2.3, S => { S.sfx('pop'); S.music('moody'); }]],
+  draw(S, t, s) {
+    const y = FEET(S) - 30, creak = Math.sin(t * 2.2) * .008, f = seg(t, .72, 1.02);
+    s.V = view(S, lerp(1.32, 1.06, io(seg(t, .2, 1.4))), 180, lerp(y - 230, S.H / 2 + 10, io(seg(t, .2, 1.4))));
+    place(S, 'trap', y + 10);
+    S.ext('home_trap', 176, y - 16, 1.36, { ay: 214 / 220, rot: -.08 + creak });
+    // a shingle has had enough
+    if (t > .5) at(S, lerp(284, 312, f), lerp(y - 226, y - 20, f * f), 1, f * 5 + (t < .72 ? Math.sin(t * 50) * .08 : 0), () => rr(S, -17, -8, 34, 16, 2, '#5b3f8a', 5));
+    const row = [['c3', 26, .5], ['c5', 74, .52], ['c2', 122, .52], ['c6', 252, .54], ['c4', 300, .54]];
+    row.forEach(([id, x, k], i) => actor(S, id, x, y + 66 + (i % 2) * 6, k, { flip: x > 180, sy: 1 + Math.sin(t * 2.5 + i) * .012 }));
+    actor(S, 'c1', 338, y + 104, .62, { flip: true }); actor(S, t > 2.6 && t < 2.75 ? 'jay_blink' : 'jay_idle', 186, y + 100, .7, { rot: -.03, sy: 1 + Math.sin(t * 2.5) * .012 });
+    S.parts(0);
+  },
+  over(S, t, s) { const y = FEET(S) - 30; say(S, "It's leaning.", ...s.V(330, y - 42), t - 1.35, { hold: 1, dy: -54 }); say(S, 'So are we.', ...s.V(186, y - 66), t - 2.3, { dy: -56 }); }
+};
+const LOCKT = [.3, .58, .84, 1.06, 1.24, 1.4, 1.54, 1.66];
+const nine = {
+  id: 'nine', dur: 3.7, music: 'none', art: PUFF, ext: [holdJay('key', 'idle'), holdJay('key', 'blink'), holdJay('key', 'shock'), 'st2_lock'],
+  cues: [...LOCKT.map((a, i) => [a, S => { S.sfx('click'); S.sfx('tap', { pitch: i }); S.shake(1.5 + i * .5); flick(S, LK(i)[0], LK(i)[1] + S.mid - 40, 3, '#ffd21f', 150); }]), [2.25, 'pop'], [2.42, S => { S.sfx('crate_shake');  S.shake(5); }], [2.75, 'pop'], [3.15, 'crate_shake', { vol: .5 }]],
+  draw(S, t, s) {
+    const { ctx } = S, cy = S.mid - 40, y = cy + 300, n = LOCKT.filter(a => t > a).length, open = io(seg(t, 3.1, 3.7));
+    s.V = view(S, 1 + n * .012 + seg(t, 1.7, 2.2) * .06, 190, S.H / 2);
+    // siding, frame, door
+    ctx.fillStyle = '#7f8fa0'; ctx.fillRect(-300, -300, 960, 2000); ctx.fillStyle = '#6a788a'; for (let i = 0; i < 34; i++) ctx.fillRect(-300, i * 34 - 40, 960, 6);
+    ctx.fillStyle = '#a8623c'; ctx.fillRect(-300, y - 6, 960, 600); ctx.fillStyle = INK; ctx.fillRect(-300, y - 9, 960, 6); for (let i = 0; i < 9; i++) ctx.fillRect(-60 + i * 74, y, 4, 600);
+    rr(S, 134, cy - 262, 236, 560, 0, '#fff3d6'); ctx.fillStyle = '#120822'; ctx.fillRect(150, cy - 246, 204, 542);
+    at(S, 354, cy, [1 - open * .82, 1], 0, () => {
+      rr(S, -204, -246, 204, 542, 0, '#aeb8cc'); ctx.fillStyle = '#8c98b0'; ctx.fillRect(-20, -243, 17, 536); rr(S, -186, 150, 168, 124, 4, '#9aa6be', 4);
+      rr(S, -146, -226, 90, 40, 20, INK, 5); for (const x of [-120, -82]) { blob(S, x, -206, 13, 13, '#fffbe0', 0); blob(S, x - 4 + Math.sin(t * 1.4) * 3, -205, 6, 6, INK, 0); }
+      for (let i = 0; i < 9; i++) {
+        const [x, yy] = LK(i), on = i < 8 ? t - LOCKT[i] : -1, f = i === 8 ? inn(seg(t, 2.12, 2.42)) : 0;
+        if (i === 8 && f >= 1) continue;
+        ctx.save(); ctx.translate(x - 354, yy + f * 300); if (f > 0) ctx.translate(-f * 40, 0); if (f > 0) ctx.rotate(f * 2); const z = 1.12;
+        S.ext('st2_lock', 0, 0, z, { ay: .1, rot: on > 0 ? -.34 + boing(on, .3, 4, 7) : i === 8 && t > 1.8 && t < 2.12 ? Math.sin(t * 50) * .06 : 0 }); if (on > 0) S.text('\u2713', 0, 52, 1, '#fff', 0);
+        ctx.restore();
+      }
+    });
+    if (t > 2.42) at(S, 262, y + 4 - Math.abs(boing(t - 2.42, 40, 1.6, 4)), 1, 1.45, () => S.ext('st2_lock', 0, 0, 1.12, { ay: .5 }));
+    const face = t > 1.75 && t < 2.42 ? 'shock' : t > 2.55 && t < 2.7 ? 'blink' : 'idle', busy = n > 0 && n < 8 || t < 1.7 ? Math.sin(t * 30) : 0;
+    actor(S, holdJay('key', face), 76 + (n % 3) * 4, y + 34, 1.22, { rot: busy * .012 + .02 });
+    S.parts(1); S.parts(0);
+  },
+  over(S, t, s) { const cy = S.mid - 40; const n = LOCKT.filter(a => t > a).length; if (n && t < 2.42) word(S, n < 8 ? 'CLICK' : '...nine?', 96, cy - 160 + (n % 2) * 22, t - LOCKT[n - 1], { size: 28 + n * 2.5, rot: n % 2 ? .08 : -.1, col: n < 8 ? '#ffd21f' : CREAM }); word(S, 'clonk.', 258, cy + 222, t - 2.42, { size: 34, hold: .9, col: '#c8d0e6' }); say(S, 'Very secure.', ...s.V(84, cy + 34 + 300 - 292), t - 2.75, { dx: -10 }); }
+};
+const LK = i => [206 + (i % 3) * 48, -140 + (i / 3 | 0) * 84];
+const SW = [.95, 1.4, 1.8, 2.15], COLX = [-60, 90, 180, 270, 440];
+const glowup = {
+  id: 'glowup', dur: 4, music: 'none', art: PUFF, ext: ['shelf_trap', 'p2_4', 'p3_4', 'p1_4', 'pot_p1', 'pot_p2', 'pot_p3', ...CREW6, 'jay_cheer', mixJay('idle', 'shock'), 'fx_leaf', 'fx_bill', 'fx_coin'],
+  cues: [[.35, 'pop'], ...SW.map((a, i) => [a, S => { S.sfx('crate_shake'); S.sfx('bignote', { vol: .6 }); S.sfx('ripe', { pitch: i * 4 }); S.shake(6 + i * 2); }]), [2.45, S => { S.sfx('milestone'); S.music('cutscene'); S.shake(14); S.flash(.5, '#ffd0f0'); party(S, 180, FEET(S) - 40, 30, ['fx_leaf', 'fx_leaf', 'fx_bill'], 620); }], [2.6, 'customer_happy']],
+  draw(S, t, s) {
+    const { ctx } = S, y = FEET(S) + 10, n = SW.filter(a => t > a).length, yay = t > 2.45, last = n ? t - SW[n - 1] : 0;
+    s.V = view(S, lerp(1.3, 1.02, io(seg(t, .8, 2.3))) + (n ? .03 * spring(last, 3, 8) * seg(last, 0, .02) : 0), 180, lerp(y - 110, S.H / 2 + 12, io(seg(t, .8, 2.3))));
+    ctx.fillStyle = '#3a2f5c'; ctx.fillRect(-200, -200, 760, 1600);
+    // green to the ceiling
+    for (let r0 = 4; r0 >= 0; r0--) {
+      const sy = y - 70 - r0 * 128; if (sy < -90) continue;
+      S.ext('shelf_trap', 180, sy, .92, { ay: 1 });
+      for (let i = 0; i < 7; i++) { const x = -6 + i * 62, k = (i + r0) % 3, sw = Math.sin(t * 1.8 + i + r0) * .035; S.ext('p' + (k + 1) + '_4', x, sy - 60, .84, { ay: 136 / 140, rot: sw }); S.ext('pot_p' + (k + 1), x, sy - 24, .62, { ay: 66 / 70 }); }
+    }
+    ctx.fillStyle = '#5b3a4a'; ctx.fillRect(-200, y - 50, 760, 900); ctx.fillStyle = INK; ctx.fillRect(-200, y - 53, 760, 5); ctx.strokeStyle = '#47293c'; ctx.lineWidth = 4; ctx.beginPath(); for (let i = 1; i < 7; i++) { ctx.moveTo(-200, y - 50 + i * i * 9); ctx.lineTo(560, y - 50 + i * i * 9); } ctx.stroke();
+    const jump = i => yay ? Math.abs(Math.sin((t - 2.45) * 8 + i * .9)) * 24 : 0, gang = [['c5', 44, -8, .72], ['c3', 118, -14, .72], ['c6', 250, -12, .74], ['c4', 322, -8, .74], ['c2', 82, 46, .78], ['c1', 296, 50, .8]];
+    gang.forEach(([id, x, d, k], i) => actor(S, id, x, y + d - jump(i), k, { flip: x > 180, rot: yay ? Math.sin(t * 9 + i) * .05 : 0 }));
+    actor(S, yay ? 'jay_cheer' : mixJay('idle', 'shock'), 186, y + 64 - jump(2) * 1.2, .96, yay ? squash(t - 2.45, .1) : {});
+    // darkness, by the yard
+    for (let c = 0; c < 4; c++) {
+      const on = t - SW[c], x0 = COLX[c], w = COLX[c + 1] - x0;
+      if (on < 0) { ctx.fillStyle = 'rgba(10,5,26,.95)'; ctx.fillRect(x0 - (c ? 0 : 200), -200, w + (c ? c === 3 ? 200 : 0 : 200) + 1, 1700); continue; }
+      const fl = on < .16 ? (Math.floor(on * 40) % 2 ? .5 : 0) : 0; if (fl) { ctx.fillStyle = `rgba(10,5,26,${fl})`; ctx.fillRect(x0, -200, w, 1700); }
+      const lx = 45 + c * 90, col = c % 2 ? '190,255,120' : '255,120,220'; S.glow(lx, y - 330, 230, col, .34 + .5 * Math.exp(-on * 5));
+    }
+    for (let c = 0; c < 4; c++) { const lx = 45 + c * 90, ly = Math.max(34, y - 560); cord(S, [[lx, -80], [lx, ly]], 3, '#6a628c', 5); poly(S, [[lx - 34, ly + 20], [lx + 34, ly + 20], [lx + 16, ly - 4], [lx - 16, ly - 4]], '#4b4470'); rr(S, lx - 26, ly + 20, 52, 9, 3, t > SW[c] ? '#fffbe0' : '#2b2440', 4); }
+    // until then: eyes
+    for (const [x, d, k, c] of [[44, -150, 1, 0], [84, -90, 1, 0], [120, -146, 1, 1], [188, -112, 1.25, 2], [250, -150, 1, 2], [296, -96, 1.05, 3], [324, -154, 1, 3]]) if (t < SW[c]) {
+      const a = back(seg(t, .15 + noise(x) * .35, .35 + noise(x) * .35), 2), bl = Math.sin(t * 3 + x) > .96 || (t > .75 && t < .83) ? .12 : 1; if (a > 0) at(S, x, y + d, k * a, 0, () => { for (const e of [-11, 11]) { blob(S, e, 0, 9, 11 * bl, '#fffbe0', 0); if (bl === 1) blob(S, e + Math.sin(t * 2.4 + x) * 3, 1, 4, 4.5, INK, 0); } });
+    }
+    S.parts(0); S.parts(1);
+  },
+  over(S, t, s) { const y = FEET(S); say(S, "Who's touching me?", ...s.V(296, y - 118), t - .3, { hold: .62, dy: -58, dx: -40 }); }
+};
+const mantel = {
+  id: 'mantel', dur: 5.6, music: 'cutscene', art: [...PUFF, 'cs_boxflap'], ext: [holdJay('sprout', 'idle'), 'jay_idle', 'jay_blink', ...CREW6, 'pot_p1', 'p1_2', 'pab2', 'st2_cap', 'p1_3'],
+  cues: [[.9, S => { S.sfx('plant'); S.sfx('ripe'); S.shake(2); shine(S, 246, S.mid - 44, 9, 80); }], [2, 'pop'], [3.75, 'sad', { vol: .5 }], [3.85, 'pop'], [5.1, 'smooth']],
+  tick(S, t, s, dt) { every(s, 'm', dt, .34, () => S.emit('cs_twinkle', rand(20, 340), rand(S.mid - 230, S.mid + 60), { vy: -14, s0: .08, s1: rand(.16, .3), life: 1.6, vr: 1 })); },
+  draw(S, t, s) {
+    const { ctx } = S, M = S.mid + 26, y = M + 128, X = 246, q = seg(t, .3, .9), set = t > .9, F = y - 30;
+    const [z, cx, cy] = path(t, [[0, [1.16, 190, M - 40]], [1.1, [1.16, 192, M - 40]], [3.4, [1.42, 212, M - 62]], [4.6, [1.24, 192, M - 46]]]); s.V = view(S, z, cx, cy);
+    room(S, F, { wall: '#5a4a80', wall2: '#63528c', dado: '#46386a', floor: '#6e3a34', floor2: '#5a2e2b', gap: 38 });
+    S.glow(X, M + 60, 240, '255,150,60', .42 + .06 * Math.sin(t * 11));
+    // the front wall of his first house, framed
+    rr(S, X - 62, M - 236, 124, 96, 4, '#ffc21a', 6); rr(S, X - 52, M - 226, 104, 76, 2, '#fff3d6', 4); S.spr('cs_boxflap', X, M - 188, .46, { rot: -.04 });
+    // fireplace
+    rr(S, X - 92, M + 12, 184, F - M + 20, 0, '#a24b3f'); ctx.fillStyle = '#8a3b34'; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) ctx.fillRect(X - 86 + j * 38 + (i % 2) * 14, M + 26 + i * 24, 20, 8);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(X - 54, F + 22); ctx.lineTo(X - 54, M + 66); ctx.quadraticCurveTo(X, M + 22, X + 54, M + 66); ctx.lineTo(X + 54, F + 22); ctx.closePath(); ctx.fillStyle = '#1a0c24'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ctx.clip();
+    for (const [w, h, c] of [[34, 52, '#ff5a2a'], [24, 38, '#ff9a2a'], [13, 22, '#ffe27a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X - w, F + 18); for (let i = 0; i < 3; i++) { const a = X - w + (i + .5) / 3 * w * 2; ctx.quadraticCurveTo(a - w * .4, F - 4, a + Math.sin(t * 9 + i) * 4, F + 14 - h * (.7 + .3 * Math.sin(t * 13 + i * 2)) * (i === 1 ? 1.2 : .8)); ctx.quadraticCurveTo(a + w * .3, F, X - w + (i + 1) / 3 * w * 2, F + 18); } ctx.fill(); } ctx.restore();
+    cord(S, [[X - 36, F + 14], [X + 36, F + 8]], 10, '#8b4d30'); rr(S, X - 112, M, 224, 18, 4, '#ffd9a0'); rr(S, X - 102, M + 18, 204, 9, 0, '#a8623c', 4);
+    // the crew hangs back, for once
+    const peek = out(seg(t, .5, 1.5));
+    [['c3', 66, -4, .84], ['c4', 352, 0, .92]].forEach(([id, x, d, k], i) => actor(S, id, x, y + d + (1 - peek) * 20, k, { flip: x > 200, sy: 1 + Math.sin(t * 2 + i) * .008 }));
+    if (set) { S.glow(X, M - 60, 100, '220,255,150', .5 * out(seg(t, .9, 1.6))); tinCan(S, X, M + 1, .84, { plant: 'p1_3', pk: 1, sway: Math.sin(t * 1.7) * .04, ...squash(t - .9, .14) }); }
+    const jx = set ? lerp(170, 142, io(seg(t, 1.05, 1.5))) : lerp(98, 176, io(q)), feet = y + 40;
+    actor(S, 'c1', 330, y + 66, .9, { flip: true, rot: t > 3.6 ? Math.sin(t * 14) * .012 : 0 }); actor(S, 'c5', 8, y + 46, .86); actor(S, 'c2', 44, y + 98, .82);
+    if (t > 3.7) for (let i = 0; i < 2; i++) { const d = (t * .9 + i * .5) % 1; ctx.save(); ctx.translate(302 - i * 28, y - 82 + d * 50); path2(S, 'M0 -8 C8 2 6 10 0 10 C-6 10 -8 2 0 -8 Z', '#7fd0ff', 3.5); ctx.restore(); }
+    actor(S, !set ? holdJay('sprout', 'idle') : t > 1.7 && t < 1.85 || t > 2.6 && t < 3.3 ? 'jay_blink' : 'jay_idle', jx, feet, 1.12, { sy: 1 + Math.sin(t * 2.2) * .006 });
+    S.parts(0); S.parts(1);
+  },
+  over(S, t, s) {
+    const M = S.mid + 26, y = M + 128;
+    say(S, 'Home.', ...s.V(150, y + 40 - 266), t - 2, { hold: 1.6, size: 34, dx: -30 });
+    say(S, "I'm not crying. You are.", ...s.V(306, y - 66), t - 3.85, { hold: 1.5, dy: 176, dx: -96, max: 230 });
+    if (t > 5) { const [ix, iy] = s.V(246, M - 40), k = seg(t, 5, 5.58); S.iris(ix, iy, lerp(S.H * .75, 0, k < .5 ? out(k * 2) * .86 : .86 + inn((k - .5) * 2) * .14)); }
+  }
+};
+
+// ---------- RAID ----------
+const space = {
+  id: 'space', dur: 3.6, music: 'street', art: [...PUFF, 'cs_skynight', 'cs_moon'], ext: ['bg_trap', 'home_trap'],
+  cues: [[.1, 'fever_start', { vol: .6 }], [1, 'whoosh'], [1.3, 'whoosh'], [2.1, 'whoosh'], [2.35, S => { S.sfx('click'); S.shake(3); }], [2.5, 'pop']],
+  draw(S, t, s) {
+    const { ctx } = S, y = FEET(S);
+    if (t < 1.35) {
+      const z = t < 1 ? 1.24 - t * .04 : lerp(1.2, .16, inn(seg(t, 1, 1.35))), hum = .8 + .2 * Math.sin(t * 40); s.V = view(S, z, 180, y - 110);
+      if (z < 1) { ctx.fillStyle = '#1a1038'; ctx.fillRect(-3000, -3000, 6400, 7000); }
+      place(S, 'trap', y); S.ext('home_trap', 180, y - 22, 1.36, { ay: 214 / 220 });
+      // light where the windows used to be
+      for (const [wx, wy, w, h] of [[94, y - 195, 80, 48], [223, y - 195, 60, 44]]) for (let i = 0; i < 3; i++) { ctx.save(); ctx.globalAlpha = .3 * hum; ctx.fillStyle = i ? '#ff9ae0' : '#fff'; ctx.beginPath(); ctx.moveTo(wx - w / 2, wy - h / 2); ctx.lineTo(wx + w / 2, wy - h / 2); ctx.lineTo(wx + (wx - 180) * 4 + w * (3 + i), wy - 700); ctx.lineTo(wx + (wx - 180) * 4 - w * (3 + i), wy - 700); ctx.fill(); ctx.restore(); }
+      for (const [wx, wy, w, h] of [[94, y - 195, 80, 48], [223, y - 195, 60, 44]]) { rr(S, wx - w / 2, wy - h / 2, w, h, 0, '#fff0fb', 5); S.glow(wx, wy, 130, '255,160,235', .8 * hum); } S.glow(180, y - 150, 300, '255,120,220', .35 * hum);
+      return;
+    }
+    // meanwhile, in orbit
+    const q = t - 1.35, ex = 180, ey = S.H * .5 + 560, R = 430, hum = .8 + .2 * Math.sin(t * 30); s.V = view(S, lerp(1.5, 1, out(seg(q, 0, .5))), 180, lerp(S.H * .6, S.H / 2, out(seg(q, 0, .5))));
+    S.sky(['#07041c', '#0d0830', '#1a1048']); S.stars(t, S.H); S.spr('cs_moon', 66, S.H * .2, .62);
+    S.glow(ex, ey, R + 90, '90,190,255', .55); blob(S, ex, ey, R, R, '#1f7fd0', 7);
+    ctx.save(); ctx.beginPath(); ctx.arc(ex, ey, R - 3, 0, TAU); ctx.clip(); ctx.translate(ex, ey); ctx.rotate(q * -.03);
+    for (const [lw, c, d] of [[10, null, 0], [0, '#3f9f3f', 0], [0, '#5fd04a', 6]]) for (const [a, r0, w, h] of [[-1.98, 372, 92, 40], [-1.88, 350, 40, 66], [-1.5, 392, 88, 30], [-1.42, 368, 50, 44], [-1.1, 340, 70, 52], [-1.02, 372, 50, 30], [-1.62, 262, 100, 34], [-1.7, 236, 60, 50]]) blob(S, Math.cos(a) * r0 - d, Math.sin(a) * r0 - d, w - d, h - d, c, lw, a + 1.57); ctx.restore();
+    const px = 186, py = ey - R + 26; ctx.save(); ctx.globalAlpha = .5 * hum; ctx.fillStyle = '#ff9ae0'; ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px + 5, py); ctx.lineTo(px + 60, -100); ctx.lineTo(px - 60, -100); ctx.fill(); ctx.globalAlpha = .7 * hum; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px - 2, py); ctx.lineTo(px + 2, py); ctx.lineTo(px + 20, -100); ctx.lineTo(px - 20, -100); ctx.fill(); ctx.restore(); S.glow(px, py, 70, '255,170,240', hum); blob(S, px, py, 7, 7, '#fff', 4);
+    // a satellite drifts through it and regrets everything
+    const sx = lerp(430, 214, io(seg(q, .1, .95))), sy = S.H * .36 + Math.sin(t * 2) * 5, sh = seg(t, 2.12, 2.35), lit = seg(sx, 300, 220) * 1;
+    at(S, sx, sy, 1, -.12 + (t > 2.35 ? boing(t - 2.35, .1) : 0), () => {
+      for (const d of [-1, 1]) { cord(S, [[d * 36, 0], [d * 58, 0]], 5, '#c8d0e6', 6); rr(S, d > 0 ? 56 : -128, -27, 72, 54, 3, '#2f6fe0'); for (const a of [1, 2]) { ctx.fillStyle = INK; ctx.fillRect((d > 0 ? 56 : -128) + a * 24 - 1.5, -27, 3, 54); } ctx.fillRect(d > 0 ? 56 : -128, -1.5, 72, 3); }
+      cord(S, [[0, -36], [0, -56]], 4, '#c8d0e6', 5); blob(S, 0, -62, 7, 7, '#ff4545', 4); rr(S, -40, -36, 80, 72, 12, '#dfe5f5'); ctx.fillStyle = '#b4bdd8'; ctx.fillRect(-36, 20, 72, 13);
+      const sq = lerp(1, .25, lit); for (const e of [-15, 15]) { blob(S, e, -6, 11, 12 * sq, '#fff', 4); if (sq > .5) blob(S, e - 3, -4, 4.5, 5, INK, 0); } path2(S, t > 2.35 ? 'M-9 17 Q2 23 12 14' : 'M-9 19 Q0 11 9 19', null, 4);
+      if (sh > 0) at(S, 0, lerp(-190, -8, inn(sh)), 1, 0, () => { path2(S, 'M-34 -9 H34 L30 7 C26 13 10 13 5 0 H-5 C-10 13 -26 13 -30 7 Z', '#1d1030', 5); path2(S, 'M-24 -3 L-14 -3 M12 -3 L22 -3', null, 4, '#7feaff'); });
+    });
+  },
+  over(S, t, s) { if (t > 1.35) say(S, 'Is it too bright?', ...s.V(186, S.H * .5 + 560 - 430 + 26), t - 2.5, { dy: -74, dx: -60 }); }
+};
+const SPOTS = [[60, -8, .74, 'c5'], [132, -14, .74, 'c3'], [206, -12, .74, 'c4'], [34, 52, .8, 'c2'], [112, 46, .8, 'c6'], [66, 112, .86, 'c1'], [150, 106, .9, 'jay_shock'], [222, 62, .8, 'k2']];
+const boxes = {
+  id: 'boxes', dur: 6, music: 'cop', art: [...PUFF, 'cs_boxflap'], ext: ['home_trap', 'jay_hide', 'cop_look', 'cop', 'jay_shock', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'k2', 'pab', 'pab2', 'p2_4', 'p3_4', 'pot_p2', 'pot_p3', 'st2_sofaback', 'st2_sofafront'],
+  cues: [[.05, 'cop_warn'], [.3, 'pop'], ...SPOTS.map((_, i) => [.85 + i * .07, S => { S.sfx('hide', { pitch: i }); S.shake(3); puffs(S, SPOTS[i][0], FEET(S) + SPOTS[i][1], 4, .6); }]), [1.5, 'pigeon'], [1.75, S => { S.sfx('crate_shake'); S.shake(5); S.music('none'); }], [3.15, 'pop'], [3.55, 'tap'], [4.1, 'pop'], [5, 'cop_in', { vol: .4 }], [5.35, 'smooth']],
+  draw(S, t, s) {
+    const { ctx } = S, y = FEET(S) - 10, F = y - 60, calm = t > 1.75, open = back(seg(t, 1.75, 1.95), 1.3) * (1 - seg(t, 5.05, 5.25));
+    s.V = view(S, 1.04 + seg(t, 2, 4) * .05, 180, y - 110);
+    room(S, F, { wall: '#5a4a80', wall2: '#63528c', dado: '#46386a', floor: '#6e3a34', floor2: '#5a2e2b', gap: 38 });
+    for (let i = 0; i < 4; i++) { const x = 20 + i * 58, p = i % 2 ? 'p3' : 'p2'; S.ext(p + '_4', x, F - 246, .78, { ay: 136 / 140, rot: Math.sin(t * 2 + i) * .03 }); S.ext('pot_' + p, x, F - 214, .56, { ay: 66 / 70 }); } rr(S, -30, F - 216, 268, 12, 3, '#ffd9a0');
+    rr(S, 252, F - 232, 106, 234, 0, '#fff3d6'); ctx.fillStyle = '#1a1048'; ctx.fillRect(262, F - 222, 86, 222); if (open > .1) S.glow(305, F - 120, 110, Math.floor(t * 5) % 2 ? '255,60,90' : '60,110,255', .7);
+    // the cop, and his torch
+    const walkOut = seg(t, 4.95, 5.2), inn1 = out(seg(t, 1.95, 2.3)); if (t > 1.8 && t < 5.2) actor(S, 'cop_look', lerp(312, 296, inn1) + walkOut * 30, lerp(F, y + 4, inn1) - walkOut * 40, .94, { sy: 1 + Math.sin(t * 2.4) * .008, flip: walkOut > 0 });
+    const w = 86 * (1 - open * .9); if (w > 6) { poly(S, [[348 - w, F - 222 - open * 12], [348, F - 222], [348, F], [348 - w, F + open * 14]], '#9aa6be', 5); }
+    const order = [0, 1, 2, 3, 4, 7, 6, 5];
+    for (const i of order) {
+      const [x, d, k, id] = SPOTS[i], at0 = .85 + i * .07, f = inn(seg(t, at0 - .18, at0)), land = t - at0, sigh = t > 5.35 ? Math.sin(seg(t, 5.35, 5.9) * Math.PI) * .09 : 0;
+      const achoo = i === 4 && t > 3.45 && t < 3.75 ? Math.sin(seg(t, 3.55, 3.75) * Math.PI) * 26 : 0;
+      if (land < 0) actor(S, id, x, y + d - Math.abs(Math.sin(t * 13 + i)) * 10, k * .92, { rot: Math.sin(t * 15 + i) * .05 });
+      if (f > 0) actor(S, 'jay_hide', x, lerp(-140, y + d, f) - achoo, k, { ...(land > 0 ? squash(land, .2) : {}), ...(sigh ? { sx: 1 + sigh, sy: 1 - sigh } : {}), rot: achoo * .004 });
+    }
+    // number nine is management
+    const pf = inn(seg(t, 1.35, 1.5)), px = 272, py = y + 118; if (pf < 1) pablo(S, px, py - 8 - Math.abs(Math.sin(t * 12)) * 12, .64, t, { fly: true }); if (t > 1.32) at(S, px, lerp(-60, py, pf), 1, 0, () => { S.spr('cs_boxflap', 0, 0, .42, { ay: 1, sy: 1 + boing(t - 1.5, .2) }); if (t > 1.6) { rr(S, -14, -42, 28, 14, 6, INK, 0); const e = Math.sin(t * 2) * 1.5; blob(S, -5 + e, -35, 3.6, 4.5, '#ffb02e', 0); blob(S, 6 + e, -35, 3.6, 4.5, '#ffb02e', 0); path2(S, 'M24 -22 L38 -17 L24 -12 Z', '#ff8a4a', 4); } });
+    S.parts(0);
+    if (!calm) sirens(S, t, .2);
+    else if (t > 2.05 && t < 5) { const a = [[2.05, 226, y + 6], [2.6, 60, y - 40], [3.2, 40, y + 40], [3.5, 118, y - 20], [4, 118, y - 20], [4.8, 150, y + 40]], [tx, ty] = path(t, a); torch(S, 254, y - 104, tx, ty, 74, .5); }
+  },
+  over(S, t, s) {
+    const y = FEET(S) - 10;
+    say(S, 'BOXES!', ...s.V(150, y + 106 - 212), t - .3, { hold: .75, size: 34, dy: -60 });
+    word(S, 'tchoo', ...s.V(112, y - 82), t - 3.55, { size: 26, hold: .7, col: CREAM });
+    say(S, '...Nice boxes.', ...s.V(292, y - 222), t - 4.1, { hold: .95, dy: -56, dx: -20 });
+  }
+};
+const roof = {
+  id: 'roof', dur: 4.2, music: 'moody', art: [...PUFF, 'cs_skynight', 'cs_moon'], ext: ['jay_idle', 'jay_blink', 'c1', 'pab2', 'st2_cap', 'pot_p1', 'p1_3'],
+  cues: [[.05, 'whoosh'], [.9, 'pop'], [2.6, 'discover', { vol: .5 }], [3.9, 'whoosh', { vol: .5 }]],
+  draw(S, t, s) {
+    const { ctx } = S, y = S.mid + 262, G = y - 118, k = io(seg(t, .1, 3.6));
+    s.V = view(S, lerp(1.16, 1.02, k), 180, lerp(y - 90, S.H / 2 + 10, k));
+    S.sky(['#0d0a30', '#221654', '#45297f', '#b0508a']); S.stars(t, G - 190); S.glow(84, y - 400, 130, '255,240,200', .45); S.spr('cs_moon', 84, y - 400, .82);
+    S.spr('cs_skynight', 180, G - 44, .96, { ay: 1 });
+    // the highway out: a ribbon of lights to somewhere that is not here
+    ctx.fillStyle = '#2c1a50'; ctx.fillRect(-120, G - 48, 600, 400); 
+    const rd = u => { const e = 1 - (1 - u) ** 1.7; return [lerp(150, 318, e) + Math.sin(u * 5.5 + .6) * 70 * (1 - u), lerp(y + 60, G - 62, e)]; };
+    for (const [w, c] of [[1, INK], [.8, '#5b4a86']]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const [x, h] = rd(i / 24); ctx.lineTo(x, h - 30 * w * (1 - i / 26)); } for (let i = 24; i >= 0; i--) { const [x, h] = rd(i / 24); ctx.lineTo(x, h + 30 * w * (1 - i / 26)); } ctx.fill(); }
+    for (let i = 0; i < 9; i++) { const u = (i / 9 + t * .09) % 1, [x, h] = rd(u), z = 1 - u * .82; ctx.fillStyle = '#ff5a5a'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * 7 * z, h + 10 * z, 4.5 * z, 0, TAU); ctx.fill(); } const v = 1 - u, [a, b] = rd(v), m = 1 - v * .82; ctx.fillStyle = '#fff6c0'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(a + d * 7 * m, b - 13 * m, 4.5 * m, 0, TAU); ctx.fill(); } }
+    S.glow(334, G - 66, 90 + 20 * seg(t, 2.6, 3.4), '255,200,120', .75);
+    // green sign, far away, reading nothing in particular yet
+    const p = back(seg(t, 2.5, 2.8), 2); if (p > 0) at(S, 296, G - 84, p * 1.35, 0, () => { cord(S, [[-16, 0], [-16, 26]], 3, '#8a90b5', 4); cord(S, [[16, 0], [16, 26]], 3, '#8a90b5', 4); rr(S, -34, -34, 68, 38, 5, '#1fae5a', 4); S.text('NEXT', 0, -22, 13, '#fff', 0); S.text('CITY', 0, -8, 13, '#ffd21f', 0); });
+    // the roof, two idiots and a plant
+    poly(S, [[-140, y + 92], [60, y - 2], [300, y - 2], [500, y + 92], [500, y + 700], [-140, y + 700]], '#5b3f8a', 6); ctx.strokeStyle = '#432c6b'; ctx.lineWidth = 5; ctx.beginPath(); for (let i = 1; i < 7; i++) { ctx.moveTo(60 - i * 60, y + i * 40 + 4); ctx.lineTo(300 + i * 60, y + i * 40 + 4); for (let j = 0; j < 8; j++) { const x = -60 + j * 68 + (i % 2) * 34; ctx.moveTo(x, y + i * 40 - 36); ctx.lineTo(x, y + i * 40 + 4); } } ctx.stroke(); rr(S, 40, y - 10, 280, 18, 5, '#7a5ab0');
+    tinCan(S, 216, y - 8, .72, { plant: 'p1_3', sway: Math.sin(t * 1.6) * .06 });
+    const bl = t > .5 && t < .64 || t > 3.1 && t < 3.24; actor(S, bl ? 'jay_blink' : 'jay_idle', 138, y - 6, .92, { sy: 1 + Math.sin(t * 2.2) * .008 }); actor(S, 'c1', 50, y + 2, .8, { sy: 1 + Math.sin(t * 2.4 + 1) * .008 }); pablo(S, 282, y - 8, .6, t, { flip: true, wear: () => S.ext('st2_cap', 0, -4, .5, { ay: .9, rot: .1 }) });
+  },
+  over(S, t, s) { const y = S.mid + 262; say(S, 'We could always skip town.', ...s.V(146, y - 226), t - .9, { dy: -56, max: 236, dx: 20 }); endFade(S, t, 3.95, 4.2); }
+};
+void ironOut; void fade; void steam; void lob; void tint; void clamp; void HOOK;
+
+export const MID = {
+  motel: [vacancy, desk, bed, sill], terry: [jingle, scoops], static: [bounce, dj, rave], b3: [descend, forgive],
+  apartment: [stairs, kitchenIn, unplug, taps], dirty: [knock, consult], b4: [mona], trap: [ride, lean, nine, glowup, mantel], raid: [space, boxes, roof]
+};
