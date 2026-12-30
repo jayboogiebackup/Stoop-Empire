@@ -48,7 +48,7 @@ export const T = {
   bossTime: 30, bossIntro: 3.2, rematch: 8, rematchFled: 5, moveFirst: 4.5, moveGap: 6, moveTime: 2, counter: .05, poach: .08, stun: 2, swipe: .12, tapCap: 15, grudge: .05, grudgeMax: 8, critBase: .03, critMult: 8,
   hypePerTap: .0068, hypeDecay: .06, feverTime: 10, feverPay: 3, feverUnits: 2,
   heatPerTap: .0009, heatIdle: .0008, warn: 3, lookMin: 3.5, lookMax: 6, copBlock: 4,
-  cornerRate: .035, cornerCap: 4 * 3600, orderGap: 1500, orderPay: 2.2, featureGap: 4, stashHarvests: 12, offlineRate: .5, offlineHours: 8, prestigeBlock: 41, credBonus: .1,
+  cornerRate: .014, cornerCap: 4 * 3600, orderGap: 900, orderPay: 2.5, orderMin: 420, featureGap: 4, stashHarvests: 12, offlineRate: .5, offlineHours: 8, prestigeBlock: 41, credBonus: .1,
   autoCost: 60
 };
 
@@ -105,7 +105,7 @@ export function sanitize(raw, now) {
   s.mix = base.mix.map((_, i) => { const m = s.mix[i]; return m && finite(m.mult) && Array.isArray(m.ing) ? m : null; });
   s.market = base.market.map((d, i) => { const m = s.market[i]; return m && finite(m.m) && Array.isArray(m.hist) ? { ...d, ...m, hist: m.hist.filter(finite).slice(-40) } : d; });
   s.open = s.open.filter(id => D.FEATURES.some(f => f.id === id)); s.seen = s.seen.filter(id => D.STORY.some(f => f.id === id)); s.cities = s.cities.filter(finite).slice(-50);
-  s.orders = s.orders.filter(o => o && D.PRODUCTS[o.p] && finite(o.units) && finite(o.left) && finite(o.pay) && finite(o.until) && typeof o.text === 'string').slice(0, 3);
+  s.orders = s.orders.filter(o => o && D.PRODUCTS[o.p] && finite(o.units) && finite(o.left) && finite(o.pay) && (o.min === undefined || finite(o.min)) && finite(o.until) && typeof o.text === 'string').slice(0, 3);
   s.corners = Object.fromEntries(Object.entries(s.corners).filter(([b, t]) => b % 5 === 0 && b < s.block && finite(t)));
   s.buffs = s.buffs.filter(b => b && finite(b.until) && typeof b.id === 'string');
   s.boss = null; s.cop = null; s.hidden = false; s.cust = null; s.pigeonGone = 0;
@@ -222,10 +222,10 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     const own = ranking().filter(i => s.pots[i].lv && i < g.potSlots() && !s.orders.some(o => o.p === i)); if (!own.length) return;
     const p = own[Math.floor(rng() * Math.min(3, own.length))], used = s.orders.map(o => o.k), pool = D.TEXTS.filter(t => !used.includes(t.k)), t = pool[Math.floor(rng() * pool.length)], size = 1 + rng() * 2;
     const units = Math.ceil(g.stashCap(p) * size), dur = (3 + rng() * 5) * 3600;
-    const o = { id: Math.floor(s.clock * 10) + '-' + p, k: t.k, text: t.text.replace('{n}', fmt(units)).replace('{p}', D.PRODUCTS[p].name), p, units, left: units, pay: T.orderPay, tooth: size > 2 ? 2 : 1, until: s.clock + dur, dur };
+    const o = { id: Math.floor(s.clock * 10) + '-' + p, k: t.k, text: t.text.replace('{n}', fmt(units)).replace('{p}', D.PRODUCTS[p].name), p, units, left: units, pay: T.orderPay, min: g.flow() * T.orderMin * size, tooth: size > 2 ? 2 : 1, until: s.clock + dur, dur };
     s.orders.push(o); emit('order', { order: o });
   }
-  g.orderPay = o => o.units * g.price(o.p) * o.pay;
+  g.orderPay = o => Math.max(o.units * g.price(o.p) * o.pay, o.min || 0); // at least some minutes of income
   g.deliver = id => {
     const o = s.orders.find(x => x.id === id); if (!o) return null; const q = Math.min(o.left, s.stock[o.p]); if (!(q > 0)) return null;
     s.stock[o.p] -= q; o.left -= q; if (o.left > o.units * 1e-9) return { units: q, done: false };

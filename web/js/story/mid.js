@@ -167,7 +167,7 @@ const bed = {
   over(S, t, s) {
     const F = FEET(S) - 34;
     say(S, 'A DOOR.', ...s.V(72, F - 196), t - .72, { hold: .75, dx: 60, dy: -56 });
-    word(S, 'SPROING', 196, F - 236, t - 2.32, { size: 50, hold: .9, col: '#7feaff' });
+    word(S, 'SPROING', 196, F - 236, t - 2.32, { size: 50, hold: .55, col: '#7feaff' });
     say(S, 'Memory foam.', ...s.V(218, F - 142), t - 3.1, { dx: -50, dy: -70 });
   }
 };
@@ -382,7 +382,7 @@ const descend = {
     cord(S, [[214, -200], [214, sy - 280]], 2.5, '#c8d0e6', 5); cord(S, [[kx, -200], [kx, ky - 122]], 2.5, '#c8d0e6', 5);
     actor(S, 'k9', kx, ky, .8, { rot: Math.sin(t * 4) * .1 * seg(t, .5, .8) });
     at(S, kx, ky - 88, 1, Math.sin(t * 4) * .1 * seg(t, .5, .8), () => { path2(S, 'M-36 -4 C-20 6 20 6 38 -4', null, 11); path2(S, 'M-36 -4 C-20 6 20 6 38 -4', null, 4.5, '#e8d9b0'); });
-    S.glow(214, sy - 140, 170, '255,250,200', .5); S.rays(214, sy - 150, 260, 14, t * .3, '#fff3a8', .3);
+    S.glow(214, sy - 140, 170, '255,250,200', .5); S.rays(214, sy - 150, 1000, 14, t * .3, '#fff3a8', .3);
     actor(S, 'b3', 222, sy, .96, { rot: Math.sin(t * 2) * .03 });
     // choir
     [['k10', 300, 66], ['k7', 346, 78]].forEach(([id, x, d], i) => { actor(S, id, x, y + d, .62, { sy: 1 + Math.sin(t * 5 + i) * .025 }); halo(S, x - 2, y + d - 166, t + i); });
@@ -450,11 +450,10 @@ const stairs = {
 };
 // the kitchen. C = counter top. lamp swings by `sw`
 function kitchen(S, t, C, sw = 0) {
-  const { ctx } = S; S.fill('#ffca62'); S.spr('cs_kwall', 180, C + 60, 1, { ay: 1 });
+  const { ctx } = S; ctx.fillStyle = '#ffca62'; ctx.fillRect(-400, -1200, 1200, 2800); S.spr('cs_kwall', 180, C + 60, 1, { ay: 1 });
   rr(S, 186, C + 12, 300, 92, 0, '#e2707f'); rr(S, 200, C + 26, 76, 66, 4, '#d3586a', 4); rr(S, 290, C + 26, 90, 66, 4, '#d3586a', 4); blob(S, 262, C + 44, 4, 7, '#ffc21a', 3); blob(S, 304, C + 44, 4, 7, '#ffc21a', 3);
   rr(S, 172, C - 4, 320, 20, 5, '#fff3d6'); ctx.fillStyle = '#d9c9b0'; ctx.fillRect(180, C + 8, 300, 6);
   ctx.fillStyle = '#b9704a'; ctx.fillRect(-120, C + 104, 600, S.H); ctx.fillStyle = INK; ctx.fillRect(-120, C + 101, 600, 5); ctx.fillStyle = '#a35c3a'; for (let i = 0; i < 6; i++) for (let j = -2; j < 7; j++) if ((i + j) % 2) ctx.fillRect(j * 70 - i * 12, C + 106 + i * 34, 70, 34);
- 
 }
 const KC = S => S.mid + 66, KIT = [...PUFF, ...MICRO, 'cs_kwall'];
 const plugLine = (S, C, out1, hx, hy) => { rr(S, 326, C - 74, 30, 36, 5, '#fff3d6', 4); blob(S, 336, C - 60, 2.5, 4, INK, 0); blob(S, 346, C - 60, 2.5, 4, INK, 0); if (!out1) { cord(S, [[322, C - 8], [352, C - 6, 341, C - 44]], 4, '#3a324c', 6); rr(S, 330, C - 66, 22, 18, 5, '#4b4470', 4); } };

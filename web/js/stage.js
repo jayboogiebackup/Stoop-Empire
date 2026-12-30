@@ -46,13 +46,13 @@ export function createStage(canvas, game, host) {
   // ---- layout -----------------------------------------------------------------------------------
   let shapeKey = '';
   function resize(l) {
-    const dpr = Math.min(stage.stats.lite ? 1.5 : 2, window.devicePixelRatio || 1), key = [l.w, l.canvasH, l.stageH, l.potsTop, l.slots, l.insets?.top, l.insets?.bottom, dpr].join(), same = key === shapeKey, sized = L && L.w === l.w && L.canvasH === l.canvasH && G.dpr === dpr; shapeKey = key;
+    const dpr = Math.min(stage.stats.lite ? 1.5 : 2, window.devicePixelRatio || 1), key = [l.w, l.canvasH, l.stageH, l.potsTop, l.slots, l.insets?.top, l.insets?.bottom, dpr].join(), same = key === shapeKey, sameW = L && L.w === l.w && G.dpr === dpr, sized = sameW && L.canvasH === l.canvasH; shapeKey = key;
     E.L = L = l; E.small = small(); const r = canvas.getBoundingClientRect(); rectX = r.left; rectY = r.top;
     if (same) { readHud(); return; }
     W = l.w; H = l.canvasH; SH = l.streetH; PT = l.potsTop; PH = l.potsH;
     if (!sized) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; canvas.style.touchAction = 'none'; canvas.style.display = 'block'; }
     G.dpr = dpr; G.res = Math.min(2, window.devicePixelRatio || 1); G.W = W; G.H = H; 
-    if (!sized) { G.flush(); garden.flush(); outfits.clear(); for (const k in held) delete held[k]; F.clear(); } else for (const k of ['bk', 'bkf', 'vig', 'edge']) G.drop(k); // regions moved: keep every decoded sprite so nothing blinks
+    if (!sameW) { G.flush(); garden.flush(); outfits.clear(); for (const k in held) delete held[k]; F.clear(); } else for (const k of ['bk', 'bkf', 'vig', 'edge']) G.drop(k); // regions moved: keep every decoded sprite so nothing blinks
    
     readHud(); fit(); garden.layout(); garden.slow(); warm();
   }

@@ -275,7 +275,7 @@ const conga = {
 
 // ---------- THE JUDGE ----------
 const court = {
-  id: 'court', dur: 7.2, music: 'boss', art: [...PUFF, 'cs_skydawn', 'cs_sun', 'cs_skynight', 'cs_moon'], ext: ['b7', 'b7_mad', 'jay_idle', mixJay('idle', 'shock'), 'k4', 'k5'],
+  id: 'court', dur: 6.8, music: 'boss', art: [...PUFF, 'cs_skydawn', 'cs_sun', 'cs_skynight', 'cs_moon'], ext: ['b7', 'b7_mad', 'jay_idle', mixJay('idle', 'shock'), 'k4', 'k5'],
   cues: [[.7, 'whoosh'], [1, S => { S.sfx('explosion', { vol: .7 }); S.shake(16); }], [1.25, 'pop'], [2.5, 'pop'], [3.5, 'pop'], [4.5, 'whoosh'], [4.8, S => { S.sfx('explosion'); S.sfx('crate_open'); S.shake(26); puffs(S, 180, FEET(S) + 40, 12, 1.5); }], [5.4, S => { S.sfx('sting'); S.shake(8); }]],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S), G = y + 30, hit2 = t - 4.8, sag = hit2 > 0 ? back(seg(hit2, 0, .3), 2) * 18 : 0;

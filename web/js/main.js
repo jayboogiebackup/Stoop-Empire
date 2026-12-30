@@ -28,13 +28,20 @@ let stage, ui, panel = 'mid', running = true, inCutscene = false, resetting = fa
 function relayout() {
   const box = app.getBoundingClientRect(), insets = native.insets();
   document.documentElement.style.setProperty('--sat', insets.top + 'px'); document.documentElement.style.setProperty('--sab', insets.bottom + 'px');
-  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, panel, host.shape());
+  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, panel, host.shape()); shapeNow = JSON.stringify(l.shape && host.shape());
   stage.resize(l); ui.resize(l);
 }
+// A short list gets a short panel; from five rows on the panel has its full height.
+function listRows() {
+  const own = s.pots.filter(p => p.lv).length, grow = own + (game.has('seeds') && own < game.potSlots() ? 1 : 0), crew = 1 + s.crew.filter((n, i) => game.crewVisible(i)).length, n = Math.max(2, grow, crew);
+  return n >= 5 || game.has('home') ? 0 : n;
+}
+let shapeNow = '';
+function reshape() { const k = JSON.stringify(host.shape()); if (k !== shapeNow) relayout(); }
 const host = {
   audio, native,
   // Which parts of the screen exist yet: a new game is only a street and a tin can.
-  shape: () => ({ panel: game.has('grow'), nav: game.has('jay'), slots: game.has('seeds') ? 2 : 1 }),
+  shape: () => ({ panel: game.has('grow'), nav: game.has('jay'), slots: game.has('seeds') ? 2 : 1, rows: listRows() }),
   setPanel(mode) { panel = mode; relayout(); }, // 'down' (grow room) | 'mid' | 'up'
   setExpanded(on) { host.setPanel(on ? 'up' : 'mid'); },
   get panel() { return panel; },
@@ -103,7 +110,7 @@ async function boot() {
   await Promise.all([document.fonts?.ready, preload(['jay_idle', 'jay_sell', 'jay_blink', 'jay_hide', `bg_${bg}`, `home_${bg}`, `shelf_${bg}`, 'pot_p1', 'k1', 'k2', 'k3', 'fx_bill', 'fx_coin', 'logo'], 1)]);
   stage = createStage($('stage'), game, host); host.stage = stage;
   ui = createUI(app, game, host); host.ui = ui; stage.ui = ui;
-  relayout(); game.on('feature', () => relayout());
+  relayout(); game.on('feature', reshape); game.on('buy', reshape);
   if (query.has('debug')) window.__game = { game, host, ids };
   $('boot').remove(); requestAnimationFrame(t => { last = t; saveAt = t + 10000; frame(t); });
   const start = () => { s.intro = true; host.save(); mood(true); ui.start?.(); };
