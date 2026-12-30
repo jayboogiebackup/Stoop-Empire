@@ -1,0 +1,85 @@
+# STOOP EMPIRE 3 — design & contracts
+
+Cartoon idle-clicker. Portrait phone, offline, WebView + Canvas 2D + DOM, vanilla ES modules, no build step.
+Pitch: *Your house blows up. You live in a box. You own one tin can and one seed. Take over the city.*
+Tone: goofy crime cartoon (Bloons TD look, Schedule 1 premise). Comedy, never grim. No real drug-making information,
+no gore, no real brands or real people, no slurs. The game never says how anything is really made.
+
+## 1. The loop (one screen, no tab-hopping)
+
+```
+┌──────────────────────┐
+│ CASH  $/s   hype bar │  HUD
+│   STREET (canvas)    │  Jay + home on the left, customers walk in from the right. TAP = sell
+│   POTS (canvas)      │  up to 8 pots. TAP = grow faster, tap/swipe ripe ones = harvest
+│   PANEL (DOM)        │  upgrade list, always visible, expandable
+│   NAV (DOM)          │  Grow / Crew / Lab / Empire / Drip
+└──────────────────────┘
+```
+
+1. **Grow** product in pots → goes to the **stash**. Product is *ammo*.
+2. **Sell**: each customer has a *demand* bar (units). Tap = Jay sells `tapPower` units for `price` each. Filling the bar = happy customer + tip.
+   Out of stock → customer taps his foot; go tap your plants. There is always something useful to tap.
+3. 10 customers clear a **block**. Every 5th block is a **boss** with a 30s timer (rival out-hustle battle). You have to stockpile first.
+4. Cash buys pots, crew (auto-sell), auto-growers, hideouts. Milestones at 10/25/50/100/… double output.
+5. **Hype**: fast tapping fills the meter → **FEVER** (10s, x3 pay, neon, money rain).
+6. **5-0**: heat builds; a cop strolls through. Hold HIDE → Jay ducks in the box. Tap to sell while he's watching → busted. Hide well → bonus.
+7. **Pablo the pigeon** flies by with a stolen package: tap him for a random buff.
+8. **Market**: drug-wars prices per product swing, with news events; dump surplus stash on spikes.
+9. **Lab**: mix silly ingredients into a product for effects and multipliers; discover recipes.
+10. **Drip**: crates drop gear with rarities, worn visibly by Jay.
+11. **Skip Town** (prestige): start over in a box with permanent Street Cred and perks.
+
+## 2. Canonical ids (art, UI and engine all use these)
+
+- Products (`p1..p8`): p1 Ditch Weed, p2 Bodega Haze, p3 Purple Stoop, p4 Sour Landlord, p5 Disco Shrooms (mushrooms), p6 Moon Cactus (glowing blue), p7 Alien Breath (tentacly alien plant), p8 Crown Kush (gold)
+- Crew (`c1..c8`): c1 Mo (best friend, BMX), c2 Grandma Pearl (sells from her purse), c3 Taco Cart Flaco, c4 Ice Cream Terry, c5 DJ Static, c6 Officer Dirty (crooked cop), c7 Yacht Chad, c8 HUSTLE-BOT 9000
+- Hideouts: `box tent van trailer apartment growhouse warehouse mansion island`
+- Districts/bosses (`b1..b8`): Ash Street/Knuckles, Park Row/Red Vic, The Narrows/Saint, Neon Mile/Big Mona, West Docks/Duke, Iron Hill/Grit, Highbridge/The Judge, Crown Square/Crown. Mid-boss `rival` (generic rival dealer).
+- Customers (`k1..k12`), VIP `vip`
+- Ingredients: `cola hotsauce gummies donut coffee pickle glitter battery banana cheese bubblegum moonrock`
+- Gear slots `head face neck fit feet`; items listed in web/js/data.js
+- Skills: `flash miracle party lowkey`
+
+## 3. Art contract
+
+Every art module: `web/js/art/<name>.js`, `export const X = { id: { w, h, svg } }`. `svg` is inner markup only.
+Plain shapes/paths/gradients; no filters, no `<text>` unless converted to paths/simple shapes, no external refs, no `<image>`, no scripts.
+**Prefix every gradient/clip id with the sprite id.** Preview with `node tools/preview.mjs web/js/art/x.js out.png` and LOOK at it; iterate until it is genuinely good.
+
+**Style bible** — Bloons TD 6 / Clicker Heroes sticker look:
+- Thick, uniform dark outline `#1d1030` (5–6 units at 200-unit character size; 4–5 on 100-unit icons), round joins and caps.
+- Flat saturated fill + ONE darker shade shape (light comes from top-left) + small white-ish highlights. No fuzzy gradients as shading; gradients only for sky/glow/metal.
+- Chibi proportions: head ≈ 45% of height, big expressive eyes, chunky hands, small legs. Strong silhouette readable at 60px.
+- Palette: night purple `#2a1245`, violet `#5b2a86`, magenta `#ff3d9a`, sunset orange `#ff8a2b`, gold `#ffc21a`, weed green `#5fd43a`/`#2f9e2f`, cyan `#35d6ff`, cream `#fff3d6`, red `#ff4545`.
+- Bright, warm, funny. If it looks like clip-art or programmer art, redo it.
+
+Sizes: characters 200×260, feet on y=250, centre x=100. **Jay, Mo and crew face RIGHT; customers and bosses face LEFT.** Bosses may be 260×300 (feet y=290, centre 130).
+
+| module | sprites |
+|---|---|
+| `heroes.js` | `jay_idle jay_blink jay_sell` (arm out, offering a baggie) `jay_cheer jay_shock jay_soot` (burnt, smoking hair) `jay_sad jay_hide` (upside-down cardboard box with eyes peeking from the hand-hole) `jay_head` (100×100 icon), gear overlays `gear_<itemid>` drawn on the same 200×260 canvas to line up with idle/blink/sell/cheer; `icon_gear_<itemid>` 100×100; `cop cop_look` (torch, suspicious), `pablo pablo2` (pigeon two wing frames carrying a package, 120×100) |
+| `customers.js` | `k1..k12` + `k1_happy..k12_happy`, `vip vip_happy` |
+| `rivals.js` | `rival rival_mad b1..b8 b1_mad..b8_mad`, crew `c1..c8`, crew head icons `c1_head..c8_head` (100×100) |
+| `places.js` | for each hideout: `bg_<id>` 480×520 opaque street backdrop, ground/feet line y=440; `home_<id>` 240×220 transparent, base y=214, sits behind Jay on the left; `shelf_<id>` 480×150 opaque grow strip, pots stand on y=122 |
+| `plants.js` | `p1_1..p8_4` growth stages 1–4 (4 = ripe, glowing), 120×140, stem base at (60,136); `pot_p1..pot_p8` 120×70 containers (p1 = tin can … p8 = gold), rim top y=6, base y=66; `bag_p1..bag_p8` 100×100 product icons |
+| `icons.js` | 100×100: `ic_cash ic_tooth` (gold tooth = premium currency) `ic_cred ic_grow ic_crew ic_lab ic_empire ic_drip ic_market ic_hideout ic_perk ic_trophy ic_quest ic_settings ic_sound ic_mute ic_music ic_heat ic_hype ic_tap ic_auto ic_lock ic_check ic_star ic_clock ic_up ic_down ic_info ic_close ic_gift ic_skull ic_stash ic_speed ic_crit ic_skip ic_moon`, `sk_flash sk_miracle sk_party sk_lowkey`, `ing_<ingredient>`, `crate_common crate_rare crate_epic crate_legend` + `_open` versions, `fx_bill fx_coin fx_star fx_heart fx_leaf fx_smoke fx_spark fx_gem`, `box_flap`, `siren`, `logo` (600×260, "STOOP EMPIRE" lettering as paths/shapes) |
+
+## 4. Runtime modules
+
+- `js/sprites.js` registry: `register, svg(id,cls), dataUri(id), draw(ctx,id,x,y,{scale,rot,sx,sy,flip,alpha,ax,ay}), preload(ids)`
+- `js/data.js` tables, `js/engine.js` pure game state (no DOM). API documented at the top of engine.js.
+- `js/audio.js` `export const audio = { unlock(), sfx(name, opts), music(mode), setSound(b), setMusic(b), pause(), resume() }`. WebAudio synthesis, no files.
+  sfx: `tap sell crit bignote combo fever_start fever_end grow harvest ripe plant buy buy_big milestone unlock nocash customer_happy customer_in boss_in boss_win boss_lose cop_in cop_warn hide busted smooth pigeon crate_shake crate_open rare legend quest cash_big mix_drop mix_stir mix_done discover market_up market_dump prestige click tab explosion whoosh rain sad pop sting`
+  music modes: `none street fever boss cop cutscene lab`
+- `js/cutscene.js` `export function playIntro(container, { audio, onDone })` → returns `{ skip() }`; `playSkipTown(container, {audio,onDone})`.
+- `js/stage.js` canvas renderer + input. `js/ui.js` DOM HUD/panels/popups. `js/main.js` boot, loop, save, native bridge.
+- `js/native.js` wraps the Android bridge (`haptic(kind)`, `save`, `load`, `insets`) with browser fallbacks.
+
+## 5. Hard rules
+
+- 60fps on a mid-range phone: no layout reads in the frame loop, pooled particles, no canvas `shadowBlur`/`filter`.
+- Fully playable one-handed; tap targets ≥ 44px; nothing under notches (CSS vars `--sat --sab`).
+- Works from 320×568 to 430×932 and 20:9+ screens. No horizontal scroll, no clipped text.
+- Everything offline. No network, no analytics, no ads, no purchases.
+- Own only the files you were assigned. Don't run git commands that change state.

@@ -1,54 +1,36 @@
 #!/usr/bin/env bash
+# Builds and signs Stoop-Empire.apk from web/ and android/. No Gradle.
+# Needs: JDK 17+, node, zip, and aapt2 + zipalign + apksigner (Debian/Ubuntu: apt install aapt zipalign apksigner,
+# or an Android SDK build-tools folder via ANDROID_BUILD_TOOLS=/path/to/build-tools/35.0.0).
 set -euo pipefail
 cd "$(dirname "$0")"
-root="$PWD"
-sdk="${STOOP_SDK:-$root/../stoop-sdk}"
-mkdir -p "$sdk"
-sdk=$(cd "$sdk" && pwd)
-tools="$sdk/android-15"
-platform="$sdk/android-35/android.jar"
-compiler="$sdk/ecj-3.39.0.jar"
-
-fetch() {
-    local file="$sdk/${1##*/}"
-    if [[ ! -f "$file" ]]; then
-        curl -fsSL --retry 2 "$1" -o "$file.part"
-        echo "$2  $file.part" | sha256sum -c -
-        mv "$file.part" "$file"
+root="$PWD"; cache="${STOOP_CACHE:-$root/.build-cache}"; mkdir -p "$cache"
+[[ -n "${ANDROID_BUILD_TOOLS:-}" ]] && PATH="$ANDROID_BUILD_TOOLS:$PATH"
+for t in java javac node zip aapt2 zipalign apksigner; do command -v $t >/dev/null || { echo "Missing tool: $t (see header of build-apk.sh)" >&2; exit 1; }; done
+fetch() { # url sha256 file
+    if ! echo "$2  $cache/$3" | sha256sum -c --status - 2>/dev/null; then
+        curl -fsSL --retry 3 "$1" -o "$cache/$3.part"; echo "$2  $cache/$3.part" | sha256sum -c --quiet -; mv "$cache/$3.part" "$cache/$3"
     fi
-    echo "$2  $file" | sha256sum -c -
 }
-if [[ ! -x "$tools/aapt2" ]]; then
-    fetch https://dl.google.com/android/repository/build-tools_r35_linux.zip bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88
-    unzip -oq "$sdk/build-tools_r35_linux.zip" -d "$sdk"
-fi
-if [[ ! -f "$platform" ]]; then
-    fetch https://dl.google.com/android/repository/platform-35_r02.zip 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0
-    unzip -oq "$sdk/platform-35_r02.zip" android-35/android.jar -d "$sdk"
-fi
-fetch https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar 01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948
+# Android 14 framework classes/resources (compile-time only) and Google's D8 dexer.
+fetch https://repo1.maven.org/maven2/org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar 6be2218c6a53fe3c57bc22ebdc723edcb7270a8a6f187545708aa5c0ed813977 android-34.jar
+fetch https://storage.googleapis.com/r8-releases/raw/8.7.18/r8lib.jar 58366f77067207c39a17d469de7b05701d2877212a9c55201bcb0af43e59e903 r8.jar
 
-for file in index.html ui.js engine.js style.css workshop.js workshop.css battle.js battle.css motion.js stoop.png fight.png heights.png mona.png crown.png; do
-    if [[ ! -s web/$file ]]; then echo "Missing web/$file" >&2; exit 1; fi
-done
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
-"$tools/aapt2" compile --dir android/res -o "$out/res.zip"
-"$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
-    -A web -o "$out/base.apk" "$out/res.zip"
-java -jar "$compiler" -1.8 -proc:none -bootclasspath "$platform" -d "$out/classes" android/GameActivity.java
-"$tools/d8" --release --min-api 26 --lib "$platform" --output "$out" "$out"/classes/com/stoop/empire/*.class
+for f in web/js/*.js web/js/*/*.js; do node --input-type=module --check < "$f" || { echo "Syntax error in $f" >&2; exit 1; }; done
+node --test tests/*.test.mjs >/dev/null || { echo "Tests failed; run: npm test" >&2; exit 1; }
+
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
+aapt2 compile --dir android/res -o "$out/res.zip"
+aapt2 link -I "$cache/android-34.jar" --manifest android/AndroidManifest.xml -A web -o "$out/base.apk" "$out/res.zip" --auto-add-overlay
+mkdir "$out/classes"
+javac -nowarn -Xlint:-options --release 11 -cp "$cache/android-34.jar" -d "$out/classes" $(find android/src -name '*.java')
+(cd "$out/classes" && zip -qr ../classes.jar .)
+java -cp "$cache/r8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$cache/android-34.jar" --output "$out" "$out/classes.jar"
 (cd "$out" && zip -q base.apk classes.dex)
-"$tools/zipalign" -f 4 "$out/base.apk" "$out/aligned.apk"
-
-key="$sdk/stoop-test.p12"
-if [[ ! -f "$key" ]]; then
-    keytool -genkeypair -alias stoop -keyalg RSA -keysize 3072 -validity 10000 \
-        -storetype PKCS12 -keystore "$key" -storepass android -dname 'CN=Stoop Empire Test'
-fi
-"$tools/apksigner" sign --ks "$key" --ks-pass pass:android --v4-signing-enabled false \
-    --out "$out/game.apk" "$out/aligned.apk"
-"$tools/apksigner" verify --verbose "$out/game.apk"
-"$tools/zipalign" -c 4 "$out/game.apk"
+zipalign -f 4 "$out/base.apk" "$out/aligned.apk"
+# Debug key, committed on purpose so every build installs over the last one and keeps the save. Not for store releases.
+apksigner sign --ks android/debug.keystore --ks-pass pass:android --v4-signing-enabled false --out "$out/game.apk" "$out/aligned.apk"
+apksigner verify --min-sdk-version 26 "$out/game.apk"
+zipalign -c 4 "$out/game.apk"
 cp "$out/game.apk" Stoop-Empire.apk
-sha256sum Stoop-Empire.apk
+sha256sum Stoop-Empire.apk; ls -la Stoop-Empire.apk
