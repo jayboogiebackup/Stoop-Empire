@@ -17,14 +17,15 @@ export function createMoves({ G, F, ctx, s, game, geo, sfx, buzz, every, impact,
     let n; do n = Math.random() * 4 | 0; while (n === at.spot); at.spot = n; at.R = R; at.x = clamp(spots[n][0], x0, x1); at.y = clamp(spots[n][1], y0, y1);
   }
   m.start = move => {
-    live = move; t = 0; seat(); pop.x = 0; pop.kick(6); sfx('cop_warn', { vol: .5, pitch: move.id === 'stun' ? 3 : 0 }); buzz('medium');
+    live = move; t = 0; seat(); F.hush(); /* nothing may cover the target */ pop.x = 0; pop.kick(6); sfx('cop_warn', { vol: .5, pitch: move.id === 'stun' ? 3 : 0 }); buzz('medium');
     if (move.id === 'poach') { walkers.length = 0; const g = geo(); for (let i = 0; i < 3; i++) walkers.push({ k: s.line[i] && s.line[i] !== 'vip' ? s.line[i] : 'k' + (1 + (i * 5 + s.block) % 12), x: -g.CH * (.2 + i * .22), to: g.W * [.43, .29, .15][i], lift: g.CH * [.3, .33, .3][i], ph: rand(9), mode: 'come', t: 0 }); }
   };
   m.tap = (x, y) => live && t > .08 && Math.hypot(x - at.x, y - at.y) < at.R + 12 && game.counter();
   m.countered = () => {
     const g = geo(); live = null; for (const w of walkers) { w.mode = 'back'; w.t = 0; }
     F.ring(at.x, at.y, at.R, at.R * 2.6, .3); F.sparks(at.x, at.y, 10, 380, 'sparkgold', .8); for (let n = 0; n < 5; n++) { const a = rand(TAU), p = F.p(G.t('chip'), at.x, at.y, Math.cos(a) * 260, Math.sin(a) * 260 - 80, .6, rand(.6, 1)); p.g = 700; p.vr = rand(-12, 12); p.rot = rand(6); }
-    const f = F.say(WINS[Math.random() * 4 | 0], 'cyan', clamp(at.x, 80, g.right - 74), at.y, clamp(g.CH * .16, 24, 34), .75, 0, -50); f.big = true; f.pop = 2; f.rot = -.07;
+    const word = WINS[Math.random() * 4 | 0], size = clamp(g.CH * .15, 22, 30), half = word.length * size * .42; // half: with the pop, so it never runs under the skills
+    const f = F.say(word, 'cyan', clamp(at.x, half, Math.max(half, g.right - half)), g.ground - g.CH * .2, size, .75, 0, -20); f.big = true; f.pop = 1.6; f.rot = -.05;
     sfx('crit'); sfx('customer_happy', { pitch: 5, delay: .06 }); buzz('success'); impact('counter');
   };
   m.hit = (move, lost) => {

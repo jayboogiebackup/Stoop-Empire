@@ -59,7 +59,7 @@ export function createStage(canvas, game, host) {
   // Size and place the cast in whatever the HUD leaves free, with a strip on top for the message slot when the screen is tall enough.
   function fit(glide) {
     F.k = clamp(SH / 428, .55, 1.1); bgS = Math.max(W / 480, SH / 520) * 1.03; fitHud = Math.max(hud, (L.insets?.top || 0) + 8); const g0 = SH - 80 * bgS / 1.03, was = CH, g1 = ground; // short screens: slide the street down so heads clear the HUD
-    const wide = L.shape && !L.shape.panel ? .6 : .54; toG = Math.round(clamp(fitHud + 62 + Math.min(SH * .5, W * wide), Math.min(g0, SH - 44), Math.min(436 * bgS, SH - (small() ? 26 : 34)))); toH = clamp(toG + 6 - fitHud - 30, SH * .3, Math.min(SH * .5, W * wide));
+    const wide = L.shape && !L.shape.panel ? .6 : .54; toG = Math.round(clamp(fitHud + 62 + Math.min(SH * .5, W * wide), Math.min(g0, SH - 44), Math.min(436 * bgS, SH - (small() ? 26 : 34)))); toH = clamp(toG + 6 - fitHud - (small() ? 30 : 58), SH * .3, Math.min(SH * .5, W * wide));
     JX = W * .235; CX = W * .665; if (glide && was > 1) { fromG = g1; fromH = was; fitK = 0; } else { fitK = 1; stand(toG, toH); }
     for (const a of people) if (a !== cur) a.tx = Math.max(a.tx, CX); if (cur && !cur.peek) cur.x = cur.tx = CX;
   }
@@ -431,7 +431,7 @@ export function createStage(canvas, game, host) {
     refitTo = now + .7; cashAt = now + .12;    boss.state = 'fight'; boss.t = 1; boss.sq.kick(-10); boss.kn.kick(260); boss.flash = .12; jay.sq.kick(-9); jay.lean.kick(-3); hold = .1; shake(.8); punch.kick(.9); const x = W * .46, y = ground - CH * .45; F.ring(x, y, 16, W * .95, .5); F.ring(x, y, 8, W * .55, .4).wait = .07; F.sparks(x, y, 14, 480, 'sparkgold', .8); F.puffs(x, ground, 6, 220, .6); sfx('explosion', { vol: .45 }); buzz('heavy');
   });
   on('bossmove', mv => moves.start(mv)); on('bosscounter', () => moves.countered()); on('bosshit', p => moves.hit(p.move, p.lost));
-  on('bossrage', () => { boss.angry = true; boss.sq.kick(12); shake(.5); punch.kick(.5); sfx('boss_in', { pitch: 4, vol: .6 }); buzz('heavy'); F.puffs(CX, ground - CH, 5, 120, .5); F.ring(CX, ground - CH * .5, 20, CH * 1.1, .4); shout(pick(['NOW HE IS MAD!', 'HE IS FURIOUS!']), 'red', clamp(CH * .15, 20, 30), 1.1); });
+  on('bossrage', () => { boss.angry = true; boss.sq.kick(12); shake(.5); punch.kick(.5); sfx('boss_in', { pitch: 4, vol: .6 }); buzz('heavy'); F.puffs(CX, ground - CH, 5, 120, .5); F.ring(CX, ground - CH * .5, 20, CH * 1.1, .4); shout(pick(['NOW IT IS ON!', 'SOMEBODY IS MAD!']), 'red', clamp(CH * .15, 20, 30), 1.1); });
   on('bosswin', () => {
     const x = CX, y = ground - CH * .6; hush(); moves.clear(); quietTo = now + 2.4; muteTo = now + 2; Object.assign(boss, { on: true, state: 'win', angry: true, t: 0, flash: .2 }); hold = .16; slow = .7; winT = 0; shake(1); punch.kick(1.3); jay.cheer = 2.4; F.ring(x, y, 20, W * .9, .55); F.ring(x, y, 10, W * .5, .4).wait = .1; F.sparks(x, y, 18, 520, 'sparkgold', .8); F.puffs(x, y, 8, 260, .9);
     F.toss('bill', x, y, stage.stats.lite ? 12 : 26, 700, 1); F.toss('coin', x, y, stage.stats.lite ? 8 : 14, 620, .9); money(10, x, y, 1, .55); sfx('boss_win'); sfx('explosion', { vol: .7 }); buzz('success');
