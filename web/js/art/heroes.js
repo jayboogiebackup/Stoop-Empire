@@ -90,7 +90,8 @@ const hairTop = (c = HAIR, TOP_LOCS = TOP_LOCS_ALL) => g('translate(0 5.500) sca
 
 const head = (x, { hat = cap(), locs } = {}) => locsBack() + faceBase() + locsSide(HAIR, locs) + ear() + features(x) + hat;
 const HEADMASK = near => `<path d="${FACE}" fill="#000" stroke="#000" stroke-width="${OW - 1.2}"/>` + [...near, ...LOCS_R].map(([d, w]) => l(d, '#000', w + OW * 2 - 1.2)).join('');
-const behindHead = (s, near = LOCS_L) => `<mask id="${PRE}_m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="260"><rect width="200" height="260" fill="#fff"/>${HEADMASK(near)}</mask><g mask="url(#${PRE}_m)">${s}</g>`;
+const SAD = 'translate(3 7) rotate(5 104 124)'; // how far the head droops in jay_sad
+const behindHead = (s, near = LOCS_L, tilt = '') => `<mask id="${PRE}_m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="260"><rect width="200" height="260" fill="#fff"/>${tilt ? g(tilt, HEADMASK(near)) : HEADMASK(near)}</mask><g mask="url(#${PRE}_m)">${s}</g>`;
 
 /* ---------------------------------------------------------------- body */
 const TORSO = 'M76 124 C62 128 57 138 57 152 C58 170 59 184 62 198 C84 205 118 205 138 198 C141 184 143 168 143 152 C143 138 138 128 124 124 Z';
@@ -176,7 +177,7 @@ const LENS_L = 'M84 76 C94 73 108 73 116 76 C118 88 113 100 101 100.500 C89 101 
 const TX = s => g('translate(-1.500 1.500)', s);
 const FACES = {
   shades: () => l('M66 84 L84 79', K, 6.5) + l('M114 79 Q118 76 122 79', K, 6) + [LENS_L, LENS_R].map((d, i) => sh(d, '#ff8a2b', f(i ? 'M110 88 L150 82 L150 102 L110 102 Z' : 'M78 90 L122 86 L122 104 L78 104 Z', '#ff3d9a') + l(i ? 'M127 77 L122 90' : 'M95 77 L88 93', '#ffe9a8', 4.5) + l(i ? 'M133 77 L127 93' : 'M103 77 L95 97', '#ffe9a8', 2.2), 5)).join('') + l('M84 76 C94 73 108 73 116 76 M120.500 76 C128 73 137 72 143 74', K, 7),
-  patch: () => l('M67 68 L88 78 M114 77 L143 66', K, 5) + sh('M86 76 C94 72 108 72 116 76 C118 90 112 101 101 102 C90 101 84 90 86 76 Z', '#3a324c', f('M112 70 C112 86 106 96 90 98 L100 106 L122 100 L122 70 Z', '#241e33') + l('M91 80 C95 78 99 77.500 103 77.500', '#6b5f8a', 3), 5) + g('translate(101 88) scale(.42)', `<path d="M-14 9 L-16 -7 L-7 0 L0 -11 L7 0 L16 -7 L14 9 Z" fill="#ffc21a"/>`),
+  patch: k => (k ||= 1, l('M67 68 L88 78 M114 77 L143 66', K, 5) + g(`translate(${101 * (1 - k)} ${87 * (1 - k)}) scale(${k})`, sh('M86 76 C94 72 108 72 116 76 C118 90 112 101 101 102 C90 101 84 90 86 76 Z', '#3a324c', f('M112 70 C112 86 106 96 90 98 L100 106 L122 100 L122 70 Z', '#241e33') + l('M91 80 C95 78 99 77.500 103 77.500', '#6b5f8a', 3), 5) + g('translate(101 88) scale(.42)', `<path d="M-14 9 L-16 -7 L-7 0 L0 -11 L7 0 L16 -7 L14 9 Z" fill="#ffc21a"/>`))),
   grill: () => TX(sh('M104.500 104.500 C113 109 126 107 135.500 97.500 C136 101 135 104.500 133 107 C126 112 114 113 108 110 Z', '#ffc21a', f('M100 110 C112 113 126 111 138 101 L138 118 L100 118 Z', '#e08a12') + l('M110 107 L111.500 113 M116 108 L117 113.500 M122.500 107.500 L123.500 113 M128.500 104.500 L130 111', '#8a4b08', 2) + l('M108 107.500 L109 108 M119 108.500 L120 108.500', '#fff', 2), 0) + l(LIP, K, 4)) + spark(129, 104, 7.5) + spark(110, 113, 4),
   skimask: () => { const c = cid(), out = 'M60 72 C74 63 112 60 145 61 C147 72 148 90 144 106 C138 119 128 126.500 114 126.500 C102 126.500 88 122 78 114 C66 114 58 104 57 90 C56 82 57 76 60 72 Z', h1 = 'M86 78 C90 68 108 68 117 72 C126 67 137 68 141 75 C145 86 141 98 133 100 C126 102 121 97 116 99 C108 104 95 104 89 98 C84 93 83 85 86 78 Z', h2 = 'M101 109 C104 101 114 103 121 103 C128 101 135 95 139 99 C142 108 137 121 122 122.500 C108 123 100 117 101 109 Z';
     return `<clipPath id="${c}"><path d="${out} ${h1} ${h2}" clip-rule="evenodd"/></clipPath><path d="${out} ${h1} ${h2}" fill-rule="evenodd" fill="#ff5fae"/><g clip-path="url(#${c})">` + f('M150 60 L150 130 L70 130 L64 112 C90 122 130 122 141 92 C143 80 142 70 141 58 Z', '#d42a80') + [66, 74, 82].map(x => l(`M${x} 66 C${x - 3} 84 ${x} 100 ${x + 8} 116`, '#e8408f', 2.4)).join('') + l('M65 80 C64 88 65 94 68 99', '#ffb3d8', 4) + '</g>' + l(out) + l(h1, K, 7) + l(h2, K, 7) + l(h1, '#fff3d6', 2.4) + l(h2, '#fff3d6', 2.4); },
@@ -216,7 +217,7 @@ const FITS = {
     neck: () => sh('M66 131 C70 120 88 115 104 115 C122 115 138 120 142 131 L128 143 L104 134 L80 143 Z', '#8a3ff0', f('M104 134 L128 143 L150 130 L140 118 Z', '#5a1fb0'), 4.6) + p('M86 122 C92 134 122 134 128 122 Z', SK.s, 4) + sh('M97 138 H111 L108 149 H100 Z', '#35d6ff', f('M105 134 H114 V152 H105 Z', '#1a9fd0'), 4) }
 };
 const lips = () => g('translate(93 166) rotate(-5)', sh('M-19 -1 C-14 -8 -7 -13 -4 -12 C-1.500 -11.500 0 -9.500 0 -9.500 C0 -9.500 1.500 -11.500 4 -12 C7 -13 14 -8 19 -1 C13 9 7 12 0 12 C-7 12 -13 9 -19 -1 Z', '#ff3d5a', f('M-20 2 C-10 8 10 8 20 0 L20 16 L-20 16 Z', '#c01f3a') + l('M-9 5 C-6 7 -4 7.500 -1 7.500', '#ff9db0', 2.6), 4) + l('M-16 -1 C-8 -3 -4 -1 0 0 C4 -1 8 -3 16 -1', K, 3.2));
-const fit = (id, pose) => { const q = FITS[id]; const b = q.body() + (q.lips ? lips() : ''), a = POSE[pose](q.st); return behindHead((pose === 'cheer' && id !== 'puffer' ? a + b : b + a) + q.neck(), pose === 'cheer' ? NEAR_LOCS : LOCS_L); };
+const fit = (id, pose) => { const q = FITS[id]; const b = q.body() + (q.lips ? lips() : ''), a = POSE[pose](q.st); return behindHead((pose === 'cheer' && id !== 'puffer' ? a + b : b + a) + q.neck(), pose === 'cheer' ? NEAR_LOCS : LOCS_L, pose === 'down' ? SAD : ''); };
 
 /* ---------------------------------------------------------------- feet, local origin = sole centre like shoe() */
 const FEET = {
@@ -240,7 +241,10 @@ for (const x of POSES) {
   S(`jay_${x}_nohat`, 200, 260, () => (up ? locOuter() : '') + body(POSE[x]()) + head(x, { hat: hairTop(), locs }));
 }
 S('jay_shock', 200, 260, () => locOuter() + body(POSE.cheer()) + head('shock', { locs: NEAR_LOCS, hat: hairTop(HAIR, TOP_LOCS_ALL.slice(3)) + g('translate(9 -3) rotate(8 100 40) scale(.93 .9)', cap()) }));
-S('jay_sad', 200, 260, () => body(POSE.down()) + g('translate(3 7) rotate(5 104 124)', head('sad')));
+S('jay_sad', 200, 260, () => body(POSE.down()) + g(SAD, head('sad')));
+// bare-headed versions take whatever hat is equipped
+S('jay_shock_nohat', 200, 260, () => locOuter() + body(POSE.cheer()) + head('shock', { locs: NEAR_LOCS, hat: hairTop() }));
+S('jay_sad_nohat', 200, 260, () => body(POSE.down()) + g(SAD, head('sad', { hat: hairTop() })));
 const puff = (x, y, r, c = '#8b84a3', h = '#b9b3cf') => sh(`M${x - r} ${y + r * .5} C${x - r * 1.7} ${y - r * .1} ${x - r * 1.1} ${y - r * 1.1} ${x - r * .4} ${y - r * .8} C${x - r * .1} ${y - r * 1.6} ${x + r * 1.1} ${y - r * 1.3} ${x + r * .9} ${y - r * .4} C${x + r * 1.7} ${y - r * .1} ${x + r * 1.4} ${y + r * .8} ${x + r * .7} ${y + r * .7} C${x + r * .3} ${y + r * 1.2} ${x - r * .7} ${y + r * 1.1} ${x - r} ${y + r * .5} Z`, h, e(x + r * .5, y + r * .5, r * 1.1, r * .7, c), 4);
 S('jay_soot', 200, 260, () => {
   const H = { b: '#8a6a32', s: '#5e4527', h: '#b08c4a', r: '#4d3823', d: '#35281c' }, B = { b: '#3b2c2c', s: '#241a1f', h: '#5c4848' };
@@ -278,10 +282,24 @@ const hideBy = (m, s) => `<mask id="${PRE}_h" maskUnits="userSpaceOnUse" x="0" y
 const behindHands = s => { const h = g(HAND_UP, OPEN.map(([d, w]) => l(d, '#000', w + HO * 2 - 1)).join('')) + `<path d="${ARMS.cheerL.d}" fill="#000"/>` + l(ARMS.cheerL.cuff, '#000', 17); return hideBy(h + flip(h) + [...NEAR_LOCS, ...LOCS_R].map(([d, w]) => l(d, '#fff', w + OW * 2 - 1)).join(''), s); };
 S('gear_durag_cheer', 200, 260, () => behindHands(HATS.durag()));
 S('gear_laser_cheer', 200, 260, () => behindHands(FACES.laser()));
+// _cheer also dresses jay_shock: big enough for its wide eyes and yelling mouth
+S('gear_shades_cheer', 200, 260, () => g('translate(-14.700 -11.400) scale(1.130)', FACES.shades()));
+S('gear_patch_cheer', 200, 260, () => FACES.patch(1.14));
+S('gear_grill_cheer', 200, 260, () => TX(sh('M103.500 100 C108 96.500 131 94.500 137 96 C141.500 110 134 127.500 121 127.500 C109 127.500 101 112 103.500 100 Z', '#6b1330', e(121, 126, 10, 7, '#ff6f86') +
+  f('M98 92 H142 V104.500 C130 109 112 110 98 108 Z', '#ffc21a') + f('M98 105 C112 106.500 130 105.500 142 101 V104.500 C130 109 112 110 98 108 Z', '#e08a12') + l('M111 96 V108 M119.500 95 V108 M128 94 V107', '#8a4b08', 2) + l('M98 108 C112 110 130 109 142 104.500', K, 2.6), 4)) + spark(131, 101, 7.5) + spark(107, 107, 4));
+const GRILL_SAD = 'M105 115 C109 103.500 127 100 136 107.500 C138 111 135 114.500 131.500 113.500 C125 110.500 115 113 110 118 C107 119.500 104 118 105 115 Z';
 for (const id of Object.keys(NECKS)) S(`gear_${id}`, 200, 260, () => behindHead(NECKS[id](worn)));
-for (const id of Object.keys(FITS)) { S(`gear_${id}`, 200, 260, () => fit(id, 'idle')); for (const x of ['sell', 'cheer']) S(`gear_${id}_${x}`, 200, 260, () => fit(id, x)); }
+for (const id of Object.keys(FITS)) { S(`gear_${id}`, 200, 260, () => fit(id, 'idle')); for (const x of ['sell', 'cheer', 'down']) S(`gear_${id}_${x}`, 200, 260, () => fit(id, x)); }
 // tall shoes stand behind the hanging hand; when the arms are up there is no hand to mind
-for (const id of Object.keys(FEET_WORN)) { S(`gear_${id}`, 200, 260, () => hideBy(g(HAND_L, [...DOWN.map(([d, w]) => l(d, '#000', w + HO * 2 - 1)), l(DOWN_THUMB, '#000', 12.4)].join('')), FEET_WORN[id]())); S(`gear_${id}_cheer`, 200, 260, FEET_WORN[id]); }
+const handMask = () => g(HAND_L, [...DOWN.map(([d, w]) => l(d, '#000', w + HO * 2 - 1)), l(DOWN_THUMB, '#000', 12.4)].join(''));
+for (const id of Object.keys(FEET_WORN)) {
+  S(`gear_${id}`, 200, 260, () => hideBy(handMask(), FEET_WORN[id]())); S(`gear_${id}_cheer`, 200, 260, FEET_WORN[id]);
+  S(`gear_${id}_down`, 200, 260, () => hideBy(handMask() + flip(handMask()), FEET_WORN[id]()));
+}
+// jay_sad: hats, face items and chains follow the drooping head
+for (const id of Object.keys(HATS)) S(`gear_${id}_down`, 200, 260, () => g(SAD, HATS[id]()));
+for (const id of Object.keys(FACES)) S(`gear_${id}_down`, 200, 260, () => g(SAD, id === 'grill' ? TX(sh(GRILL_SAD, '#ffc21a', f('M104 121 C112 110 126 107 138 113 L138 124 L104 124 Z', '#e08a12') + l('M112.500 106 L115 115 M119.500 103 L120.500 113 M127 102 L127 112', '#8a4b08', 2), 4)) + spark(129, 107, 6) : FACES[id]()));
+for (const id of Object.keys(NECKS)) S(`gear_${id}_down`, 200, 260, () => behindHead(NECKS[id](worn), LOCS_L, SAD));
 
 /* icons: same art, framed and re-weighted for 100x100 */
 const at = (cx, cy, k, s) => g(`translate(${50 - cx * k} ${50 - cy * k}) scale(${k})`, s);
