@@ -43,8 +43,9 @@ const geo = (base, g, lv, n) => base * g ** lv * (g ** n - 1) / (g - 1);
 
 // ---- tuning -------------------------------------------------------------------------------------
 export const T = {
-  demand0: 12, demand1: 1.35, demand2: 1.3, demand3: 1.2, blockPrice: 1.029, hideoutPrice: 1.38, tip: .25,
-  bossMid0: 9, bossMid: 22, bossBig: 34, bossRamp: 25, bossTime: 30, bossIntro: 3.2, rematch: 8, rematchFled: 5, moveFirst: 4.5, moveGap: 6, moveTime: 2, counter: .05, poach: .08, stun: 2, swipe: .12, tapCap: 15, grudge: .05, grudgeMax: 8, critBase: .03, critMult: 8,
+  // Units a customer wants at the start of each 5-block stretch, and what each boss (every 5th block) needs. Baked by tools/calibrate.mjs.
+  demand: [12, 40, 160, 500, 1600, 5e3, 1.6e4, 5e4], bossNeed: [600, 4e3, 1.2e4, 6e4, 1.5e5, 6e5, 1.5e6, 6e6], demandIn: 1.12, demandIn0: 1.3, demandG: 3, blockPrice: 1.029, hideoutPrice: 1.38, tip: .25,
+  bossTime: 30, bossIntro: 3.2, rematch: 8, rematchFled: 5, moveFirst: 4.5, moveGap: 6, moveTime: 2, counter: .05, poach: .08, stun: 2, swipe: .12, tapCap: 15, grudge: .05, grudgeMax: 8, critBase: .03, critMult: 8,
   hypePerTap: .0068, hypeDecay: .06, feverTime: 10, feverPay: 3, feverUnits: 2,
   heatPerTap: .0009, heatIdle: .0008, warn: 3, lookMin: 3.5, lookMax: 6, copBlock: 4,
   cornerRate: .035, cornerCap: 4 * 3600, orderGap: 1500, orderPay: 2.2, featureGap: 4, stashHarvests: 12, offlineRate: .5, offlineHours: 8, prestigeBlock: 41, credBonus: .1,
@@ -185,15 +186,15 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   // ---- customers and bosses ----------------------------------------------------------------------
   const isBossBlock = (b = s.block) => b % 5 === 0;
   g.isBossBlock = isBossBlock;
-  // Three stretches: learning the ropes (blocks 1-10), the street years (11-20), then the long climb.
-  const demandAt = b => T.demand0 * T.demand1 ** Math.min(b - 1, 9) * T.demand2 ** clamp(b - 10, 0, 10) * T.demand3 ** Math.max(0, b - 20);
-  const bossSize = (b, big) => { const k = clamp((b - 5) / (T.bossRamp - 5), 0, 1), mid = T.bossMid0 + (T.bossMid - T.bossMid0) * k; return big ? mid * T.bossBig / T.bossMid : mid; };
-  g.district = (b = s.block) => { const i = Math.floor((b - 1) / 10); return D.DISTRICTS[i] || { name: D.DISTRICT_LOOP, ...pickBoss(i) }; };
+  // Table lookup, continued at a steady rate past its end.
+  const table = (t, i) => i < t.length ? t[i] : t[t.length - 1] * T.demandG ** (i - t.length + 1);
+  const demandAt = b => { const i = Math.floor((b - 1) / 5); return table(T.demand, i) * (i ? T.demandIn : T.demandIn0) ** ((b - 1) % 5); };
   const pickBoss = i => { const d = D.DISTRICTS[i % 8]; return { boss: d.boss, bossName: d.bossName + ' ' + 'II III IV V VI VII VIII IX X'.split(' ')[Math.min(8, Math.floor(i / 8) - 1)], taunt: d.taunt }; };
+  g.district = (b = s.block) => { const i = Math.floor((b - 1) / 10); return D.DISTRICTS[i] || { name: D.DISTRICT_LOOP, ...pickBoss(i) }; };
   g.bossInfo = (b = s.block) => {
     const big = b % 10 === 0, d = g.district(b), r = Math.floor(b / 10) % D.RIVALS.length;
     return { big, sprite: big ? d.boss : 'rival', name: big ? d.bossName : D.RIVALS[r], taunt: big ? d.taunt : D.RIVAL_TAUNTS[r % D.RIVAL_TAUNTS.length],
-      need: demandAt(b) * bossSize(b, big), time: T.bossTime + 3 * perk('timer') };
+      need: table(T.bossNeed, Math.floor(b / 5) - 1), time: T.bossTime + 3 * perk('timer') };
   };
   // 1.0 = should just about win at the speed this player really taps (s.tps is measured).
   g.readiness = () => {

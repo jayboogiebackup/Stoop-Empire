@@ -6,18 +6,20 @@ import { PLACES } from './art/places.js';
 import { PLANTS } from './art/plants.js';
 import { ICONS } from './art/icons.js';
 import { CUTSCENE_ART } from './art/cutscene_art.js';
+import { HOMES_ART } from './art/homes.js';
 import { HIDEOUTS } from './data.js';
 import { createGame } from './engine.js';
 import { computeLayout } from './layout.js';
 import { native } from './native.js';
 import { audio } from './audio.js';
 import { playIntro, playSkipTown } from './cutscene.js';
+import { playStory, hasScene } from './story/index.js';
 import { createStage } from './stage.js';
 import { createUI } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), query = new URLSearchParams(location.search);
-register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART);
+register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART, HOMES_ART);
 setPixelScale(Math.min(2, window.devicePixelRatio || 1));
 
 const game = createGame({ save: native.load() }), s = game.s;
@@ -26,18 +28,22 @@ let stage, ui, panel = 'mid', running = true, inCutscene = false, resetting = fa
 function relayout() {
   const box = app.getBoundingClientRect(), insets = native.insets();
   document.documentElement.style.setProperty('--sat', insets.top + 'px'); document.documentElement.style.setProperty('--sab', insets.bottom + 'px');
-  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, panel);
+  const l = computeLayout(Math.round(box.width), Math.round(box.height), insets, panel, host.shape());
   stage.resize(l); ui.resize(l);
 }
 const host = {
   audio, native,
+  // Which parts of the screen exist yet: a new game is only a street and a tin can.
+  shape: () => ({ panel: game.has('grow'), nav: game.has('jay'), slots: game.has('seeds') ? 2 : 1 }),
   setPanel(mode) { panel = mode; relayout(); }, // 'down' (grow room) | 'mid' | 'up'
   setExpanded(on) { host.setPanel(on ? 'up' : 'mid'); },
   get panel() { return panel; },
   save: () => { if (!resetting) native.save(game.serialize()); },
   reset() { resetting = true; native.wipe(); location.reload(); },
   importSave(text) { try { const o = JSON.parse(text); if (o.v !== 3) return false; resetting = true; o.time = Date.now(); native.save(JSON.stringify(o)); location.reload(); return true; } catch { return false; } },
+  relayout,
   replayIntro: () => cutscene(playIntro),
+  playStory: id => new Promise(done => { if (inCutscene || !hasScene(id)) return done(false); cutscene((el, o) => playStory(id, el, o), () => done(true)); }),
   skipTown: () => new Promise(done => { cutscene(playSkipTown, () => { const n = game.prestige(); host.save(); done(n); }); })
 };
 function applySettings() { audio.setSound(s.settings.sound); audio.setMusic(s.settings.music); native.setHaptics(s.settings.haptics); }
@@ -54,6 +60,18 @@ function mood(force) {
   if (force || m !== current) { current = m; audio.music(m); }
 }
 
+// Story: the engine names the next scene, we wait for a calm moment (nothing open, no finger down, no boss or cop) and play it once.
+let calmSince = 0, fingerDown = false;
+for (const [type, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) window.addEventListener(type, () => { fingerDown = on; if (!on) calmSince = performance.now(); }, { capture: true, passive: true });
+function storyTick(t) {
+  const id = game.storyReady(); if (!id || inCutscene) return;
+  if (ui.busy?.() || ui.modalOpen?.() || s.boss || s.cop) { calmSince = t; return; }
+  if (fingerDown || t - calmSince < 450) { if (t - (storyTick.since ??= t) < 6000) return; } // someone tapping non-stop still gets the scene after 6 s
+  storyTick.since = undefined;
+  if (!hasScene(id)) return game.storySeen(id);
+  cutscene((el, o) => playStory(id, el, o), () => { game.storySeen(id); host.save(); ui.storyDone?.(id); });
+}
+
 let last = 0, saveAt = 0, uiAt = 0;
 function frame(t) {
   if (!running) return;
@@ -62,7 +80,7 @@ function frame(t) {
   if (inCutscene) return;
   if (!ui.paused?.()) game.tick(dt);
   stage.frame(dt, t / 1000); ui.frame(dt);
-  if (t > uiAt) { uiAt = t + 100; ui.update(); mood(); }
+  if (t > uiAt) { uiAt = t + 100; ui.update(); mood(); storyTick(t); }
   if (t > saveAt) { saveAt = t + 10000; host.save(); }
 }
 let hiddenAt = 0;
@@ -85,7 +103,7 @@ async function boot() {
   await Promise.all([document.fonts?.ready, preload(['jay_idle', 'jay_sell', 'jay_blink', 'jay_hide', `bg_${bg}`, `home_${bg}`, `shelf_${bg}`, 'pot_p1', 'k1', 'k2', 'k3', 'fx_bill', 'fx_coin', 'logo'], 1)]);
   stage = createStage($('stage'), game, host); host.stage = stage;
   ui = createUI(app, game, host); host.ui = ui; stage.ui = ui;
-  relayout();
+  relayout(); game.on('feature', () => relayout());
   if (query.has('debug')) window.__game = { game, host, ids };
   $('boot').remove(); requestAnimationFrame(t => { last = t; saveAt = t + 10000; frame(t); });
   const start = () => { s.intro = true; host.save(); mood(true); ui.start?.(); };

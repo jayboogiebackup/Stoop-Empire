@@ -53,7 +53,7 @@ export function createKit(ui) {
     n.refresh = lv => {
       const k = amount(kind, i, lv), next = nextMilestone(lv), prev = MILESTONES.filter(x => x <= lv).pop() || 0, c = game.cost(kind, i, k), can = s.cash >= c;
       text(n._lv, lv ? 'LV ' + lv : ''); show(line, lv > 0); fill(bar, next ? (lv - prev) / (next - prev) : 1); cls(n, 'near', !!next && next - lv <= 3);
-      buy.set(money(c), can, lv === 0 ? (kind === 'crew' ? 'HIRE' : 'PLANT') : k > 1 ? '+' + fmt(k) : ''); cls(n, 'fresh', lv === 0 && can); cls(n, 'later', lv === 0 && !can);
+      buy.set(money(c), can, lv === 0 ? (kind === 'crew' ? 'HIRE' : 'GROW') : k > 1 ? '+' + fmt(k) : ''); cls(n, 'fresh', lv === 0 && can); cls(n, 'later', lv === 0 && !can);
       if (open === n) n._fresh?.();
     };
     return n;
@@ -66,13 +66,14 @@ export function createKit(ui) {
     const n = el('mhead'), k = press(el('mkey', `<i>${svg(icon)}</i><b></b><span></span>`), { sfx: false, tap: () => { if (k._to && k._to !== tab) { sfx('tab'); ui.openTab(k._to); } } }), kb = q(k, 'b'), ks = q(k, 'span');
     const amt = button('amtb', '<span></span>', { tap: () => { s.settings.buyN = AMOUNTS[(AMOUNTS.indexOf(s.settings.buyN) + 1) % 4]; bump(amt, 1.12); ui.update(); } }), at = q(amt, 'span'); amt.setAttribute('aria-label', 'Buy amount'); n.append(k, amt);
     n.refresh = () => {
-      const f = ui.balance?.(), bad = f && f.state !== 'ok', here = bad && f.to === tab; k._to = bad ? f.to : null;
+      const f = game.has('crew') && ui.balance?.(), bad = f && f.state !== 'ok', here = bad && f.to === tab; k._to = bad ? f.to : null; show(k, game.has('crew')); // one number, and only once there are two sides to balance
       cls(k, 'bad', bad && !here); text(kb, bad ? f.title : value()); text(ks, bad ? (here ? '' : 'FIX') : label);
       if (!AMOUNTS.includes(s.settings.buyN)) s.settings.buyN = 1; const v = s.settings.buyN;
-      show(amt, v !== 1 || s.jay >= 10 || s.stats.prestiges > 0 || s.pots.some(p => p.lv >= 10) || s.crew.some(x => x >= 10)); text(at, v ? 'x' + v : 'MAX'); cls(amt, 'on', v !== 1);
+if (!s.settings.multi && (v !== 1 || canTen())) s.settings.multi = true; show(amt, !!s.settings.multi); cls(n, 'bare', !s.settings.multi && !game.has('crew')); text(at, v ? 'x' + v : 'MAX'); cls(amt, 'on', v !== 1);
     };
     return n;
   }
+  const canTen = () => (game.has('grow') && s.cash >= game.cost('pot', 0, 10)) || (game.has('jay') && s.cash >= game.cost('jay', 0, 10));
   const flash = (r, msg) => { if (!r) return; anim(r, [{ transform: 'scale(1.04)', filter: 'brightness(1.8)' }, { transform: 'scale(1)', filter: 'none' }], 500); floater(r, msg, 'mil'); };
   // The single "what comes next" row.
   function teaser(icon, title, sub, tap) { const n = row({ icon, name: title, c: 'tease', tap }); text(n._st, sub); n._ic.append(el('mlock', svg('ic_lock'))); return n; }

@@ -1,5 +1,5 @@
 // Modal stack, celebration queue and the standard popups.
-import { el, q, text, cls, svg, button, press, anim, confetti, RAYS, has } from './dom.js';
+import { el, q, text, cls, svg, button, press, anim, confetti, swipe, RAYS, has } from './dom.js';
 import { fmt, money, time, VERSION } from '../engine.js';
 import { DAILY, CRATES } from '../data.js';
 import { rewardHtml } from './hud.js';
@@ -11,7 +11,7 @@ export function createPopups(ui, layer) {
     const n = el('modal ' + (o.cls || '')), m = { n, o, open: true, born: performance.now(), close(silent) { if (!m.open) return; m.open = false; stack.splice(stack.indexOf(m), 1); n.classList.add('bye'); setTimeout(() => n.remove(), 170); o.onClose?.(silent); } };
     n.append(content); press(n, { sfx: false, tap: () => { if (performance.now() - m.born < 350) return; if (o.tapAnywhere) o.tapAnywhere(); else if (o.closable && o.outside !== false) { sfx('click'); m.close(); } } });
     if (!o.tapAnywhere) content.addEventListener('pointerdown', e => { if (!e.target.closest('[data-b]') || e.target.closest('[data-b]') === n) e.stopPropagation(); });
-    layer.append(n); stack.push(m); anim(content, [{ transform: 'scale(.7) translateY(30px)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], 300, { easing: 'ease-out' }); return m;
+    layer.append(n); stack.push(m); anim(content, o.slide ? [{ transform: 'translateY(100%)' }, { transform: 'none' }] : [{ transform: 'scale(.8) translateY(20px)', opacity: 0 }, { transform: 'none', opacity: 1 }], o.slide ? 260 : 200, { easing: 'cubic-bezier(.2,.9,.3,1)' }); return m;
   }
   const later = f => { queue.push(f); };
   const pump = () => { if (!stack.length && !cele && !(ui.busy?.()) && !s.cop && !s.boss && queue.length) queue.shift()(); };
@@ -20,12 +20,12 @@ export function createPopups(ui, layer) {
 
   // --- celebrations: a card over the street that never blocks for long
   let cele = null;
-  function celebrate(o) { later(() => {
+  function celebrate(o) { (o.now ? f => queue.unshift(f) : later)(() => {
     const n = el('cele ' + (o.kind || ''), `${RAYS}<div class="cart">${o.art}</div><div class="ctx"><small>${o.small}</small><b>${o.title}</b><span>${o.text}</span></div>`);
-    let t; const done = () => { if (!cele) return; cele = null; clearTimeout(t); n.classList.add('bye'); setTimeout(() => n.remove(), 180); }; const born = performance.now();
-    press(n, { sfx: false, tap: () => { if (performance.now() - born < 300) return; done(); o.go?.(); } }); cele = { done }; layer.append(n); t = setTimeout(done, o.ms || 3200); sfx(o.sfx || 'unlock'); hap('success'); confetti(n, 26); anim(n, [{ transform: 'translateX(-50%) scale(.5)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.05)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%)', opacity: 1 }], 340, { easing: 'ease-out' });
+    let t; const done = () => { if (!cele) return; cele = null; clearTimeout(t); n.classList.add('bye'); setTimeout(() => n.remove(), 180); o.after?.(n); }; const born = performance.now();
+    press(n, { sfx: false, tap: () => { if (performance.now() - born < (o.hold || 300)) return; done(); o.go?.(); } }); swipe(n, 'lru', () => { if (cele?.done === done) { cele = null; clearTimeout(t); } n.remove(); o.after?.(n); }); cele = { done }; layer.append(n); t = setTimeout(done, o.ms || 3200); sfx(o.sfx || 'unlock'); hap('success'); confetti(n, 26); anim(n, [{ transform: 'translateX(-50%) scale(.5)', opacity: 0 }, { transform: 'translateX(-50%) scale(1.05)', opacity: 1, offset: .7 }, { transform: 'translateX(-50%)', opacity: 1 }], 340, { easing: 'ease-out' });
   }); }
-  function bossWin(e) { const b = e.boss; celebrate({ kind: 'win', art: svg(has(b.sprite + '_mad') ? b.sprite + '_mad' : b.sprite), small: 'TURF TAKEN', title: `${b.name} is out!`, text: rewardHtml({ cashValue: e.cash, tooth: e.tooth, crate: e.crate }), ms: 2500, sfx: 'cash_big', go: e.crate ? () => ui.openTab('drip', 'crates') : null }); }
+  function bossWin(e) { const b = e.boss; celebrate({ kind: 'win', art: svg(has(b.sprite + '_mad') ? b.sprite + '_mad' : b.sprite), small: 'TURF TAKEN', title: `${b.name} is out!`, text: rewardHtml({ cashValue: e.cash, tooth: e.tooth, crate: e.crate }), ms: 2400, sfx: 'cash_big', now: true }); }
 
   function offline() {
     const o = game.offline; if (!o) return; later(() => {
@@ -35,7 +35,7 @@ export function createPopups(ui, layer) {
       const b = q(c, '.bigcash b'), t0 = performance.now(); m.frame = () => { const k = Math.min(1, (performance.now() - t0) / 900); text(b, money(o.cash * k * (2 - k))); if (k === 1) m.frame = null; };
     });
   }
-  const dailyReady = () => s.quest >= 8 && game.dailyInfo().ready;
+  const dailyReady = () => ui.open('map') && game.dailyInfo().ready;
   function daily() {
     if (!dailyReady()) return; later(() => {
       const i = game.dailyInfo(); if (!i.ready) return; const c = cardEl('DAILY DROP', `<p>Come back every day. The pile gets bigger.</p><div class="days">${DAILY.map((r, k) => `<div class="day ${k < i.index ? 'got' : k === i.index ? 'now' : ''} ${k === 6 ? 'last' : ''}"><small>DAY ${k + 1}</small><div>${r.crate ? svg('crate_' + r.crate) : ''}${r.tooth ? svg('ic_tooth') : ''}</div><b>${r.crate && r.tooth ? `${CRATES[r.crate].name} + ${r.tooth}` : r.crate ? CRATES[r.crate].name : 'x' + r.tooth}</b>${k < i.index ? `<em>${svg('ic_check')}</em>` : ''}</div>`).join('')}</div>`, 'dailyc', 'magenta');
@@ -49,10 +49,16 @@ export function createPopups(ui, layer) {
   }
   function settings() {
     const c = cardEl('SETTINGS', '<div class="opts"></div>', 'setc'), box = q(c, '.opts'); let m; c.append(closeX(() => m));
-    const tog = (icon, name, sub, key) => { const n = press(el('opt', `<div class="oi">${svg(icon)}</div><div><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="sw"><i></i></div>`), { tap: () => { s.settings[key] = !s.settings[key]; host.applySettings?.(); cls(n, 'on', s.settings[key]); hap('light'); } }); cls(n, 'on', s.settings[key]); box.append(n); };
-    tog('ic_sound', 'Sound', '', 'sound'); tog('ic_music', 'Music', '', 'music'); tog('ic_tap', 'Vibration', '', 'haptics'); if (s.stats.bestBlock > 20) tog('ic_skull', 'Auto-boss', 'Crew starts fights they can win', 'autoBoss');
+    const tog = (icon, name, sub, key) => { const n = press(el('opt', `<div class="oi">${svg(icon)}</div><div><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="sw"><i></i></div>`), { tap: () => { s.settings[key] = !s.settings[key]; host.applySettings?.(); cls(n, 'on', s.settings[key]); hap('light'); ui.update(); } }); cls(n, 'on', s.settings[key]); box.append(n); };
+    tog('ic_sound', 'Sound', '', 'sound'); tog('ic_music', 'Music', '', 'music'); tog('ic_tap', 'Vibration', '', 'haptics'); tog('ic_hideout', 'Clean screen', 'Hide goal, skills and messages', 'clean'); if (s.stats.bestBlock > 20) tog('ic_skull', 'Auto-boss', 'Crew starts fights they can win', 'autoBoss');
     const g = el('sgrid'); g.append(button('cyan', '<span>REPLAY INTRO</span>', { tap: () => { m.close(); host.replayIntro?.(); } }), button('cyan', '<span>BACK UP SAVE</span>', { tap: exportSave }), button('cyan', '<span>LOAD SAVE</span>', { tap: importSave }), button('red', '<span>START OVER</span>', { tap: () => wipe(0) }));
     c.append(g, el('ver', `Stoop Empire ${VERSION}.0 · plays offline · it is all a cartoon`)); m = modal(c, { closable: true });
+  }
+  // Saves from before the story existed get one honest choice.
+  function legacy() {
+    const c = cardEl('NEW STORY', `<div class="offart small">${svg('jay_idle')}</div><p>The game now starts from <b>nothing</b>: one tin can, one street, and a story that opens up as you play.</p><p class="warn2">Starting fresh <b>deletes this save</b>: Block ${s.block}, ${money(s.cash)}, cred and drip.</p>`, 'wipec', 'magenta'); let m;
+    const b = el('btns'), keep = button('big green', '<span>KEEP MY SAVE</span>', { tap: () => { m.close(); host.save(); } }), fresh = button('big dark', '<span>START FRESH</span>', { tap: () => { if (fresh._sure) return host.reset(); fresh._sure = true; text(q(fresh, 'span'), 'SURE? TAP AGAIN'); cls(fresh, 'red', true); cls(fresh, 'dark', false); } });
+    b.append(fresh, keep); c.append(b); m = modal(c, { closable: true, outside: false });
   }
   const enc = x => 'STOOP3:' + btoa(unescape(encodeURIComponent(x))), dec = x => { x = x.trim(); if (!x.startsWith('STOOP3:')) return x; try { return decodeURIComponent(escape(atob(x.slice(7)))); } catch { return ''; } };
   function exportSave() {
@@ -68,5 +74,5 @@ export function createPopups(ui, layer) {
     const b = el('btns'); b.append(button('big green', '<span>KEEP PLAYING</span>', { tap: () => m.close() }), button('big red', `<span>${step ? 'DELETE IT ALL' : 'START OVER'}</span>`, { tap: () => { m.close(); if (step) host.reset(); else wipe(1); } })); if (step) b.append(b.firstChild); c.append(b); m = modal(c, { closable: true });
   }
   const top = () => stack[stack.length - 1];
-  return { modal, celebrate, bossWin, offline, daily, dailyReady, confirmSkip, settings, wipe, exportSave, pump, top, stack, queue, cele: () => cele, back() { const m = top(); if (m) { if (m.o.closable) m.close(); return true; } if (cele) { cele.done(); return true; } return false; }, frame() { top()?.frame?.(); } };
+  return { modal, legacy, celebrate, bossWin, offline, daily, dailyReady, confirmSkip, settings, wipe, exportSave, pump, top, stack, queue, cele: () => cele, back() { const m = top(); if (m) { if (m.o.closable) m.close(); return true; } if (cele) { cele.done(); return true; } return false; }, frame() { top()?.frame?.(); } };
 }

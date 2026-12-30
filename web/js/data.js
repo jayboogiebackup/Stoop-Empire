@@ -1,7 +1,7 @@
 // All tunable content lives here. No logic.
 export const PRODUCTS = [
   // id, name, base cost, cost growth, grow seconds, units per level, unit value, flavour
-  { id:'p1', name:'Ditch Weed',    pot:'Tin Can',        cost:15, growth:1.24, time:4,  units:5, value:1,     color:'#7bbf3a', blurb:'Tastes like a lawnmower.' },
+  { id:'p1', name:'Ditch Weed',    pot:'Tin Can',        cost:25, growth:1.22, time:4,  units:5, value:1,     color:'#7bbf3a', blurb:'Tastes like a lawnmower.' },
   { id:'p2', name:'Bodega Haze',   pot:'Coffee Tub',     cost:700, growth:1.24, time:6,  units:12, value:1.8,     color:'#4fd13e', blurb:'Comes with a free cat hair.' },
   { id:'p3', name:'Purple Stoop',  pot:'Paint Bucket',   cost:5e4, growth:1.24, time:9,  units:36, value:4.5,    color:'#a45bff', blurb:'Sit down before you stand up.' },
   { id:'p4', name:'Sour Landlord', pot:'Bathtub Corner', cost:4e6, growth:1.24, time:13, units:110, value:12,   color:'#d7e83a', blurb:'Hits on the first of the month.' },
@@ -13,7 +13,7 @@ export const PRODUCTS = [
 
 export const CREW = [
   // sell = units per second per level
-  { id:'c1', block:3, name:'Mo',              cost:120, growth:1.24, sell:1,   blurb:'Best friend. Works for snacks.' },
+  { id:'c1', block:3, name:'Mo',              cost:350, growth:1.24, sell:1,   blurb:'Best friend. Works for snacks.' },
   { id:'c2', block:12, name:'Grandma Pearl',   cost:1e4, growth:1.24, sell:2.2, blurb:'Nobody searches the purse.' },
   { id:'c3', block:17, name:'Taco Cart Flaco', cost:3.2e5, growth:1.24, sell:5,   blurb:'Ask for the "green sauce".' },
   { id:'c4', block:22, name:'Ice Cream Terry', cost:1.1e7, growth:1.24, sell:11,  blurb:'The jingle is a code.' },
@@ -23,7 +23,7 @@ export const CREW = [
   { id:'c8', block:60, name:'HUSTLE-BOT 9000', cost:3e13, growth:1.24, sell:280, blurb:'BEEP. FIRST ONE IS FREE. BOOP.' }
 ];
 
-export const JAY = { cost:20, growth:1.17 };
+export const JAY = { cost:45, growth:1.17 };
 export const MILESTONES = [25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
 
 // The climb. Every home opens when a district boss falls, and every move is a cutscene.

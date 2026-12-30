@@ -54,6 +54,31 @@ export function confetti(host, n = 26) {
   for (let i = 0; i < n; i++) { const x = el('', '', 'i'), a = Math.random() * 6.28, d = 90 + Math.random() * 150; x.style.cssText = `background:${c[i % 6]};--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d - 60).toFixed(0)}px;--r:${(Math.random() * 900 - 450).toFixed(0)}deg;animation-delay:${(Math.random() * .1).toFixed(2)}s`; box.append(x); }
   host.append(box); setTimeout(() => box.remove(), 1500);
 }
+// Swipe a floating thing away. dirs: any of 'l','r','u'. It follows the finger, then flies off (away(dir)) or springs back.
+// Uses the `translate` property, so it never fights a transform animation on the same node.
+export function swipe(n, dirs, away) {
+  let d = null; n.style.touchAction = 'none';
+  n.addEventListener('pointerdown', e => { if (!e.button) d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, ax: '', v: 0 }; });
+  window.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.ax) { if (Math.hypot(dx, dy) < 8) return; d.ax = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; }
+    const raw = d.ax === 'x' ? dx : dy, dir = d.ax === 'x' ? (dx < 0 ? 'l' : 'r') : dy < 0 ? 'u' : 'd', ok = dirs.includes(dir), v = ok ? raw : raw * .18; d.dir = ok ? dir : ''; d.v = v;
+    n.style.translate = d.ax === 'x' ? `${v}px 0` : `0 ${v}px`; n.style.opacity = ok ? Math.max(.35, 1 - Math.abs(v) / 260) : '';
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (!p.ax) return; const fast = Math.abs(p.v) / Math.max(16, e.timeStamp - p.t) > .45, go = p.dir && e.type === 'pointerup' && (Math.abs(p.v) > 44 || (fast && Math.abs(p.v) > 14));
+    const from = n.style.translate, far = p.dir === 'l' ? '-110% 0' : p.dir === 'r' ? '110% 0' : '0 -160%', reset = () => { n.style.translate = ''; n.style.opacity = ''; };
+    if (!go) { reset(); anim(n, [{ translate: from }, { translate: '0 0' }], 220); return; }
+    const a = anim(n, [{ translate: from, opacity: 1 }, { translate: far, opacity: 0 }], 140, { easing: 'ease-in', fill: 'forwards' }); a.finished.catch(() => {}).then(() => { away(p.dir); reset(); a.cancel(); });
+  };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); return n;
+}
+// Small things the player told us (stowed icons, seen dots), kept outside the save.
+export const memo = { get(k, d) { try { return JSON.parse(localStorage.getItem('stoop_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('stoop_' + k, JSON.stringify(v)); } catch { /* optional */ } } };
+// Two icons the sprite sheet does not have.
+const wrap = x => `<svg class="spr" viewBox="0 0 100 100"><g stroke="#1d1030" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">${x}</g></svg>`;
+export const MAP_ICON = wrap('<path d="M8 24l28-10v64L8 88z" fill="#8fe06a"/><path d="M36 14l28 10v64L36 78z" fill="#fff3d6"/><path d="M64 24l28-10v64L64 88z" fill="#5fc9f0"/><path d="M18 66c10-14 18 4 30-10" fill="none" stroke="#ff8a2b" stroke-dasharray="8 8"/><path d="M68 62c-13-15-16-22-16-29a16 16 0 0 1 32 0c0 7-3 14-16 29z" fill="#ff4b6b"/><circle cx="68" cy="33" r="5.5" fill="#fff"/>');
+export const PHONE_ICON = wrap('<rect x="26" y="6" width="50" height="88" rx="10" fill="#3a2a5c"/><rect x="34" y="18" width="34" height="58" rx="3" fill="#7fe8ff"/><path d="M39 28h24v14H50l-7 7v-7h-4z" fill="#fff"/><path d="M46 56h17v10H46z" fill="#5fd43a" stroke-width="4"/><path d="M46 85h10" fill="none" stroke="#fff"/>');
 // Horizontal segmented control. items: [[value, label]], returns node with .set(v)
 export function segments(items, onPick, c = '') {
   const n = el('seg ' + c), map = new Map();

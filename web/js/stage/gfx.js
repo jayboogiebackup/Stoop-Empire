@@ -1,5 +1,6 @@
 // Drawing primitives for the stage: final-size sprite cache, glyph-atlas text, procedural textures, camera.
 import { get, has, dataUri, bitmap } from '../sprites.js';
+import { RANT, GRAB } from './moves.js';
 
 export const INK = '#1d1030';
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -61,6 +62,16 @@ export function createGfx(canvas) {
   };
   G.warm = (ids, scale) => { for (const id of ids) G.spr(id, scale); };
   G.forget = id => cache.delete(id);
+  // Painted area of a character sprite in its own units { top, left, right }, measured once from the bitmap. Heads differ in height a lot.
+  const boxes = new Map(), full = { top: 6, left: 20, right: 180 };
+  G.box = id => {
+    let b = boxes.get(id); if (b) return b; const e = cache.get(id)?.find(x => x.bmp); if (!e) return full;
+    const w = 50, h = Math.round(50 * e.h / e.w), c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(e.bmp, 0, 0, w, h); const d = k.getImageData(0, 0, w, h).data;
+    let top = h, l = w, r = 0; for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 90) { n++; if (x < l) l = x; if (x > r) r = x; } if (n > 2 && y < top) top = y; }
+    boxes.set(id, b = { top: top * e.h / h, left: l * e.w / w, right: (r + 1) * e.w / w }); return b;
+  };
+  // Darker copy of a sprite for people standing further back.
+  G.back = e => !e?.res ? e : G.tex('back' + e.id + e.res.toFixed(2), e.w, e.h, (k, w, h) => { k.drawImage(e.bmp, 0, 0, w, h); k.globalCompositeOperation = 'source-atop'; k.fillStyle = '#2a145080'; k.fillRect(0, 0, w, h); }, e.res * .7);
   G.flush = () => { cache = new Map(); texs.clear(); atlases.clear(); };
 
   // ---- drawing with the camera ------------------------------------------------------------------
@@ -106,6 +117,8 @@ export function createGfx(canvas) {
     streak: [120, 6, k => { const g = k.createLinearGradient(0, 0, 120, 0); g.addColorStop(0, '#ffffff00'); g.addColorStop(.7, '#ffffffd0'); g.addColorStop(1, '#ffffff'); k.fillStyle = g; k.beginPath(); k.ellipse(60, 3, 60, 3, 0, 0, 7); k.fill(); }],
     bubble: [72, 78, k => { const c = [[27, 30, 19], [45, 27, 20], [50, 42, 15], [34, 44, 16], [20, 41, 12]]; k.fillStyle = INK; for (const [x, y, r] of c) { k.beginPath(); k.arc(x, y, r + 3.5, 0, 7); k.fill(); } k.beginPath(); k.arc(14, 62, 8, 0, 7); k.fill(); k.beginPath(); k.arc(5, 72, 4.6, 0, 7); k.fill(); k.fillStyle = '#fff'; for (const [x, y, r] of c) { k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); } k.beginPath(); k.arc(14, 62, 5, 0, 7); k.fill(); k.beginPath(); k.arc(5, 72, 2.2, 0, 7); k.fill(); }],
     hand: [64, 76, k => { const p = () => { k.beginPath(); k.moveTo(24, 6); k.bezierCurveTo(32, 4, 35, 10, 35, 15); k.lineTo(36, 32); k.bezierCurveTo(44, 29, 47, 33, 47, 36); k.bezierCurveTo(54, 34, 58, 39, 58, 45); k.lineTo(57, 57); k.bezierCurveTo(55, 72, 30, 76, 22, 66); k.lineTo(7, 47); k.bezierCurveTo(4, 41, 11, 37, 16, 41); k.lineTo(20, 44); k.lineTo(18, 14); k.bezierCurveTo(18, 9, 20, 7, 24, 6); k.closePath(); }; p(); k.strokeStyle = INK; k.lineWidth = 9; k.stroke(); p(); k.fillStyle = '#fff'; k.fill(); k.strokeStyle = INK; k.lineWidth = 3; for (const [x, y] of [[36, 34], [47, 38]]) { k.beginPath(); k.moveTo(x, y); k.lineTo(x, y + 9); k.stroke(); } k.fillStyle = '#d9cdf2'; k.beginPath(); k.ellipse(40, 65, 14, 5, -.2, 0, 7); k.fill(); }],
+    chip: [22, 22, k => { k.beginPath(); k.moveTo(3, 6); k.lineTo(18, 3); k.lineTo(14, 19); k.closePath(); k.strokeStyle = INK; k.lineWidth = 4; k.stroke(); k.fillStyle = '#fff'; k.fill(); }],
+    rant: [100, 100, RANT], grab: [100, 100, GRAB],
     cone: [260, 170, k => { const g = k.createLinearGradient(260, 0, 0, 0); g.addColorStop(0, '#fff6b0e6'); g.addColorStop(.6, '#ffe98070'); g.addColorStop(1, '#ffe98000'); k.fillStyle = g; k.beginPath(); k.moveTo(258, 80); k.lineTo(0, 0); k.quadraticCurveTo(-14, 85, 0, 170); k.lineTo(258, 90); k.fill(); }]
   };
   const PUFF = [[20, 34, 14], [34, 24, 15], [42, 36, 13], [30, 40, 13]];

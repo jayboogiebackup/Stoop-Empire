@@ -2,7 +2,7 @@
 import { createGame, fmt } from '../web/js/engine.js';
 import * as D from '../web/js/data.js';
 export function rngOf(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep, hook, eager = false, skill = .7, days = null }) {
+export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep, hook, eager = false, skill = .7, days = null, stop = null }) {
   let ms = 1.7e12; const g = createGame({ now: () => ms, rng: rngOf(seed) }); const s = g.s, marks = []; let gapStart = 0, worst = [0, 0], lastBuy = 0, bossTry = 0, tapAcc = 0;
   const mark = t => { marks.push([s.clock, t]); log(`${(s.clock / 60).toFixed(1).padStart(6)}m  ${t}  cash=${fmt(s.cash)} inc=${fmt(g.idleIncome())}/s rec=${fmt(g.recent())} prod=${fmt(g.prodRate())} sell=${fmt(g.crewRate())} tap=${fmt(g.tapPower())}`); };
   g.on('buy', e => { const gap = s.clock - lastBuy; if (gap > worst[0]) worst = [gap, s.clock]; lastBuy = s.clock; if (e.first && e.kind !== 'up' && e.kind !== 'perk') mark(`FIRST ${e.kind} ${e.i}`); });
@@ -13,7 +13,7 @@ export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty =
   let played = 0, left = days ? days.sessions[0] * 60 : Infinity, ix = 0; g.active = () => played / 60;
   while (days ? played < minutes * 60 : s.clock < minutes * 60) {
     played += dt; if ((left -= dt) <= 0) { const gap = days.gaps[ix % days.gaps.length] * 3600; ix++; left = days.sessions[ix % days.sessions.length] * 60; if (s.boss) g.flee(); ms += gap * 1000; if (g.applyOffline(gap)) g.collectOffline(); lastBuy = s.clock; bossTry = 0; }
-    ms += dt * 1000; g.tick(dt); onStep?.(g);
+    ms += dt * 1000; g.tick(dt); onStep?.(g); if (stop?.(g)) break;
     const active = (s.clock % 60) < 60 * duty;
     if (s.boss?.move && react && s.boss.move.t < react) { g.counter(); react = 0; }
     if (active || s.boss) {
@@ -33,7 +33,7 @@ export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty =
           if (g.canBuy('hideout')) { g.buy('hideout'); continue; }
           const up = g.upgrades()[0]; if (up && g.canBuy('up', up.id)) { g.buy('up', up.id); continue; }
           const taps = tps * (s.stock.some(x => x > 0) ? .8 : .3) * g.tapPower(), sellR = g.crewRate() + taps, prod = g.prodRate();
-          const opts = []; const push = (k, i, v) => { if (v > 0) opts.push({ k, i, c: g.cost(k, i), v }); }; const top = Math.max(...s.pots.map((p, i) => p.lv ? g.price(i) : 0));
+          const opts = []; const open = (k, i) => k === 'pot' ? (i ? g.has('seeds') : g.has('grow')) : g.has(k === 'jay' ? 'jay' : k); const push = (k, i, v) => { if (v > 0 && open(k, i)) opts.push({ k, i, c: g.cost(k, i), v }); }; const top = Math.max(...s.pots.map((p, i) => p.lv ? g.price(i) : 0));
           for (let i = 0; i < g.potSlots(); i++) { if (i && !s.pots[i - 1].lv) break; const cur = s.pots[i].lv ? g.potYield(i) / g.potTime(i) : 0, one = D.PRODUCTS[i].units / g.potTime(i) * (cur ? cur / (D.PRODUCTS[i].units * s.pots[i].lv / g.potTime(i)) : g.mults().yield); const near = D.MILESTONES.some(m => m > s.pots[i].lv && m - s.pots[i].lv <= 4) ? 3 : 1; push('pot', i, one * g.price(i) * near * (prod < sellR * 1.3 || g.price(i) >= top ? 1 : .1)); if (s.pots[i].lv && !s.pots[i].auto) push('auto', i, cur * g.price(i) * .8); }
           for (let i = 0; i < 8; i++) if (g.crewVisible(i)) { const one = (s.crew[i] ? g.crewSell(i) / s.crew[i] : D.CREW[i].sell * g.mults().crew); const near = D.MILESTONES.some(m => m > s.crew[i] && m - s.crew[i] <= 4) ? 3 : 1; push('crew', i, one * top * .7 * near * (sellR < prod * 1.3 ? 1 : .12)); }
           push('jay', 0, taps / s.jay * top * .7 * (sellR < prod * 1.3 ? 1 : .15));

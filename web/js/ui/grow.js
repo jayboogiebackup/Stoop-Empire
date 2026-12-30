@@ -4,10 +4,8 @@ import { fmt, money } from '../engine.js';
 import { PRODUCTS, CREW, HIDEOUTS, UPGRADES } from '../data.js';
 import { packet } from './plants.js';
 
-const GEAR = svg('ic_auto', 'inl');
-
 export function createGrow(ui, kit) {
-  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [];
+  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl');
   PRODUCTS.forEach((d, i) => {
     const r = kit.levelRow('pot', i, { icon: 'bag_' + d.id, name: d.name, detail(more) {
       const f = kit.facts(['Grows', 'Sells for', 'Stash', 'Next bonus']), acts = el('macts'); more.append(el('mblurb', d.blurb), f, acts); r._facts = f;
@@ -15,20 +13,20 @@ export function createGrow(ui, kit) {
       r._swap = button('wide-b cyan', `${svg('ic_heat')}<span>PUT IN HOTBAR</span>`, { sfx: false, tap: () => ui.plants.pick(i) }); acts.append(r._auto, r._swap);
     }, fresh() {
       const p = s.pots[i], k = game.potInfo(i), c = game.cost('auto', i); r._facts.set(`${fmt(k.yield / k.time)}/s`, money(k.price), p.lv ? `${fmt(Math.floor(k.stock))} / ${fmt(k.cap)}` : 'Empty', r.next());
-      show(r._auto, p.lv > 0 && !p.auto); text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); show(r._swap, p.lv > 0 && !game.isHot(i));
+      show(r._auto, game.has('auto') && p.lv > 0 && !p.auto); text(r._ac, money(c)); cls(r._auto, 'can', s.cash >= c); show(r._swap, p.lv > 0 && !game.isHot(i));
     } });
     r._hot = el('mhot', svg('ic_heat')); r._offer = el('moffer', svg('ic_auto')); r._ic.append(r._hot, r._offer); if (i) { r._pkt = el('mpkt', packet(i)); r._ic.append(r._pkt); }
     r.hidden = true; rows.push(r); body.append(r);
   });
   const next = el(''); body.append(next); let tKey = '';
   function update() {
-    head.refresh(); const slots = game.potSlots(); let last = -1, unowned = false;
+    head.refresh(); const slots = game.potSlots(), seeds = game.has('seeds'), plants = s.pots.filter(p => p.lv).length; let last = -1, unowned = false;
     for (let i = 0; i < 8; i++) {
-      const p = s.pots[i], vis = i < slots && (i === 0 || s.pots[i - 1].lv > 0 || p.lv > 0), r = rows[i]; show(r, vis); if (!vis) continue; last = i; unowned ||= !p.lv;
-      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? GEAR : ''}${money(k.yield / k.time * k.price)}/s`);
-      show(r._hot, p.lv > 0 && game.isHot(i)); show(r._offer, game.canBuy('auto', i)); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
+      const p = s.pots[i], vis = i === 0 || (i < slots && (p.lv > 0 || (seeds && s.pots[i - 1].lv > 0))), r = rows[i]; show(r, vis); if (!vis) continue; last = i; unowned ||= !p.lv;
+      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : ''}${money(k.yield / k.time * k.price)}/s`);
+      show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, game.canBuy('auto', i)); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
     }
-    const nx = last + 1, key = nx > 7 || unowned ? '' : nx + ':' + (nx < slots);
+    const nx = last + 1, key = nx > 7 || unowned || !seeds || nx < slots || !game.has('home') ? '' : String(nx);
     if (key !== tKey && !pressing()) {
       tKey = key; next.replaceChildren();
       if (key) { const need = HIDEOUTS.find(h => h.pots > nx); next.append(kit.teaser('bag_' + PRODUCTS[nx].id, 'Next plant', `Needs room: ${need.name}`, () => { ui.openTab('empire', 'home'); })); }
@@ -57,6 +55,7 @@ export function createCrew(ui, kit) {
     const r = kit.levelRow('crew', i, { icon: d.id + '_head', name: d.name, detail(more) { r._facts = kit.facts(['Sells', 'Share of crew', 'Next bonus']); more.append(el('mblurb', d.blurb), r._facts); }, fresh() { const v = game.crewSell(i), t = game.crewRate(); r._facts.set(`${fmt(v)}/s`, t ? `${Math.round(Math.min(1, v / t) * 100)}%` : '0%', r.next()); } });
     r.hidden = true; body.append(r); return r;
   });
+  const met = s.settings.met ||= []; // people get an entrance the first time you see them
   function update() {
     head.refresh();
     const ups = game.upgrades(), ids = new Set(ups.map(u => u.id));
@@ -64,7 +63,7 @@ export function createCrew(ui, kit) {
     for (const u of ups) { let n = tiles.get(u.id); if (!n) { n = tile(u); const after = [...tiles.values()].filter(x => x._u.cost > u.cost).sort((a, b) => a._u.cost - b._u.cost)[0]; tiles.set(u.id, n); strip.insertBefore(n, after || null); anim(n, [{ transform: 'scale(.3)' }, { transform: 'none' }], 260); } cls(n, 'can', s.cash >= u.cost); }
     show(wrap, ups.length > 0); if (cur) { const c = game.cost('up', cur); buy.set(money(c), s.cash >= c); }
     jay.refresh(s.jay); text(jay._st, `${fmt(game.tapPower())} per tap`);
-    CREW.forEach((d, i) => { const v = game.crewVisible(i), r = rows[i]; show(r, v); if (!v) return; r.refresh(s.crew[i]); text(r._st, s.crew[i] ? `${fmt(game.crewSell(i))}/s` : 'Sells while you nap'); });
+    CREW.forEach((d, i) => { const v = game.crewVisible(i), r = rows[i]; show(r, v); if (!v) return; r.refresh(s.crew[i]); text(r._st, s.crew[i] ? `${fmt(game.crewSell(i))}/s` : d.blurb); if (!s.crew[i] && !met.includes(d.id)) { met.push(d.id); r._new = true; cls(r, 'newp', true); r.scrollIntoView({ block: 'nearest' }); } else if (r._new && s.crew[i]) { r._new = false; cls(r, 'newp', false); } });
   }
   const dot = () => game.upgrades().some(u => s.cash >= u.cost) || CREW.some((_, i) => !s.crew[i] && game.canBuy('crew', i));
   return { id: 'crew', head, body, update, dot, rows, jay, target: st => st === 'jay' ? jay._buy : st === 'crewKinds' ? rows.find((r, i) => !s.crew[i])?._buy : st.startsWith('crew') ? rows[+st.slice(4)]._buy : null };

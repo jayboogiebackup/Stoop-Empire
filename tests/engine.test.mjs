@@ -5,16 +5,37 @@ import * as D from '../web/js/data.js';
 
 export function rngOf(seed) { let a = seed; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clock = { ms: 1.7e12 };
-const make = (save, seed = 7) => createGame({ now: () => clock.ms, rng: rngOf(seed), save });
+const fresh = (save, seed = 7) => createGame({ now: () => clock.ms, rng: rngOf(seed), save });
+const make = (save, seed) => { const g = fresh(save, seed); if (!save) g.debug.openAll(); return g; }; // everything unlocked
 const run = (g, sec, dt = .1, each) => { for (let t = 0; t < sec; t += dt) { clock.ms += dt * 1000; g.tick(dt); each?.(); } };
 const rich = g => { g.s.cash = 1e40; return g; };
 
 test('first plant, first harvest, first sale', () => {
-  const g = make(); g.tick(.1);
-  assert.equal(g.tap().reason, 'empty');
+  const g = fresh(); g.tick(.1);
+  assert.equal(g.tap().reason, 'locked'); assert.equal(g.s.cust, null);
   assert.equal(g.tapPot(0), 'plant'); assert.equal(g.tapPot(0), 'grow'); run(g, 5);
   assert.equal(g.tapPot(0), 'harvest'); assert.ok(g.s.stock[0] > 0);
-  const r = g.tap(); assert.ok(r.ok && r.cash > 0 && g.s.cash > 0); assert.equal(g.tapPot(5), null);
+  run(g, 1); assert.ok(g.has('sell') && g.s.cust); const r = g.tap(); assert.ok(r.ok && r.cash > 0 && g.s.cash > 0); assert.equal(g.tapPot(5), null);
+});
+test('a new game opens one thing at a time, and nothing shows before its turn', () => {
+  const g = fresh(), order = []; g.on('feature', e => order.push(e.f.id)); assert.deepEqual(g.s.open, []);
+  for (const k of ['pot', 'jay', 'crew', 'hideout', 'auto']) { g.s.cash = 1e9; assert.equal(g.canBuy(k, 0), false, k); } g.s.cash = 0;
+  assert.equal(g.upgrades().length, 0); assert.ok(!g.crewVisible(0)); assert.ok(!g.marketOpen() && !g.labOpen()); assert.equal(g.storyReady(), null);
+  let last = 0; g.on('feature', () => { assert.ok(g.s.clock >= last, 'one card at a time'); last = g.s.clock; });
+  run(g, 600, .1, () => { g.s.stock[0] = Math.max(g.s.stock[0], 50); g.s.stats.harvests ||= 1; g.tap(); g.buy('pot', 0); if (g.s.jay < 30) g.buy('jay'); });
+  const want = ['sell', 'cash', 'grow', 'jay', 'goals', 'blocks', 'crew']; assert.deepEqual(order.filter(x => want.includes(x)), want); assert.ok(!g.has('map') && !g.has('lab') && !g.has('market'));
+  assert.equal(g.storyReady(), 'mo'); g.storySeen('mo'); assert.notEqual(g.storyReady(), 'mo');
+  assert.deepEqual(fresh(g.serialize()).s.open, g.s.open); for (const f of D.FEATURES) assert.equal(typeof g.value(f.need[0]), 'number', f.id); for (const f of D.STORY) assert.equal(typeof g.value(f.need[0]), 'number', f.id);
+});
+test('corners fill over hours and pay once; phone orders deliver in parts, pay well and expire quietly', () => {
+  const g = make(); g.s.block = 11; g.s.stats.bestBlock = 11; g.s.corners = { 5: g.s.clock, 10: g.s.clock }; assert.equal(g.collectCorner(5), 0); run(g, 7200, .5); const [c] = g.corners(); assert.ok(c.fill > .45 && c.fill < .55 && c.cash > 0);
+  const cash = g.s.cash; assert.ok(g.collectCorner(5) > 0); assert.ok(g.s.cash > cash); assert.equal(g.collectCorner(5), 0); assert.equal(g.collectCorner(15), 0);
+  assert.ok(g.s.orders.length); const o = g.s.orders[0]; g.s.stock[o.p] = o.units / 2; let r = g.deliver(o.id); assert.ok(r && !r.done); assert.equal(g.s.stock[o.p], 0); assert.equal(g.deliver(o.id), null); g.s.stock[o.p] = o.units * 2; const t = g.s.teeth; r = g.deliver(o.id); assert.ok(r.done && r.cash > o.units * g.price(o.p) * 1.5); assert.ok(g.s.teeth > t); assert.equal(g.deliver(o.id), null);
+  g.s.orders = [{ ...o, id: 'late', until: g.s.clock + 1 }]; let gone = 0; g.on('ordergone', () => gone++); run(g, 3); assert.equal(gone, 1);
+});
+test('a save from before the story keeps everything it had earned', () => {
+  const o = JSON.parse(rich(make()).serialize()); delete o.open; delete o.seen; delete o.corners; o.block = 23; o.hideout = 2; o.stats.bestBlock = 23; o.stats.bestHideout = 2; o.stats.served = 300; o.stats.harvests = 50; o.jay = 40; o.pots[0].lv = 40; const g = fresh(JSON.stringify(o));
+  assert.ok(g.legacy); for (const f of ['grow', 'crew', 'map', 'market', 'phone']) assert.ok(g.has(f), f); assert.ok(!g.has('lab')); assert.equal(g.storyReady(), null); assert.deepEqual(Object.keys(g.s.corners), ['5', '10', '15', '20']);
 });
 test('stock is never oversold or negative, cash never negative', () => {
   const g = make(); const rnd = rngOf(3); g.s.pots[0].on = true; let sold = 0; g.on('sell', e => sold += e.units);
@@ -28,10 +49,10 @@ test('ten customers clear a block and block 5 needs a boss win', () => {
   g.s.cop = null; assert.ok(g.challenge()); assert.equal(g.tap().reason, 'intro'); run(g, g.bossInfo().time + T.bossIntro - .5); assert.ok(g.s.boss, 'intro must not eat into the clock'); run(g, 1.5); assert.equal(g.s.boss, null); assert.equal(g.s.block, 5);
   assert.equal(g.s.rematch, T.rematch); assert.equal(g.challenge(), false, 'must farm before a rematch'); assert.ok(g.grudge() > 0); let ready = 0; g.on('rematchready', () => ready++);
   for (let k = 0; k < 4000 && g.s.rematch; k++) { g.s.stock[0] = 1e5; g.s.cop = null; g.tick(.1); g.tap(); } assert.equal(ready, 1); assert.equal(g.s.block, 5);
-  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e5; g.tick(.1); g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
+  g.s.cop = null; assert.ok(g.challenge()); run(g, T.bossIntro + .1); while (g.s.boss) { g.s.stock[0] = 1e6; g.s.jay = 500; g.tick(.1); g.tap(); } assert.equal(g.s.block, 6); assert.equal(g.s.crates.common, 1); assert.equal(BLOCK_SIZE, 10);
 });
 test('bulk cost equals the sum of singles and max is exact', () => {
-  const g = make(); let sum = 0; for (let n = 0; n < 10; n++) { sum += D.PRODUCTS[0].cost * D.PRODUCTS[0].growth ** (1 + n); } assert.ok(Math.abs(g.cost('pot', 0, 10) - sum) < 2);
+  const g = make(); let sum = 0; for (let n = 0; n < 10; n++) { sum += D.PRODUCTS[0].cost * D.PRODUCTS[0].growth ** (1 + n); } assert.ok(Math.abs(g.cost('pot', 0, 10) - sum) < 6);
   g.s.cash = 12345; const n = g.maxBuy('pot', 0); assert.ok(g.cost('pot', 0, n) <= 12345 && g.cost('pot', 0, n + 1) > 12345); assert.ok(g.buy('pot', 0, 'max')); assert.equal(g.s.pots[0].lv, 1 + n); assert.ok(!g.buy('hideout'));
 });
 test('busted only when tapping in view; hiding pays', () => {
@@ -40,7 +61,7 @@ test('busted only when tapping in view; hiding pays', () => {
   cop(() => g.hide(true)); assert.deepEqual([smooth, busted], [1, 0]); cop(() => {}); assert.deepEqual([smooth, busted], [1, 0]); cop(() => g.tap()); assert.deepEqual([smooth, busted], [1, 1]);
 });
 test('automation earns, and offline pays the advertised share with a cap', () => {
-  const g = make(); g.s.cash = 1e9; g.buy('pot', 0, 20); g.buy('auto', 0); g.buy('crew', 0, 20); g.s.cash = 0; run(g, 120); assert.ok(g.s.cash > 0);
+  const g = make(); g.s.cash = 1e9; g.buy('pot', 0, 20); g.buy('auto', 0); g.s.stats.bestBlock = 3; g.buy('crew', 0, 20); g.s.cash = 0; run(g, 120); assert.ok(g.s.cash > 0);
   const rate = g.idleIncome(); assert.ok(rate > 0); const save = g.serialize(); clock.ms += 3600e3; const h = make(save); assert.ok(h.offline); assert.ok(Math.abs(h.offline.cash / (rate * 3600 * T.offlineRate) - 1) < .02);
   const before = h.s.cash; h.collectOffline(); assert.ok(h.s.cash > before); assert.equal(h.collectOffline(), 0); const late = h.serialize(); clock.ms += 1e9; assert.equal(make(late).offline.counted, 8 * 3600);
 });
@@ -52,7 +73,7 @@ test('save round-trips and damaged saves cannot poison the game', () => {
   assert.equal(sanitize({ v: 2 }, 0), null);
 });
 test('lab: mixes discover, improve and never downgrade; secrets are reachable', () => {
-  const g = rich(make()); g.s.stats.bestHideout = 2; g.s.stats.bestBlock = 60; g.s.lab = 3; const r = D.RECIPES[0];
+  const g = rich(make()); g.s.stats.bestHideout = 3; g.s.stats.bestBlock = 62; g.s.lab = 3; const r = D.RECIPES[0];
   const a = g.cook(0, r.ing, 1); assert.ok(a.isNew && a.secret && a.better); const m = g.s.mix[0].mult; const b = g.cook(0, ['cola'], 0); assert.ok(!b.better); assert.equal(g.s.mix[0].mult, m); assert.equal(g.cook(7, ['cola']), null); assert.equal(g.cook(0, []), null);
   for (const x of D.RECIPES) { assert.equal(new Set(x.ing).size, 3); assert.ok(x.ing.every(i => D.INGREDIENTS.some(d => d.id === i))); assert.equal(g.previewMix(0, [...x.ing].reverse()).recipe.id, x.id); }
 });
@@ -69,7 +90,7 @@ test('prestige resets the run, keeps the meta, and makes the next run stronger',
   assert.deepEqual([g.s.jay, g.s.hideout, g.s.cash, g.s.block, g.s.teeth, g.s.gear.crown, g.s.cred], [1, 0, 0, 1, 9, 1, gain]); assert.ok(g.price(0) > p0); assert.ok(g.buyPerk('trust') || gain < 1); for (let b = T.prestigeBlock; b < 150; b++) assert.ok(g.prestigeGain(b + 1) >= g.prestigeGain(b));
 });
 test('quests are claimable in order and side quests never run dry', () => {
-  const g = rich(make()); assert.equal(g.claimQuest(), null); g.tapPot(0); assert.ok(g.claimQuest()); g.s.quest = D.QUESTS.length; for (let i = 0; i < 40; i++) { const q = g.quest(); assert.ok(q.n > 0 && !q.main); assert.equal(q.done, false); g.s.stats[q.stat] += q.n; assert.ok(g.claimQuest()); }
+  const g = rich(make()); assert.equal(g.claimQuest(), null); g.buy('pot', 0, 5); assert.ok(g.claimQuest()); g.s.quest = D.QUESTS.length; for (let i = 0; i < 40; i++) { const q = g.quest(); assert.ok(q.n > 0 && !q.main); assert.equal(q.done, false); g.s.stats[q.stat] += q.n; assert.ok(g.claimQuest()); }
   for (const q of D.QUESTS) assert.equal(typeof g.value(q.stat), 'number');
 });
 test('daily reward: once a day, streak loops, gap resets', () => {
@@ -92,7 +113,7 @@ test('hotbar: only two pots can be tap-grown, new seeds take the weaker slot, sl
   const [a, b] = g.s.hot; assert.ok(g.setHot(0, b)); assert.deepEqual(g.s.hot, [b, a]); assert.deepEqual(make(g.serialize()).s.hot, [b, a]); assert.deepEqual(make(JSON.stringify({ v: 3, hot: [3, 3] })).s.hot, [0, 1]);
 });
 test('boss moves: countering hurts him, missing hurts you, and the loss report is honest', () => {
-  const g = rich(make()), seen = []; g.s.block = 5; g.s.stats.bestBlock = 5; for (const e of ['bossmove', 'bosscounter', 'bosshit', 'bosslose']) g.on(e, p => seen.push([e, p]));
+  const g = rich(make()), seen = []; g.s.block = 5; g.s.stats.bestBlock = 5; g.s.stock[0] = 1e6; for (const e of ['bossmove', 'bosscounter', 'bosshit', 'bosslose']) g.on(e, p => seen.push([e, p]));
   assert.equal(g.counter(), false); assert.ok(g.challenge()); run(g, T.bossIntro + T.moveFirst + .2); assert.ok(g.s.boss.move, 'first move'); const before = g.s.boss.left; assert.ok(g.counter()); assert.ok(g.s.boss.left < before); assert.equal(g.counter(), false);
   for (let k = 0; k < 600 && g.s.boss; k++) g.tick(.1); assert.ok(seen.some(([e]) => e === 'bosshit')); const lose = seen.find(([e]) => e === 'bosslose')[1]; assert.ok(lose.sold >= 0 && lose.sold <= 1 && lose.times > 1); assert.ok(['stock', 'power'].includes(lose.short)); assert.ok(g.bossTips().every(t => t.name && t.cost > 0));
   const r = make(g.serialize()); assert.equal(r.s.rematch, g.s.rematch); assert.equal(r.s.losses, 1);
