@@ -4,7 +4,7 @@ import fs from 'node:fs'; import { T } from '../web/js/engine.js'; import { play
 const [, , knots = '8', budget = '55', file = '/tmp/calibrate.json'] = process.argv, end = Date.now() + budget * 1000;
 //            b5  b10 b15 b20  b25  b30  b35  b40  b45  b50  b55  b60   b65   b70   b75   b80
 const ARRIVE = [9, 27, 52, 82, 128, 185, 260, 350, 470, 590, 740, 930, 1150, 1400, 1700, 2050];
-const BEAT =  [13, 36, 60, 95, 140, 205, 280, 380, 490, 630, 780, 990, 1200, 1480, 1780, 2200];
+const BEAT =  [14, 37, 61, 95, 140, 205, 280, 380, 490, 630, 780, 990, 1200, 1480, 1780, 2200];
 const DAY = { sessions: [25, 15, 20, 30], gaps: [4, 3.5, 4, 11] };
 const st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { demand: [], boss: [], got: [] };
 function when(k, kind, seed) { // active minute at which knot k is reached / beaten
