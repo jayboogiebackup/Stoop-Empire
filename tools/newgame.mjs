@@ -18,7 +18,7 @@ await p.evaluate(stop => {
       const i = s.hot.slice(0, g.has('seeds') ? 2 : 1).find(i => s.pots[i].lv && (!s.pots[i].on || g.potInfo(i).ripe) && s.stock[i] < g.stashCap(i) * .9); if (i !== undefined) g.tapPot(i); else { const j = s.hot.find(i => s.pots[i].lv && s.pots[i].on); if (j !== undefined && k % 3 === 0) g.tapPot(j); g.tap(); }
       if (k % 10 === 0) {
         while (g.claimQuest()); if (g.canBuy('hideout')) g.buy('hideout'); const u = g.upgrades()[0]; if (u && g.canBuy('up', u.id)) g.buy('up', u.id);
-        const o = [['jay', 0, .8]]; for (let q = 0; q < 8; q++) { o.push(['pot', q, 1]); if (g.crewVisible(q)) o.push(['crew', q, 1]); if (!s.pots[q].auto) o.push(['auto', q, .5]); }
+        const o = [['jay', 0, .8]]; for (let q = 0; q < 8; q++) { o.push(['pot', q, 1]); if (g.crewVisible(q)) o.push(['crew', q, 1]); if (!s.pots[q].auto) o.push(['auto', q, .5], ['rig', q, .5]); }
         const c = o.map(([kind, q, f]) => [g.cost(kind, q) * f, kind, q]).filter(x => g.canBuy(x[1], x[2])).sort((x, y) => x[0] - y[0])[0]; if (c) g.buy(c[1], c[2]);
         if (g.isBossBlock() && !s.boss && !s.rematch && !s.cop && g.readiness().ratio > .8) g.challenge();
         if (D.hold > performance.now()) break;

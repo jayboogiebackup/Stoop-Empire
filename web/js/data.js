@@ -1,4 +1,9 @@
 // All tunable content lives here. No logic.
+// Try-outs the owner has not signed off yet. All off in the shipped game.
+export const FLAGS = {
+  earlyPablo: false // the pigeon shows up from block 4 (about minute 4) instead of the park bench, and catching him while a bonus or FEVER runs makes it last longer
+};
+export const PABLO = { block: 4, combo: 8 }; // for earlyPablo: first block he visits, seconds a combo adds
 export const PRODUCTS = [
   // id, name, base cost, cost growth, grow seconds, units per level, unit value, flavour
   { id:'p1', name:'Ditch Weed',    pot:'Tin Can',        cost:25, growth:1.22, time:4,  units:5, value:1,     color:'#7bbf3a', blurb:'Tastes like a lawnmower.' },
@@ -24,6 +29,13 @@ export const CREW = [
 ];
 
 export const JAY = { cost:45, growth:1.17 };
+// Steps towards a pot that runs itself, bought per pot before the full auto-grower. rate = share of the full speed at which it picks and
+// replants on its own (tapping stays much faster). cost = times the pot's base price, like T.autoCost.
+// harvests: not offered before this many harvests in total, so the steps come one at a time.
+export const RIGS = [
+  { id:'drip',  icon:'ic_bottle', name:'Drip Bottle', cost:12, rate:.3, text:'Slow auto' },
+  { id:'timer', icon:'mod_timer', name:'Egg Timer',   cost:46, rate:.6, text:'Fast auto', harvests:110 }
+];
 export const MILESTONES = [25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
 
 // The climb. Every home opens when a district boss falls, and every move is a cutscene.
@@ -185,10 +197,11 @@ export const FEATURES = [
   { id:'blocks',   need:['block',2],     say:['A NEW BLOCK', 'Ten happy customers clears a block.'],       icon:'ic_empire' },
   { id:'crew',     need:['block',3],     say:['MO WANTS IN', 'Hire help. They sell while you do nothing.'], icon:'c1_head' },
   { id:'hype',     need:['block',4],     say:['HYPE', 'Tap fast to fill it. Fill it for FEVER.'],          icon:'ic_hype' },
+  { id:'rig',      need:['harvests',60], say:['A DRIP BOTTLE', 'The can picks itself. Slowly. You are still faster.'], icon:'ic_bottle' },
   { id:'boss',     need:['block',5] },
   { id:'seeds',    need:['block',6],     say:['BETTER SEEDS', 'A second pot. Better product. Two plants on the bar.'], icon:'bag_p2' },
-  { id:'cops',     need:['block',7] },
-  { id:'auto',     need:['block',8],    say:['HIRE A GROWER', 'The can harvests itself. Even while you sleep.'],         icon:'ic_auto' },
+  { id:'auto',     need:['block',7],    say:['HIRE A GROWER', 'Full speed, no hands. Even while you sleep.'],         icon:'ic_auto' },
+  { id:'cops',     need:['block',8] },
   { id:'skills',   need:['block',9],     say:['FLASH SALE', 'Your first move. Tap the icon on the right.'], icon:'sk_flash' },
   { id:'ups',      need:['block',10],     say:['TRICKS OF THE TRADE', 'One-off upgrades that change everything.'], icon:'ic_up' },
   { id:'home',     need:['block',11],    say:['GET OUT OF THE BOX', 'There is a bench in the park with your name on it.'], icon:'ic_hideout' },
@@ -208,7 +221,7 @@ export const STORY = [
   { id:'intro',      title:'Tuesday',             need:['served',0] },
   { id:'mo',         title:'Best Friend, Worst Bike', need:['block',3] },
   { id:'dave',       title:'Discount Dave',       need:['block',5] },
-  { id:'five0',      title:'Nice Box',            need:['block',7] },
+  { id:'five0',      title:'Nice Box',            need:['block',8] },
   { id:'b1',         title:'Knuckles',            need:['block',10] },
   { id:'bench',      title:'A Room With A View',  need:['hideout',1] },
   { id:'pearl',      title:'Grandma Pearl',       need:['block',12] },

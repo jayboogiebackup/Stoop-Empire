@@ -132,3 +132,12 @@ Main focus: a drug dealing simulator, idle, AFK: Schedule 1 + DarkRP + Clicker H
 5. **Map tab:** full-screen, scrollable city; every block a node on the road; beaten boss blocks are YOUR corners that fill with cash (`corners()`, `collectCorner`), homes, you-are-here pin, fog ahead, previous cities behind.
 6. **Phone:** texts with orders (`s.orders`, `deliver`). Hours-long, no punishment for ignoring.
 7. **Less bubbly UI:** tighter corners (8-10px instead of 16-22), fewer pills, flatter buttons (no glossy highlight bands), slightly thinner outlines on small things. Same colours, same fonts.
+
+## 9. Early automation and visible upgrades
+
+1. **Helpers** (`RIGS` in data.js, `rig` on each pot): drip bottle (30% of full speed, feature `rig` after 60 harvests, about minute 4), egg timer (60%, from 110 harvests), then the auto-grower (block 7). `g.tended(i)` is the one number everything uses: ticking, idle income, offline. Tapping always beats a helper. `g.helperOffer()` is the single next step, shown as one row in GROW.
+2. **Everything you buy for a plant shows on it.** `js/stage/plantmods.js` has the list (`MODS`: what, when, where); nothing is saved, it follows from level, helper and upgrades. New things pop in with a puff and their name. Better things replace the first cheap ones, so a pot never wears everything.
+   Art is a placeholder in `js/art/plantmods.js`. Keep ids, sizes and anchors when replacing:
+   `mod_tape 50x34` (LV 3-24) `mod_soil 96x22` (6) `mod_thermo 22x54` (10-49) `mod_fan 60x78` + `mod_blades 44x44` (15, blades spin about the middle, hub 49 above the foot) `mod_lamp 96x54` (20, hangs from the top) `mod_badge 42x42` (25) `mod_flag 40x76` (35, pole at x=7) `mod_chain 112x42` (50) `mod_ring 128x128` (100, turns) `mod_drip 62x124` (stake at x=12, faces right) `mod_timer 48x54` (dial centre 22 above the foot, hand is drawn live) `mod_hand 74x142` (grower, base at x=30, faces right) `mod_feed 26x58` (first plant upgrade) `mod_gem 40x36` (second) `ic_bottle 100x100` (shop icon).
+3. **Try-outs** live behind `FLAGS` in data.js, all off. `earlyPablo`: the pigeon from block 4, and catching him during a bonus or FEVER makes it last 8 s longer.
+4. `node tools/moments.mjs 60 normal|naive 3 [flag]` prints buys, unlocks and surprises per minute and the emptiest stretches.

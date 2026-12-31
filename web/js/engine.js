@@ -19,7 +19,8 @@
 //   Pots:    tapPot(i) -> 'plant' | 'grow' | 'harvest' | 'full' | 'slow' | null. Only the two hotbar pots (s.hot) can be
 //            tap-grown; the rest of the grow room can be planted and harvested but returns 'slow' while growing.
 //            isHot(i) setHot(slot 0|1, i)
-//   Buying:  cost(kind,i,n) maxBuy(kind,i) buy(kind,i,n)   kind: jay pot crew auto up hideout lab
+//   Buying:  cost(kind,i,n) maxBuy(kind,i) buy(kind,i,n)   kind: jay pot rig crew auto up hideout lab
+//            rig = the next helper on pot i (data RIGS): it tends itself at tended(i) of full speed. helperOffer() -> { kind: 'rig'|'auto', i, cost, def } or null
 //   Lab:     cook(product, [ing...], quality 0..1)   previewMix(product, ings)
 //   Market:  dumpValue(i) dump(i)
 //   Drip:    openCrate(type) equip(id) shop(id)
@@ -56,7 +57,7 @@ export function freshRun(perks = {}) {
   const start = 1 + 4 * (perks.shortcut || 0);
   return {
     cash: perks.trust ? 200 * 25 ** perks.trust : 0, runEarned: 0, block: start, served: 0,
-    jay: 1, pots: Array.from({ length: N }, (_, i) => ({ lv: i ? 0 : 1, auto: i < (perks.auto || 0), on: false, t: 0 })),
+    jay: 1, pots: Array.from({ length: N }, (_, i) => ({ lv: i ? 0 : 1, auto: i < (perks.auto || 0), rig: 0, on: false, t: 0 })),
     hot: [0, 1], crew: Array(N).fill(0), stock: Array(N).fill(0), ups: [], hideout: 0,
     cust: null, line: [], corners: {}, boss: null, rematch: 0, losses: 0, hype: 0, fever: 0, heat: 0, cop: null, hidden: false,
     skills: {}, buffs: [], mix: Array(N).fill(null), lab: 1, peak: 0
@@ -92,7 +93,7 @@ export function sanitize(raw, now) {
   };
   const s = merge(base, raw);
   const int = (x, hi = 1e6) => clamp(Math.floor(finite(x) ? x : 0), 0, hi);
-  s.pots = base.pots.map((d, i) => { const p = s.pots[i] || d; return { lv: Math.max(d.lv, int(p.lv, 1e5)), auto: !!p.auto, on: !!p.on, t: finite(p.t) ? p.t : 0 }; });
+  s.pots = base.pots.map((d, i) => { const p = s.pots[i] || d; return { lv: Math.max(d.lv, int(p.lv, 1e5)), auto: !!p.auto, rig: int(p.rig, D.RIGS.length), on: !!p.on, t: finite(p.t) ? p.t : 0 }; });
   s.hot = [0, 1].map(k => int(s.hot[k] ?? k, N - 1)); if (s.hot[0] === s.hot[1]) s.hot = [0, 1];
   s.crew = base.crew.map((_, i) => int(s.crew[i], 1e5));
   s.stock = base.stock.map((_, i) => finite(s.stock[i]) ? s.stock[i] : 0);
@@ -162,12 +163,14 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   g.stashCap = i => Math.max(20, Math.ceil(g.potYield(i) * T.stashHarvests * M.stash));
   g.potSlots = () => D.HIDEOUTS[s.hideout].pots;
   g.units = () => s.stock.reduce((a, b) => a + b, 0);
-  g.prodRate = (autoOnly = false) => s.pots.reduce((a, p, i) => a + (p.lv && (p.auto || !autoOnly) ? g.potYield(i) / g.potTime(i) : 0), 0);
+  // Share of full speed at which pot i looks after itself: 0 = by hand only, 1 = auto-grower.
+  g.tended = i => s.pots[i].auto ? 1 : D.RIGS[s.pots[i].rig - 1]?.rate || 0;
+  g.prodRate = (autoOnly = false) => s.pots.reduce((a, p, i) => a + (p.lv ? g.potYield(i) / g.potTime(i) * (autoOnly ? g.tended(i) : 1) : 0), 0);
   g.potInfo = i => ({ ...s.pots[i], i, def: D.PRODUCTS[i], yield: g.potYield(i), time: g.potTime(i), progress: clamp(s.pots[i].t / D.PRODUCTS[i].time, 0, 1), ripe: s.pots[i].on && s.pots[i].t >= D.PRODUCTS[i].time, stock: s.stock[i], cap: g.stashCap(i), price: g.price(i), locked: i >= g.potSlots() });
   // Steady-state idle income: auto pots feed the crew, best product first.
   g.idleIncome = () => {
     let cap = g.crewRate(), sum = 0;
-    for (const i of ranking()) { const p = s.pots[i]; if (!p.lv || !p.auto) continue; const q = Math.min(cap, g.potYield(i) / g.potTime(i)); sum += q * g.price(i); cap -= q; if (cap <= 0) break; }
+    for (const i of ranking()) { const k = g.tended(i); if (!s.pots[i].lv || !k) continue; const q = Math.min(cap, g.potYield(i) / g.potTime(i) * k); sum += q * g.price(i); cap -= q; if (cap <= 0) break; }
     return sum * (1 + T.tip * M.tips);
   };
   g.recent = () => recent;
@@ -204,7 +207,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   // ---- opening up the game ------------------------------------------------------------------------
   let featAt = 0;
   g.has = id => s.open.includes(id);
-  const met = f => g.value(f.need[0]) >= f.need[1];
+  const met = f => g.value(f.need[0]) >= f.need[1] || f.id === 'pigeon' && D.FLAGS.earlyPablo && s.stats.bestBlock >= D.PABLO.block;
   function featureTick() {
     if (s.boss || s.clock < featAt) return; const f = D.FEATURES.find(x => !s.open.includes(x.id) && met(x)); if (!f) return;
     s.open.push(f.id); featAt = s.clock + (f.say ? T.featureGap : 0); if (f.id === 'phone') s.orderAt = s.clock + 20; if (f.id === 'pigeon') s.pigeonAt = s.clock + 45; emit('feature', { f });
@@ -403,10 +406,11 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     s.pigeonGone = 0; schedulePigeon(); s.stats.pigeons++;
     let r = rng() * D.PIGEON_BUFFS.reduce((a, b) => a + b.weight, 0), b = D.PIGEON_BUFFS.find(x => (r -= x.weight) < 0) || D.PIGEON_BUFFS[0], cash = 0;
     if (s.stats.pigeons === 1) b = D.PIGEON_BUFFS[1];
+    let combo = false; if (D.FLAGS.earlyPablo) { if (b.id === 'tooth' && !g.has('drip')) b = D.PIGEON_BUFFS[0]; if (s.buffs.length || s.fever > 0) { combo = true; for (const x of s.buffs) { x.until += D.PABLO.combo; x.dur += D.PABLO.combo; } if (s.fever > 0) s.fever = Math.min(M.feverTime, s.fever + D.PABLO.combo); } }
     if (b.id === 'rich') { cash = g.flow() * (40 + rng() * 80) + 20; earn(cash, 'gift', 'pigeon'); }
     else if (b.id === 'tooth') teeth(1 + Math.floor(rng() * 3));
-    else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur);
-    emit('pigeonbuff', { buff: b, cash }); return b;
+    else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur + (combo ? D.PABLO.combo : 0));
+    emit('pigeonbuff', { buff: combo ? { ...b, name: 'COMBO! ' + b.name, text: b.dur ? b.text.replace(b.dur + 's', b.dur + D.PABLO.combo + 's') : b.text } : b, cash, combo }); return b;
   };
 
   // ---- pots --------------------------------------------------------------------------------------
@@ -437,11 +441,11 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   function potTick(dt) {
     const speed = g.growSpeed();
     for (let i = 0; i < Math.min(N, g.potSlots()); i++) {
-      const p = s.pots[i]; if (!p.lv) continue; if (!p.on) { if (!p.auto) continue; p.on = true; }
-      const dur = D.PRODUCTS[i].time, was = p.t; if (was < dur || p.auto) p.t += dt * speed;
+      const p = s.pots[i]; if (!p.lv) continue; const rate = g.tended(i); if (!p.on) { if (!rate) continue; p.on = true; }
+      const dur = D.PRODUCTS[i].time, was = p.t; if (was < dur || rate) p.t += dt * speed;
       if (p.t >= dur) {
         if (p.auto) { const n = Math.floor(p.t / dur); if (harvest(i, false)) { if (n > 1) s.stock[i] = Math.min(g.stashCap(i), s.stock[i] + g.potYield(i) * (n - 1)); } else p.t = dur; }
-        else { p.t = dur; if (was < dur) emit('ripe', { i }); }
+        else { if (was < dur) emit('ripe', { i }); if (!rate) p.t = dur; else if (p.t >= dur / rate && !harvest(i, false)) p.t = dur / rate; } // a helper lets it sit ripe for a while first
       }
     }
   }
@@ -451,6 +455,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   g.cost = (kind, i = 0, n = 1) => {
     if (track[kind]) { const [d, lv] = track[kind](i); return Math.ceil(geo(d.cost, d.growth, lv - (kind === 'jay' ? 1 : 0), n)); }
     if (kind === 'auto') return Math.ceil(D.PRODUCTS[i].cost * T.autoCost);
+    if (kind === 'rig') return s.pots[i].rig < D.RIGS.length ? Math.ceil(D.PRODUCTS[i].cost * D.RIGS[s.pots[i].rig].cost) : Infinity;
     if (kind === 'up') return D.UPGRADES.find(u => u.id === i).cost;
     if (kind === 'hideout') return D.HIDEOUTS[s.hideout + 1]?.cost ?? Infinity;
     if (kind === 'lab') return [Infinity, 150e3, 5e6][s.lab] ?? Infinity;
@@ -471,9 +476,20 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     if (kind === 'jay') return g.has('jay');
     if (kind === 'crew') return g.crewVisible(i);
     if (kind === 'auto') return g.has('auto') && s.pots[i].lv > 0 && !s.pots[i].auto;
+    if (kind === 'rig') return s.pots[i].lv > 0 && !s.pots[i].auto && rigReady(i);
     if (kind === 'up') return g.upVisible(D.UPGRADES.find(u => u.id === i));
     if (kind === 'hideout') return g.has('home') && !!D.HIDEOUTS[s.hideout + 1] && s.block >= D.HIDEOUTS[s.hideout + 1].block;
     return true;
+  };
+  const rigReady = i => { const r = D.RIGS[s.pots[i].rig]; return !!r && g.has('rig') && s.stats.harvests >= (r.harvests || 0); };
+  // The one automation step worth showing: the cheapest next one, or the full grower as soon as it can be paid.
+  g.helperOffer = () => {
+    let best = null;
+    for (let i = 0; i < g.potSlots(); i++) {
+      const p = s.pots[i]; if (!p.lv || p.auto) continue; const rig = rigReady(i), auto = g.has('auto'); if (!rig && !auto) continue;
+      const kind = auto && (!rig || s.cash >= g.cost('auto', i)) ? 'auto' : 'rig', cost = g.cost(kind, i); if (!best || cost < best.cost) best = { kind, i, cost, def: kind === 'rig' ? D.RIGS[p.rig] : null };
+    }
+    return best;
   };
   g.buy = (kind, i = 0, n = 1) => {
     if (n === 'max') n = Math.max(1, g.maxBuy(kind, i));
@@ -488,6 +504,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
       return true;
     }
     if (kind === 'auto') { s.pots[i].auto = true; s.pots[i].on = true; }
+    if (kind === 'rig') { s.pots[i].rig++; s.pots[i].on = true; }
     if (kind === 'up') s.ups.push(i);
     if (kind === 'lab') s.lab++;
     if (kind === 'hideout') { s.hideout++; s.stats.bestHideout = Math.max(s.stats.bestHideout, s.hideout); }
@@ -643,7 +660,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   g.offlineFor = sec => { const t = clamp(sec, 0, g.offlineHours() * 3600); return { seconds: sec, counted: t, cash: g.idleIncome() * t * g.offlineRate() }; };
   g.applyOffline = sec => {
     if (!(sec > 60)) return null; const o = g.offlineFor(sec); s.clock += sec;
-    s.pots.forEach((p, i) => { if (p.lv && p.on && i < g.potSlots()) p.t = D.PRODUCTS[i].time; if (p.lv && p.auto && g.crewRate() < g.prodRate(true)) s.stock[i] = Math.max(s.stock[i], g.stashCap(i) * .9); });
+    s.pots.forEach((p, i) => { if (p.lv && p.on && i < g.potSlots()) p.t = D.PRODUCTS[i].time; if (p.lv && g.tended(i) && g.crewRate() < g.prodRate(true)) s.stock[i] = Math.max(s.stock[i], g.stashCap(i) * .9); });
     schedulePigeon(); g.offline = o.cash > 0 ? o : null; return g.offline;
   };
   g.collectOffline = (mult = 1) => { const o = g.offline; if (!o) return 0; g.offline = null; earn(o.cash * mult, 'gift'); return o.cash * mult; };
@@ -651,6 +668,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   recompute();
   g.offline = null;
   if (loaded) {
+    if (g.has('auto') && !g.has('rig')) s.open.push('rig'); // saves from before the helpers: no card for something they are past
     // Saves from before the story existed: open everything they had earned and mark those scenes as seen.
     if (!loaded.open.length) { for (const f of D.FEATURES) if (met(f)) s.open.push(f.id); for (const x of D.STORY) if (met(x)) s.seen.push(x.id); for (let b = 5; b < s.block; b += 5) s.corners[b] ??= s.clock; g.legacy = s.stats.served > 20; }
     s.buffs = s.buffs.filter(b => b.until > s.clock); g.applyOffline((now() - loaded.time) / 1000);

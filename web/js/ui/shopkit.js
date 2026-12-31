@@ -16,7 +16,7 @@ export function createKit(ui) {
   function purchase(btn, row, kind, i, n, label) {
     const cost = game.cost(kind, i, n), lv0 = kind === 'pot' ? s.pots[i].lv : kind === 'crew' ? s.crew[i] : 1;
     if (!game.buy(kind, i, n)) return false;
-    const big = n >= 10 || lv0 === 0 || kind === 'auto' || kind === 'up' || kind === 'lab', now = performance.now();
+    const big = n >= 10 || lv0 === 0 || kind === 'auto' || kind === 'rig' || kind === 'up' || kind === 'lab', now = performance.now();
     if (now - burst > 45) { burst = now; sfx(big ? 'buy_big' : 'buy'); hap(big ? 'medium' : 'light'); }
     floater(row, label || `+${fmt(n)}`, 'lvl'); const ic = q(row, '.mi-ic'); if (ic) bump(ic, 1.18); ui.spent?.(cost); ui.update(); return true;
   }

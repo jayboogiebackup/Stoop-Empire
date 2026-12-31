@@ -16,7 +16,7 @@
 |---|---|---|
 | mo | block 3 | Terrible squeaking. Mo rides in on a bike that loses a wheel. "Heard you live in a box now." / "It's a studio." Mo sells one bag to the biker before he's even stopped falling. Handshake. "I work for snacks." |
 | dave | block 5 | A folding table SLAMS down across the alley: Discount Dave, coat full of junk. "This block has a sale on. ME." He sneezes, it's oregano. Slam zoom on Jay cracking his knuckles. |
-| five0 | block 7 | Red-blue light. Jay dives into the box. Torch beam sweeps, stops on two eyes in the hand-hole. Long pause. "...Nice box." Cop leaves. The box sighs, then walks two steps on Jay's legs. |
+| five0 | block 8 | Red-blue light. Jay dives into the box. Torch beam sweeps, stops on two eyes in the hand-hole. Long pause. "...Nice box." Cop leaves. The box sighs, then walks two steps on Jay's legs. |
 | b1 | block 10 | The street shakes in steps. Customers part. Knuckles blocks the exit of the alley and the sunset behind it: the park and the city. "Nobody leaves my alley." Jay looks past him at the skyline. |
 | bench | home 1 | Jay walks out of the alley pushing the box, light floods in, camera pulls back: golden park, the whole city. He plants the tin can on the bench arm like a flag. Pablo lands and takes his hat... then sleeps on his chest. Night, one blanket, city lights. "Upgrade." |
 | pearl | block 12 | An old lady feeds pigeons beside him. Her purse is moving. A line of customers forms, for HER. She sells three bags without looking up. "Forty years, sweetie. Move over." |

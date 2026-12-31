@@ -3,6 +3,7 @@
 import { PRODUCTS, HIDEOUTS } from '../data.js';
 import { fmt } from '../engine.js';
 import { Spring, INK, clamp, lerp, rand, outBack, outCubic } from './gfx.js';
+import { createPlantMods } from './plantmods.js';
 
 const TAU = Math.PI * 2, BAR = 2, ROOM = 3;
 const PID = PRODUCTS.map((p, i) => ({ bag: 'bag_' + p.id, pot: 'pot_' + p.id, st: [1, 2, 3, 4].map(k => `${p.id}_${k}`), time: p.time, name: p.name, i }));
@@ -23,7 +24,9 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   const hot = [0, 1].map(() => ({ x: 0, y: 0, d: .5, top: 0, layer: BAR })), cell = PID.map(() => ({ x: 0, y: 0, d: .4, top: 0, layer: ROOM })), slot = [0, 1].map(() => ({ i: -1, t: 9, x: 0, y: 0, fan: false, fan2: 0, hold: 0 }));
   const cam = { z: 1, x: 0, y: 0 }, cue = { x: 0, y: 0, w: 0, h: 0, ripe: 0, sq: new Spring(320, 12) };
   let solo = true, slide = 0, xIn = 0, nudged = 0, BY = 0, W = 1, PT = 0, PH = 1, SB = 1, RT = 0, RH = 1, sh = 1, zig = false, pillH = 14, cw = 1, open = 0, lift = 0, slots = 2, offer = -1, via = 0, bgKey = '', ready = false, sparse = 1;
-  const g = { pots, hot, cell, get open() { return open; } };
+  const g = { pots, hot, cell, get open() { return open; } }, mods = createPlantMods({ G, E, game }); g.mods = mods;
+  // Free plank beside a hotbar plant, in plant units, and which way it is (+1 right). A lone plant keeps its stock count on the right, so its things go left.
+  const inward = P => solo || slide < .5 ? -1 : P === hot[0] ? 1 : -1, spare = P => (solo || slide < .5 ? P.x - 6 : W / 2 - Math.min(P.x, W - P.x) - 4) / P.d;
 
   // ---- layout -----------------------------------------------------------------------------------
   g.layout = () => {
@@ -39,7 +42,7 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   };
   // One plant sits in the middle until there are seeds for a second; then it slides over.
   let dBig = .5, dTwo = .5; function seat(d1 = dBig, d2 = dTwo) { dBig = d1; dTwo = d2; const e = solo ? 0 : outCubic(slide), d = lerp(d1, d2, e); Object.assign(hot[0], { x: lerp(W / 2, xIn, e), y: BY, d, top: PT + 1 }); Object.assign(hot[1], { x: W - xIn, y: BY, d: d2, top: PT + 1 }); }
-  g.warm = () => { for (let i = 0; i < 8; i++) { if (s.pots[i].lv) { const d = s.hot.includes(i) ? hot[0].d : cell[0].d; G.warm(PID[i].st, d); G.spr(PID[i].pot, d); G.spr(PID[i].bag, .36); } else if (i <= offer || open) { G.spr(PID[i].pot, cell[0].d); G.spr(PID[i].st[2], cell[0].d); } } };
+  g.warm = () => { for (let i = 0; i < 8; i++) { if (s.pots[i].lv) { const d = s.hot.includes(i) ? hot[0].d : cell[0].d; G.warm(PID[i].st, d); G.spr(PID[i].pot, d); G.spr(PID[i].bag, .36); mods.warm(i, d); } else if (i <= offer || open) { G.spr(PID[i].pot, cell[0].d); G.spr(PID[i].st[2], cell[0].d); } } };
   g.slow = () => {
     slots = Math.min(8, game.potSlots()); offer = -1; cue.ripe = 0; if (solo === game.has('seeds')) { solo = !solo; if (!ready || E.T < 1.2) slide = 1; seat(); }
     for (let i = 0; i < 8; i++) {
@@ -64,7 +67,7 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
     // Tall list open: the strip rides up to sit on top of it, as long as a readable size fits under the HUD.
     const top = L.panelTop, room = top - E.hud - 6, up = L.panel === 'up' && room / PH >= .45 ? 1 : 0, z = Math.min(1, Math.max(.45, room / PH)); if (up) { cam.zz = z; cam.top = top; } lift = clamp(lift + (up ? dt / .26 : -dt / .2), 0, 1);
     const e = outCubic(lift); cam.z = lerp(1, cam.zz || 1, e); cam.y = lerp(SB, cam.top || SB, e) - SB * cam.z; cam.x = W / 2 * (1 - cam.z) + E.shake * .6;
-    cue.sq.step(dt); const wait = host.ui?.busy?.() ?? host.ui?.debug?.plants?.on; for (const q of slot) { if (q.fan && q.t <= 0 && wait && (q.hold += dt) < 3.5) continue; q.t += dt; } // let the shop's packet-opening card finish first
+    mods.step(dt); cue.sq.step(dt); const wait = host.ui?.busy?.() ?? host.ui?.debug?.plants?.on; for (const q of slot) { if (q.fan && q.t <= 0 && wait && (q.hold += dt) < 3.5) continue; q.t += dt; } // let the shop's packet-opening card finish first
    
     for (let i = 0; i < 8; i++) {
       const p = pots[i], q = s.pots[i]; p.sq.step(dt); p.sway.step(dt); p.cnt.step(dt); if (p.flash > 0) p.flash -= dt; if (!q.lv) { p.stage = 0; continue; }
@@ -113,7 +116,8 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
     G.put(G.glow(LIGHT[i]), x, P.y - 98 * d, .5, .5, 1.5 * d, 1.65 * d, 0, ripe ? .5 + .16 * Math.sin(T * 5 + i) : solo && !st ? .4 + .15 * Math.sin(T * 3) : st ? .26 : .12);
     if (i === 4 && st >= 3) for (let n = 0; n < 4; n++) { const a = T * (.9 + n * .13) + n * 1.6; G.put(G.glow(DISCO[n]), x + Math.cos(a) * 62 * d, P.y - 92 * d + Math.sin(a * 1.4) * 62 * d, .5, .5, .3 * d, .18 * d, .5 * Math.cos(a), .85); }
     G.add(false); const lift = i === 5 ? .75 : 1; G.put(G.t('shadow'), x, P.y + 1, .5, .5, d * 1.15 * lift, d * .9 * lift, 0, .9 * lift);
-    G.put(G.spr(D.pot, d), x, y, .5, .943, d * sx, d * (1 + (sy - 1) * .4), i === 5 ? rot * .5 : 0, 1);
+    const bar = P.layer === BAR, dir = bar ? inward(P) : i % 4 < 2 ? 1 : -1, free = bar ? spare(P) : 0, one = bar && (solo || slide < .5), busy = st > 0 && !ripe; if (bar || !zig) mods.draw('back', i, P, bar, dir, free, busy, one); mods.draw('side', i, P, bar, dir, free, busy, one);
+    G.put(G.spr(D.pot, d), x, y, .5, .943, d * sx * mods.girth(i), d * (1 + (sy - 1) * .4), i === 5 ? rot * .5 : 0, 1); mods.draw('front', i, P, bar, dir, free, busy, one); mods.draw('rim', i, P, bar, dir, free, busy, one);
     if (!st) { const b = Math.abs(Math.sin(T * 4)); if (P.layer === ROOM || E.idle > 2 && !g.hint && !solo) { G.text('PLANT', 'cash', x, y - 84 * d - b * 5, clamp(22 * d, 11, 17), .5); icon('ic_down', x, y - 66 * d - b * 5, 20 * d); } return; }
     const gs = ripe ? .92 : .8 + .12 * k, ey = y - 53 * d - hop * d - (ripe && i !== 4 && i !== 5 && i !== 2 ? Math.abs(Math.sin(T * 4.4 + i * .8)) * 3 * d : 0), e = G.spr(D.st[st - 1], d); if (!e) return;
     const ax = d * gs * sx, ay = d * gs * Math.min(sy, (ey - P.top) / (136 * d * gs)), c = ripe ? cut(i, e) : null; // never stretch behind the bar above
@@ -169,9 +173,8 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
       const q = slot[k], i = s.hot[k], own = s.pots[i].lv > 0, P = hot[k], c = cnt(k), sm = PH < 112;
       if (own) {
         if (q.fan && q.t < .55) flight(q, P, i); else plant(i, P, q.fan2 > 0 ? Math.min(1, q.fan2 -= v) : 0);
-        const p = pots[i], z = 1 + p.cnt.x * .5, ts = sm ? 15 : clamp(PH * .14, 17, 21), auto = s.pots[i].auto; G.world(); const bw = clamp(92 * P.d, 50, 130), bh = clamp(6 * P.d + 2, 5, 9); if (s.pots[i].on || !solo) growBar(P.x - bw / 2, P.y + 3, bw, bh, i);
+        const p = pots[i], z = 1 + p.cnt.x * .5, ts = sm ? 15 : clamp(PH * .14, 17, 21); G.world(); const bw = clamp(92 * P.d, 50, 130), bh = clamp(6 * P.d + 2, 5, 9); if (s.pots[i].on || !solo) growBar(P.x - bw / 2, P.y + 3, bw, bh, i);
         if (game.has('cash') && (game.has('grow') || s.stock[i] >= 1)) { const iw = ts * 1.25, fs = p.full ? ts * .8 : ts, tw = G.measure(p.txt, 'white', fs), x0 = c.dir > 0 ? c.x : c.x - iw - tw - 3; icon(PID[i].bag, x0 + iw * .5, c.y, iw * 1.15 * z); G.text(p.txt, p.full ? 'red' : 'white', x0 + iw + 3, c.y, fs * z, 0); }
-        if (auto) icon('ic_auto', P.x - c.dir * 46 * P.d, P.y - 12 * P.d, clamp(28 * P.d, 14, 22), E.T * 1.2);
       } else if (offer >= 0 && k === 1) { empty(offer, P); price(offer, c.dir > 0 ? c.x + 24 : c.x - 24, c.y, sm ? 15 : 18, W * .24); }
     }
     if (game.has('room')) drawCue(); F.draw(BAR); F.drawText(BAR); useBar(false);
@@ -224,7 +227,7 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   function mist(front) { if (E.lite && !front) return; G.add(true); const y = RT + RH * (front ? .97 : zig ? .6 : .5), c = G.glow('#8fb8ff'); for (let n = 0; n < 2; n++) G.put(c, W * (.5 + .55 * Math.sin(E.T * (.13 + n * .05) + n * 2.6 + front)), y, .5, .5, W / 150, RH / 620, 0, .2); G.add(false); }
   function tag(i) { // stock pill on the ledge, hotbar star, robot badge
     if (!s.pots[i].lv) { if (i === tease) price(i, cell[i].x, cell[i].y + 9, pillH - 1, zig ? W / 8 + 5 : cw - 8); return; } const P = cell[i], p = pots[i], w = zig ? W / 4 - 104 * P.d : Math.min(cw - 10, 92), pw = zig ? clamp(w, 32, 48) : w, h = pillH - 1, y = P.y + 3, z = 1 + p.cnt.x * .5, ts = h * .92, iw = zig ? 0 : ts * 1.3; G.world(); growBar(P.x - pw / 2, y, pw, h, i); const tw = G.measure(p.txt, 'white', ts), x0 = P.x - (tw + iw) / 2; if (iw) icon(PID[i].bag, x0 + iw * .42, y + h / 2, iw * 1.25 * z); G.text(p.txt, p.full ? 'red' : 'white', x0 + iw + tw / 2, y + h / 2, ts * z, .5);
-    const r = zig ? 8 : 10; if (s.hot.includes(i)) { const tx = Math.max(r + 2, P.x - 43 * P.d), ty = P.y - 22 * P.d; G.world(); oval(tx, ty, r + 1, r + 1, INK); oval(tx, ty, r - 1, r - 1, '#e0243c'); icon('ic_star', tx, ty, r * 1.6, Math.sin(E.T * 3) * .15); } if (s.pots[i].auto) { if (zig) icon('ic_auto', P.x + 42 * P.d, P.y - 20 * P.d, 17, E.T * 1.2); else icon('ic_auto', P.x + 46 * P.d, P.y - 14 * P.d, 17, E.T * 1.2); }
+    const r = zig ? 8 : 10; if (s.hot.includes(i)) { const tx = Math.max(r + 2, P.x - 43 * P.d), ty = P.y - 22 * P.d; G.world(); oval(tx, ty, r + 1, r + 1, INK); oval(tx, ty, r - 1, r - 1, '#e0243c'); icon('ic_star', tx, ty, r * 1.6, Math.sin(E.T * 3) * .15); } if (s.pots[i].auto && zig) icon('ic_auto', P.x + 42 * P.d, P.y - 20 * P.d, 17, E.T * 1.2);
   }
 
   // ---- gestures -------------------------------------------------------------------------------------
@@ -261,7 +264,7 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   on('ripe', ({ i }, p) => { p.sq.kick(8); p.flash = .16; const P = at(i); if (!P) { cue.sq.kick(4); return; } onLayer(P, () => { const y = P.y - 100 * P.d; F.ring(P.x, y, 10, 90 * P.d, .35); for (let n = 5; n-- > 0;) { const a = rand(TAU), q = F.p(G.t('sparkgold'), P.x, y, Math.cos(a) * 130, Math.sin(a) * 130, .55, .5); q.s1 = 0; q.drag = 2.5; } }); if (every('ripe', .12)) sfx('ripe'); });
   const landed = q => pots[q.arg].cnt.kick(4.5);
   on('harvest', ({ i, units, manual }, p) => {
-    if (!manual && !every('ah' + i, .4)) return; p.sq.kick(manual ? -8 : -3); p.stage = 1; if (manual) { sfx('harvest'); buzz('light'); } else if (every('ahs', .8)) sfx('harvest', { vol: .08 });
+    if (!manual) mods.picked(i); if (!manual && !every('ah' + i, .4)) return; p.sq.kick(manual ? -8 : -3); p.stage = 1; if (manual) { sfx('harvest'); buzz('light'); } else if (every('ahs', .8)) sfx('harvest', { vol: .08 });
     g.fx(i, P => {
       const bar = P.layer === BAR, d = P.d, y = P.y - 93 * d, k = s.hot.indexOf(i), shown = game.has('cash'), c = bar ? cnt(Math.max(0, k)) : null, tx = !bar ? P.x - 8 : shown ? c.x + c.dir * 12 : W * .235, ty = !bar ? P.y + 8 : shown ? c.y : PT - 70, e = G.spr(PID[i].bag, .36); // before there is a counter the bags go straight to Jay
       for (let n = manual ? 4 : 1; n-- > 0 && e;) { const b = F.arc(e, P.x + rand(-14, 14) * d, y + rand(-20, 10), tx, ty, rand(24, 56) * (manual ? 1 : .5), rand(.34, .55), .36 * clamp(d, .5, 1) * rand(.6, .95), landed, i); b.vx = rand(-90, 90) * (manual ? 1 : .4); b.vr = rand(-9, 9); b.s1 = b.s * .6; }
@@ -272,11 +275,14 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   on('slow', (_, p) => { p.sway.kick(2.6); p.sq.kick(4); sfx('tap', { vol: .5 }); buzz('tick'); });
   on('hot', ({ slot: k, i }) => { slot[k].i = i; pots[i].sq.kick(9); pots[i].flash = .14; g.warm(); onLayer(hot[k], P => { F.puffs(P.x, P.y - 6, 4, 120, .4); F.sparks(P.x, P.y - 80 * P.d, 5, 180, 'sparkgold', .6); }); });
   on('buy', p => {
+    const pi = p.kind === 'up' ? /^u_p(\d)_/.exec(p.i)?.[1] - 1 : p.i, news = ['pot', 'rig', 'auto', 'up'].includes(p.kind) ? mods.refresh(pi >= 0 ? pi : -1) : null; if (news && !(p.first && p.kind === 'pot')) arrive(pi, news);
     if (p.kind !== 'pot' && p.kind !== 'auto') { if (p.kind === 'hideout') { bgKey && G.drop(bgKey); bgKey = ''; g.slow(); g.warm(); } return; } const q = pots[p.i], k = s.hot.indexOf(p.i); q.sq.kick(7); q.flash = .14; g.slow();
     if (p.first && p.kind === 'pot' && k >= 0) { const c = cell[p.i], n = slot[k]; q.stage = 0; g.warm(); packet(p.i); n.t = 0; n.hold = 0; n.fan = true; n.x = W / 2; n.y = PT * .62; return; }
-    g.fx(p.i, P => { if (every('lv' + p.i, .2)) F.sparks(P.x, P.y - 50 * P.d, 4, 160, 'sparkgold', .5); if (p.kind === 'auto' || every('lvs', .5)) F.say(p.kind === 'auto' ? 'HIRED!' : 'LV UP!', 'cyan', P.x, P.y - 118 * P.d, 13, .5, 0, -30); });
+    g.fx(p.i, P => { if (every('lv' + p.i, .2)) F.sparks(P.x, P.y - 50 * P.d, 4, 160, 'sparkgold', .5); if (p.kind === 'auto' || every('lvs', .5)) !news && F.say(p.kind === 'auto' ? 'HIRED!' : 'LV UP!', 'cyan', P.x, P.y - 118 * P.d, 13, .5, 0, -30); });
   });
-  on('prestige', () => { bgKey && G.drop(bgKey); bgKey = ''; g.slow(); g.warm(); });
+  // Something new on the plant: it springs out of nothing with a puff, and says what it is.
+  function arrive(i, m) { if (!m) return; g.warm(); pots[i].sq.kick(6); g.fx(i, P => { const dir = inward(P), x = P.x + (m.at === 'side' ? dir : m.out ? mods.outer(dir, solo) : 1) * m.x * P.d, y = m.top ? P.top + 20 * P.d : P.y - (m.y + (m.at === 'side' ? 30 : m.ay === 1 && m.at === 'back' ? 70 : 0)) * P.d; F.puffs(x, y, 5, 130, .4); F.ring(x, y, 6, 54 * P.d, .35); F.sparks(x, y, 7, 210, 'sparkgold', .65); const f = F.say(m.say, 'gold', clamp(P.x, 70, W - 70), P.y - 128 * P.d, clamp(26 * P.d, 14, 20), 1.1, 0, -22); f.pop = 1.6; }); sfx('unlock', { vol: .5 }); buzz('medium'); }
+  on('prestige', () => { mods.refresh(); bgKey && G.drop(bgKey); bgKey = ''; g.slow(); g.warm(); });
   g.pos = i => { const k = barSlot(i), P = k >= 0 ? hot[k] : cell[i], y = P.y - 60 * P.d; return k >= 0 ? { x: P.x * cam.z + cam.x, y: y * cam.z + cam.y } : { x: P.x, y }; };
   g.cuePos = () => ({ x: cue.x, y: cue.y }); g.roomPos = i => ({ x: cell[i].x, y: cell[i].y - 60 * cell[i].d });
   return g;
