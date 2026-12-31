@@ -1,11 +1,11 @@
 // GROW and CREW tabs.
 import { el, q, text, html, cls, show, svg, button, press, pressing, anim } from './dom.js';
 import { fmt, money } from '../engine.js';
-import { PRODUCTS, CREW, HIDEOUTS, UPGRADES } from '../data.js';
+import { PRODUCTS, CREW, HIDEOUTS, UPGRADES, RIGS } from '../data.js';
 import { packet } from './plants.js';
 
 export function createGrow(ui, kit) {
-  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl');
+  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl'), drop = RIGS.map(r => svg(r.icon, 'inl'));
   PRODUCTS.forEach((d, i) => {
     const r = kit.levelRow('pot', i, { icon: 'bag_' + d.id, name: d.name, detail(more) {
       const f = kit.facts(['Grows', 'Sells for', 'Stash', 'Doubles at']), acts = el('macts'); more.append(el('mblurb', d.blurb), f, acts); r._facts = f;
@@ -18,22 +18,27 @@ export function createGrow(ui, kit) {
     r._hot = el('mhot', svg('ic_heat')); r._offer = el('moffer', svg('ic_auto')); r._ic.append(r._hot, r._offer); if (i) { r._pkt = el('mpkt', packet(i)); r._ic.append(r._pkt); }
     r.hidden = true; rows.push(r); body.append(r);
   });
+  // One row for the next step towards plants that run themselves: drip bottle, egg timer, then a grower.
+  const help = kit.row({ icon: RIGS[0].icon, name: '', c: 'helper', tap: () => { get(); } }), hbuy = kit.buyBtn('', { tap: () => get() }); help._zone.after(hbuy); help._buy = hbuy; help.hidden = true; body.append(help); let hKey = '';
+  function get() { const o = game.helperOffer(); if (!o || !kit.purchase(hbuy, help, o.kind, o.i, 1, o.def ? 'GOT IT!' : 'HIRED!')) return kit.deny(hbuy); if (o.kind === 'auto') ui.toast({ icon: 'ic_auto', title: 'GROWER HIRED', text: `${PRODUCTS[o.i].name} runs itself now.`, kind: 'good' }); }
   const next = el(''); body.append(next); let tKey = '';
   function update() {
     head.refresh(); const slots = game.potSlots(), seeds = ui.open('seeds'), plants = s.pots.filter(p => p.lv).length; let last = -1, unowned = false;
     for (let i = 0; i < 8; i++) {
       const p = s.pots[i], vis = i === 0 || (i < slots && (p.lv > 0 || (seeds && s.pots[i - 1].lv > 0))), r = rows[i]; show(r, vis); if (!vis) continue; last = i; unowned ||= !p.lv;
-      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : ''}${money(k.yield / k.time * k.price)}/s`);
-      show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, game.canBuy('auto', i)); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
+      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : p.rig ? drop[p.rig - 1] : ''}${money(k.yield / k.time * k.price)}/s`);
+      show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, false); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
     }
+    const o = game.helperOffer(); show(help, !!o && ui.open('grow'));
+    if (o) { const k = o.kind + o.i + (o.def?.id || ''); if (k !== hKey) { hKey = k; html(help._ic, svg(o.def?.icon || 'ic_auto')); text(help._nm, o.def?.name || 'Hire a Grower'); text(help._st, `${o.def?.text || 'Full auto'}: ${PRODUCTS[o.i].name}`); } hbuy.set(money(o.cost), s.cash >= o.cost); }
     const nx = last + 1, key = nx > 7 || unowned || !seeds || nx < slots || !ui.open('home') ? '' : String(nx);
     if (key !== tKey && !pressing()) {
       tKey = key; next.replaceChildren();
       if (key) { const need = HIDEOUTS.find(h => h.pots > nx); next.append(kit.teaser('bag_' + PRODUCTS[nx].id, 'Next plant', `Needs room: ${need.name}`, () => { ui.openTab('empire', 'home'); })); }
     }
   }
-  const dot = () => { for (let i = 0; i < game.potSlots(); i++) if ((!s.pots[i].lv && game.canBuy('pot', i)) || game.canBuy('auto', i)) return true; return false; };
-  return { id: 'grow', head, body, update, dot, rows, target: st => st === 'autos' ? (rows[0].isOpen() ? rows[0]._auto : rows[0]._zone) : st.startsWith('pot') ? rows[+st.slice(3)]._buy : null };
+  const dot = () => { for (let i = 0; i < game.potSlots(); i++) if ((!s.pots[i].lv && game.canBuy('pot', i)) || game.canBuy('auto', i) || game.canBuy('rig', i) && !s.pots[i].rig) return true; return false; };
+  return { id: 'grow', head, body, update, dot, rows, help, target: st => st === 'autos' ? hbuy : st.startsWith('pot') ? rows[+st.slice(3)]._buy : null };
 }
 
 export function createCrew(ui, kit) {

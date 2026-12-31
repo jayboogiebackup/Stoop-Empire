@@ -33,7 +33,7 @@ function relayout() {
 }
 // A short list gets a short panel; from five rows on the panel has its full height.
 function listRows() {
-  const own = s.pots.filter(p => p.lv).length, grow = own + (game.has('seeds') && own < game.potSlots() ? 1 : 0), crew = 1 + s.crew.filter((n, i) => game.crewVisible(i)).length, n = Math.max(2, grow, crew);
+  const own = s.pots.filter(p => p.lv).length, grow = own + (game.has('seeds') && own < game.potSlots() ? 1 : 0) + (game.helperOffer() ? 1 : 0), crew = 1 + s.crew.filter((n, i) => game.crewVisible(i)).length, n = Math.max(2, grow, crew);
   return n >= 5 || game.has('home') ? 0 : n;
 }
 let shapeNow = '';

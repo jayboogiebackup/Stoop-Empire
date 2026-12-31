@@ -29,8 +29,8 @@ export const JAY = { cost:45, growth:1.17 };
 // Steps towards a pot that runs itself, bought per pot before the full auto-grower. rate = share of the full speed at which it picks and
 // replants on its own (tapping stays much faster). cost = times the pot's base price, like T.autoCost.
 export const RIGS = [
-  { id:'drip',  icon:'mod_drip',  name:'Drip Bottle', cost:12, rate:.3, text:'picks itself, slowly',  cheer:'DRIP DRIP!' },
-  { id:'timer', icon:'mod_timer', name:'Egg Timer',   cost:46, rate:.6, text:'picks itself, twice as fast', cheer:'DING!' }
+  { id:'drip',  icon:'ic_bottle', name:'Drip Bottle', cost:12, rate:.3, text:'Slow auto' },
+  { id:'timer', icon:'mod_timer', name:'Egg Timer',   cost:46, rate:.6, text:'Fast auto' }
 ];
 export const MILESTONES = [25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
 
@@ -193,7 +193,7 @@ export const FEATURES = [
   { id:'blocks',   need:['block',2],     say:['A NEW BLOCK', 'Ten happy customers clears a block.'],       icon:'ic_empire' },
   { id:'crew',     need:['block',3],     say:['MO WANTS IN', 'Hire help. They sell while you do nothing.'], icon:'c1_head' },
   { id:'hype',     need:['block',4],     say:['HYPE', 'Tap fast to fill it. Fill it for FEVER.'],          icon:'ic_hype' },
-  { id:'rig',      need:['harvests',60], say:['A DRIP BOTTLE', 'The can picks itself. Slowly. You are still faster.'], icon:'mod_drip' },
+  { id:'rig',      need:['harvests',60], say:['A DRIP BOTTLE', 'The can picks itself. Slowly. You are still faster.'], icon:'ic_bottle' },
   { id:'boss',     need:['block',5] },
   { id:'seeds',    need:['block',6],     say:['BETTER SEEDS', 'A second pot. Better product. Two plants on the bar.'], icon:'bag_p2' },
   { id:'auto',     need:['block',7],    say:['HIRE A GROWER', 'Full speed, no hands. Even while you sleep.'],         icon:'ic_auto' },
