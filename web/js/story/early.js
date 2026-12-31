@@ -2,6 +2,7 @@
 import { clamp, lerp, seg, inn, out, io, back, boing, spring, rand, noise, movingBox, INK, CREAM, TAU } from '../cutscene.js';
 import { has, register } from '../sprites.js';
 import { view, path, put, actor, walk, squash, lob, say, word, card, place, moonlit, bench, tinCan, sirens, tint, torch, tempo } from './kit.js';
+import { mixJay } from './kit2.js';
 
 // ---------- props ----------
 const st = `stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
@@ -599,7 +600,7 @@ const b2Pablo = {
 
 // ---------- THE BENCH: out of the box ----------
 const benchOut = {
-  id: 'bench_out', dur: 2.86, music: 'moody', art: [...HOME_ART, 'cs_trashcan', 'cs_crate'], ext: ['home_box', 'jay_sell', 'pot_p1', 'p1_2'],
+  id: 'bench_out', dur: 2.86, music: 'moody', art: [...HOME_ART, 'cs_trashcan', 'cs_crate'], ext: ['home_box', mixJay('offer', 'sell'), 'pot_p1', 'p1_2'],
   cues: [[.1, 'crate_shake', { vol: .5 }], [.62, 'crate_shake', { vol: .6 }], [1.14, 'crate_shake', { vol: .7 }], [1.66, 'crate_shake', { vol: .8 }], [2.18, 'crate_shake'], [2.3, S => { S.sfx('whoosh'); S.sfx('milestone', { vol: .6 }); S.music('cutscene'); }]],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (s.a < 0) { s.a = .26; S.emit('cs_puff_dust', 176, FEET(S) + 22, { vx: rand(-120, -60), vy: rand(-40, -10), s0: .1, s1: .3, life: .5, rot: rand(6) }); } },
   draw(S, t, s) {
@@ -615,7 +616,7 @@ const benchOut = {
     ctx.save(); ctx.globalAlpha = .12 + L * .25; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.moveTo(460, y - 40); ctx.lineTo(-100, y + 30); ctx.lineTo(-100, y + 260); ctx.lineTo(460, y + 260); ctx.fill(); ctx.restore();
     // every shove: he digs in and bobs, the box tips up on its far edge, bangs down and everything on the lid hops
     const u = clamp((p - st0) * 1.7), heave = Math.sin(u * Math.PI), bang = boing((p - st0) * .52 - .3, 1, 4, 9) * (p > .58 ? 1 : 0), foot = st0 % 2 ? 1 : -1, bx = 252 + heave * 7, by = y + 20, tip = heave * .055 - bang * .02;
-    actor(S, 'jay_sell', 80 + heave * 12, y + 14 - heave * 9, 1.02, { rot: .1 + heave * .07 + foot * heave * .045, sy: 1 - heave * .04 + (1 - heave) * .015 * Math.sin(t * 12), sx: 1 + heave * .02 });
+    actor(S, mixJay('offer', 'sell'), 80 + heave * 12, y + 14 - heave * 9, 1.02, { rot: .1 + heave * .07 + foot * heave * .045, sy: 1 - heave * .04 + (1 - heave) * .015 * Math.sin(t * 12), sx: 1 + heave * .02 });
     ctx.save(); ctx.translate(bx + 88, by); ctx.rotate(tip); ctx.translate(-bx - 88, -by);
     S.ext('home_box', bx, by, .94, { ay: 214 / 220, sx: 1 - heave * .03, sy: 1 + heave * .02 - bang * .03 });
     tinCan(S, bx - 6, by - 140 - Math.max(0, bang) * 7 - heave * 2, .62, { plant: 'p1_2', rot: heave * .07 - bang * .06, sway: -heave * .2 + bang * .22 }); ctx.restore();
