@@ -41,6 +41,8 @@ export function dataUri(id) {
   if (!uris.has(id)) uris.set(id, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup(id)));
   return uris.get(id);
 }
+// Address of a sprite for CSS and <img>: painted pictures by their file (without the margin of `at`), vectors as a data URI.
+export const fileUrl = id => registry.get(id)?.img ? new URL(registry.get(id).img, document.baseURI).href : dataUri(id);
 // Decodes entry `id`; resolves to paint(ctx, w, h), which draws it into a w x h box. Nothing is kept: the caller owns its canvas.
 export function load(id) {
   const s = registry.get(id); if (!s) return Promise.reject(Error('no sprite ' + id));

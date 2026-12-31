@@ -1,6 +1,7 @@
 // DOM UI over the street canvas. See DESIGN.md. Pieces live in ./ui/*.js
 // Everything on screen goes through ui.open(id): the engine's has(id), minus features still waiting for their unlock card.
-import { el, q, cls, show, prop, svg, dataUri, press, bump, anim, shake, installPress, setPressHooks, memo, MAP_ICON } from './ui/dom.js';
+import { el, q, cls, show, prop, svg, press, bump, anim, shake, installPress, setPressHooks, memo, MAP_ICON } from './ui/dom.js';
+import { fileUrl } from './sprites.js';
 import { fmt, money } from './engine.js';
 import { HIDEOUTS, CREW, PERKS, PRODUCTS } from './data.js';
 import { createHud, rewardHtml } from './ui/hud.js';
@@ -27,7 +28,7 @@ export function createUI(app, game, host) {
   const s = game.s, root = app.querySelector('#ui'); root.replaceChildren(); let L = null, tab = 'grow', map = null;
   const sfx = (n, o) => { try { host.audio?.sfx(n, o); } catch { /* audio is optional */ } }, hap = k => { try { host.native?.haptic(k); } catch { /* optional */ } };
   setPressHooks({ click: () => { sfx('click'); hap('tick'); } }); installPress(root);
-  root.style.setProperty('--hand', `url("${dataUri('ic_tap')}")`);
+  root.style.setProperty('--hand', `url("${fileUrl('ic_tap')}")`);
 
   const waiting = new Set(), cards = []; let touched = performance.now();
   const ui = { game, s, host, sfx, hap, tapAt: -1e4, get layout() { return L; }, open: id => game.has(id) && !waiting.has(id), clean: () => !!s.settings.clean, compact: () => !!L && compact(L), openTab, locked, goTip, balance, flyRewards, rain, used, collapse: () => expand(false), update: () => update(), afterClaim };

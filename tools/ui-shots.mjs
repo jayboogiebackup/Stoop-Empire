@@ -11,9 +11,9 @@ const cuts = { m3: 3, m9: 9, m30: 30, m70: 70, late: 170 }, saves = {}, cacheFil
 if (fs.existsSync(cacheFile)) Object.assign(saves, JSON.parse(fs.readFileSync(cacheFile)));
 else { play({ minutes: 171, prestige: false, onStep: g => { for (const k in cuts) if (!saves[k] && g.s.clock > cuts[k] * 60) { g.s.quest = Math.min(g.s.quest, 30); saves[k] = g.serialize(); } } }); fs.writeFileSync(cacheFile, JSON.stringify(saves)); }
 
-const page_html = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=css/style.css><body><div id=app><canvas id=stage></canvas><div id=ui></div><div id=cutscene hidden></div></div><script type=module>
+const page_html = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href=css/style.css><link rel=stylesheet href=css/menus.css><link rel=stylesheet href=css/map.css><body><div id=app><canvas id=stage></canvas><div id=ui></div><div id=cutscene hidden></div></div><script type=module>
 import * as S from './js/sprites.js'; import { createGame } from './js/engine.js'; import { computeLayout } from './js/layout.js'; import { createUI } from './js/ui.js'; import { HIDEOUTS } from './js/data.js';
-for (const m of ['heroes','customers','rivals','places','plants','icons']) try { S.register(...Object.values(await import('./js/art/' + m + '.js')).filter(v => v && typeof v === 'object')); } catch (e) { console.warn('art', m, e.message); }
+for (const m of ['heroes','customers','rivals','places','plants','icons','homes','plantmods','raster','jay']) try { S.register(...Object.values(await import('./js/art/' + m + '.js')).filter(v => v && typeof v === 'object')); } catch (e) { console.warn('art', m, e.message); }
 const save = JSON.parse(localStorage.getItem('T') || 'null'); if (save) save.time = Date.now(); const game = createGame({ save, rng: Math.random }), s = game.s; let panel = 'mid', stage = null; const log = window.__log = [];
 const app = document.getElementById('app'), cv = document.getElementById('stage');
 const insets = { top: +new URLSearchParams(location.search).get('top') || 0, bottom: +new URLSearchParams(location.search).get('bottom') || 0 };
