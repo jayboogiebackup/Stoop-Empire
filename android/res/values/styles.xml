@@ -1,5 +1,5 @@
 <resources>
-    <color name="night">#1d1030</color>
+    <color name="night">#2b0151</color>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
         <item name="android:statusBarColor">@color/night</item>

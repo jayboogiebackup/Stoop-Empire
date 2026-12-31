@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Stoop Empire</title>
+<link rel="preload" as="image" href="art/boot.webp">
+<link rel="preload" as="font" type="font/woff2" href="fonts/lilita-one-latin-400-normal.woff2" crossorigin>
+<style>/* the loading screen paints before any stylesheet or script has arrived */
+html, body { margin: 0; background: #2b0151; }
+@font-face { font-family: 'Boot'; src: url('fonts/lilita-one-latin-400-normal.woff2') format('woff2'); font-display: block; }
+#boot { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: linear-gradient(#2b0151 70%, #240340 82%); font: 400 18px/1.2 'Boot', sans-serif; color: #fff3d6; text-align: center; transition: opacity .22s; }
+#boot img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 100%; min-width: 100%; object-fit: cover; object-position: 50% 100%; }
+#boot h1 { position: absolute; left: 0; right: 0; bottom: 65.5%; margin: 0; font: 400 min(22vw, 11.5vh)/.86 'Boot', sans-serif; letter-spacing: .01em; color: #ffc21a; transform: rotate(-3deg); paint-order: stroke fill; -webkit-text-stroke: .17em #1d1030; filter: drop-shadow(0 .06em 0 #1d1030); }
+#boot h1 span { display: block; } #boot h1 span + span { color: #ff5fae; }
+#boot p { position: absolute; left: 12%; right: 12%; bottom: calc(6.5% + 30px); margin: 0; text-shadow: 0 2px 0 #1d1030; }
+#boot .bl { position: absolute; left: 14%; right: 14%; bottom: 6.5%; height: 18px; border: 3px solid #1d1030; border-radius: 9px; background: #14061f; overflow: hidden; }
+#boot .bl i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#8dea5a 45%, #5fd43a 45%); transform: translateX(-100%); transition: transform .12s linear; }
+</style>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/map.css">
 <link rel="stylesheet" href="css/menus.css">
@@ -13,8 +26,13 @@
   <canvas id="stage"></canvas>
   <div id="ui"></div>
   <div id="cutscene" hidden></div>
-  <div id="boot">Rolling up…</div>
+  <div id="boot"><img src="art/boot.webp" alt=""><h1><span>STOOP</span><span>EMPIRE</span></h1><p>Rolling up…</p><div class="bl"><i></i></div></div>
 </div>
+<script>// Real progress: script files that have arrived (first 60%), then the pictures the first screen needs (main.js).
+(() => { const bar = document.querySelector('#boot .bl i'), FILES = 45, seen = new Set(); let at = 0;
+  window.bootProgress = k => { if (k > at) { at = k; bar.style.transform = `translateX(${Math.round(Math.min(1, k) * 1000) / 10 - 100}%)`; } };
+  try { const o = new PerformanceObserver(l => { for (const e of l.getEntries()) if (/\.js$/.test(e.name)) seen.add(e.name); bootProgress(Math.min(1, seen.size / FILES) * .6); }); o.observe({ type: 'resource', buffered: true }); } catch { /* old WebView: the bar starts with the pictures */ } })();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

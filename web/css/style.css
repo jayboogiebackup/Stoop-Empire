@@ -19,7 +19,6 @@ em, i, u, small { font-style: normal; text-decoration: none; }
 #ui { position: absolute; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; }
 #ui [data-b], #ui .panel, #ui .nav, #ui .cop, #ui .modal { pointer-events: auto; }
 #cutscene { position: absolute; inset: 0; z-index: 50; }
-#boot { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--night); font: 400 24px 'Lilita One'; text-shadow: var(--o2); }
 .spr { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .missing { display: block; width: 100%; height: 100%; border-radius: 30%; background: var(--mag); }
 .num, .nm, .ct, .ribbon, .b, h2, .sg, .nb span, .lv, .toast b, .cele b, .where, .mx, .big { font-family: 'Lilita One', 'Nunito', sans-serif; font-weight: 400; letter-spacing: .02em; }

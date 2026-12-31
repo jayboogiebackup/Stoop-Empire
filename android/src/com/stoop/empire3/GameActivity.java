@@ -29,7 +29,7 @@ import java.util.Map;
 public final class GameActivity extends Activity {
     // A stable https origin gives the bundled files ES modules and persistent storage.
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
-    private static final int BACKDROP = 0xff1d1030;
+    private static final int BACKDROP = 0xff2b0151; // the night sky at the top of art/boot.webp, so launch, splash and loading screen are one colour
     private static final Map<String, String> MIME = new HashMap<>();
     static {
         MIME.put("html", "text/html"); MIME.put("js", "text/javascript"); MIME.put("css", "text/css");
