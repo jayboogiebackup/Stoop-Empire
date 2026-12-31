@@ -7,7 +7,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web'
 const out = args[0] || '/tmp/stage-shots', re = new RegExp(args[1] || '.'), sizes = (args[2] || '412x915,320x568,430x932').split(',').map(x => x.split('x').map(Number)); fs.mkdirSync(out, { recursive: true });
 const MIME = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
 const PAGE = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#1d1030;overflow:hidden;touch-action:none}canvas{position:absolute;left:0;top:0}.g{position:absolute;box-sizing:border-box;pointer-events:none;border-radius:12px;background:#2a1245cc;border:2px solid #1d1030}</style><canvas id="c"></canvas><div id="g"></div><script type="module">
-const names={heroes:'HEROES',customers:'CUSTOMER_ART',rivals:'RIVALS_ART',places:'PLACES',homes:'HOMES_ART',raster:'RASTER',jay:'JAY',plants:'PLANTS',icons:'ICONS'};
+const names={heroes:'HEROES',customers:'CUSTOMER_ART',rivals:'RIVALS_ART',places:'PLACES',homes:'HOMES_ART',plants:'PLANTS',icons:'ICONS',plantmods:'PLANTMODS',raster:'RASTER',jay:'JAY'};
 const S=await import('/js/sprites.js');window.missing=[];for(const n in names)try{const m=await import('/js/art/'+n+'.js');S.register(m[names[n]]||Object.values(m)[0])}catch(e){missing.push(n+': '+e.message)}
 const [{createGame},{computeLayout},{createStage},D]=await Promise.all([import('/js/engine.js'),import('/js/layout.js'),import('/js/stage.js'),import('/js/data.js')]);
 let seed=7;const rng=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646};Math.random=(()=>{let q=99;return()=>{q=q*16807%2147483647;return(q-1)/2147483646}})();

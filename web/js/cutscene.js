@@ -437,7 +437,7 @@ const tuesday = {
 // ---------- 2. microwave close-up ----------
 const micro = {
   id: 'micro', dur: 4.9, music: 'cutscene',
-  art: ['cs_kwall', 'cs_counter', 'cs_chips', 'cs_chip'], ext: ['jay_idle', figure('idle', 'chew'), 'jay_shock'],
+  art: ['cs_kwall', 'cs_counter', 'cs_chips', 'cs_chipbag', 'cs_chip'], ext: ['jay_idle', figure('idle', 'chew'), 'jay_shock'],
   cues: [[.05, 'mix_stir'], [.7, 'tap'], [1.1, S => { S.sfx('crit'); S.shake(3); }], [1.62, 'whoosh'], [1.86, 'sting'], [2.95, 'whoosh'], [3.1, 'crit'], [3.45, 'crit'], [3.8, 'crit'], [4.35, 'cop_warn']],
   tick(S, t, s, dt) {
     const C = S.mid + 134, jy = C - 254;
@@ -466,7 +466,7 @@ const micro = {
       const by = C - 236 + Math.sin(t * 12) * 1.5;
       if (s.chip) { const k = (t - s.chip) / .26; if (k < 1) S.spr('cs_chip', lerp(246, 146, k), lerp(by - 50, jy - 196, k) - Math.sin(k * Math.PI) * 6, 1.1, { rot: -k * 7 }); }
       S.spr('cs_chips', 256, by, 1.05, { rot: .1 + Math.sin(t * 12) * .03 });
-    } else { const k = t - 4.35; S.spr('cs_chips', 256 + k * 120, C - 236 - k * 420 + k * k * 700, 1.05, { rot: k * 9 }); }
+    } else { const k = t - 4.35; S.spr('cs_chipbag', 256 + k * 120, C - 236 - k * 420 + k * k * 700, 1.05, { rot: k * 9 }); }
     ctx.fillStyle = '#93344f'; ctx.fillRect(-120, C + 440, 600, 300);
     S.spr('cs_counter', 180, C - 20, 1, { ay: 0 });
     // microwave

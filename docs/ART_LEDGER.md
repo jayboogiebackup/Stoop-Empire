@@ -54,15 +54,26 @@ A finished scene frees every picture it decoded itself (`release` in `cutscene.j
 | c1_head ... c8_head (portraits) | - | integrated | layers cut from the pictures above, positions at the end of `raster.js` |
 | cop, cop_look | 1 | integrated | the torch's glass is at (9,144); the beams in five_beam and boxes start there |
 | pablo, pablo2 | 1 | integrated | both frames share one transform, so flapping does not jitter |
-| pab, pab2 (no parcel), mo2_tow (no back wheel), mo_fork (no front wheel), flaco_top (no cart) | - | integrated | cut from the approved pictures along their outlines, nothing drawn. Flaco's running legs and apron skirt on the hill are still code |
+| pab, pab2 (no parcel), mo2_tow (no back wheel), mo_fork (no front wheel) | - | integrated | cut from the approved pictures along their outlines, nothing drawn. |
 | k1 stoner, k2 biker, k4 office, k5 grandpa, k6 toga, k7 opera, k9 builder, k10 mime, k11 tourist, k12 raccoons, vip (calm + happy) | 1 | integrated | the mime lost his drawn glass wall, his palms stay |
 | k3 yoga (calm + happy) | 2 | integrated | round 1: striped trainers looked like a real brand |
 | k8 goth (calm + happy) | 2 | integrated | round 1: three fingers, a line like a crack in the face, outline too heavy |
 | st_pigeon, st_pigeon2, st_wheel | 1 | integrated | |
-| st_shake, st_fists, st2_palm_*, the paws in unbox and mo_deal (close-up hands) | 0 | to do | old, or drawn in code |
-| icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
+| st_shake, st2_palm_jay, st2_palm_cop, st2_glove, st2_env, cs_chips, cs_chipbag, st3_manual (close-up hands and what they hold) | 1 | integrated | MANUAL stays real lettering. cs_chipbag = the bag alone, for the throw |
+| st_flaco1, st_flaco2, st_cart (Flaco runs) | 1 | integrated | replaces the code-drawn legs. Both strides look alike; a passing pose is briefed (h_flaco_r2), stopped by the usage limit |
+| st_fists (dave_crack) | 1 | waiting | round 1 sent back: left fist a smooth lump. Round 2 briefed, stopped by the usage limit; old vector in the game |
+| Mo holding the manual (unbox) | 0 | waiting | stopped by the usage limit. Until then his waving hand is kept outside the frame |
+| st_sleep, st_sleeparm (Jay asleep, bench_night) | 0 | to do | old vector body under the new head |
+| mod_tape, thermo, badge, chain, gem, flag, feed, soil, cooler, over, pull, ic_bottle | 1 | integrated | mod_flag is 54x76 and mod_chain 112x54 now, same anchors |
+| mod_lamp, lampx, ring, fan, blades, timer, drip, hand, ic_lamp | 0 | waiting | briefed (m_big), stopped by the usage limit; old vectors in the game |
+| p1, p3, p5 (4 stages, pot, bag) | 1 | integrated | the shoe pot got a smiling moon patch instead of a star |
+| p2, p4 (4 stages, pot, bag) | 1 | integrated | round 1: too lime / too orange. Hue corrected on the finished sheet, no shape touched |
+| p6, p7, p8 (4 stages, pot, bag) | 0 | waiting | stopped by the usage limit; old vectors in the game |
+| icon_gear_* (drip tab tiles), ic_*, sk_*, ing_*, fx_*, crate_* | 0 | waiting | briefed (ig1-3, ic1-6), stopped by the usage limit |
+| home_*, bg_*, shelf_* (nine homes in use) | 0 | waiting | briefed (ho_*, bg_*, sh1-3), not started. tent, van and trailer are not used by the game |
+| map_city, mapicon_*, box_flap, siren, story and intro scenery | 0 | to do | |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
 
 ## Next
-b4_mad skin, customers k1-k12 and vip, park pigeons and wheel, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
+In this order: big plant upgrades and lamp (m_big), plants p6 to p8, knuckle crack, Mo with the manual, Flaco's second stride, drip tab tiles and icons, homes, backdrops and shelves, then map, Jay asleep, story and intro scenery.

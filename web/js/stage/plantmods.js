@@ -1,11 +1,11 @@
 // Upgrades you can see: what a plant has been given, where it stands, how it moves, and the pop when it turns up.
 // A plant never wears everything at once: better things replace the first cheap ones. Nothing is stored: everything follows from the pot's level, helper, grower and one-off upgrades, so old saves get their props too.
 // Positions are in plant units from the middle of the pot's foot: x right, y up. The pot is 120 x 70, a ripe plant about 190 tall.
-import { register } from '../sprites.js';
+import { register, has } from '../sprites.js';
 import { PLANTMODS } from '../art/plantmods.js';
 import { LAMP } from '../data.js';
 import { Spring, clamp } from './gfx.js';
-register(PLANTMODS);
+register(Object.fromEntries(Object.entries(PLANTMODS).filter(([id]) => !has(id)))); // a painted picture that is already there stays
 
 // at: 'front' on the pot | 'rim' over the pot, under the plant | 'back' behind the plant | 'side' on the plank, towards the middle of the screen
 // ax, ay: anchor inside the sprite. out: stands on the outer side and is mirrored to face the plant (draw it facing right). bar: hotbar only (the grow room has its own lamps and no floor space).

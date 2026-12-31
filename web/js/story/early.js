@@ -459,24 +459,16 @@ const pearlMove = {
 };
 
 // ---------- FLACO: the green sauce ----------
-// Flaco without his cart: 'flaco_top' (cut from his picture), an apron, and legs that really run
-function flacoRun(S, x, y, k, t, lean = .2) {
-  const { ctx } = S, hipY = -62, ph = t * 15, bob = Math.abs(Math.sin(ph)) * 7;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(lean); ctx.scale(k, k); ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [d, col] of [[Math.PI, '#d5d0ea'], [0, '#fff']]) {
-    const a = Math.sin(ph + d), lift = Math.max(0, Math.cos(ph + d)), hx = 6, hy = hipY - bob, fx = hx + a * 44, fy = -10 - lift * 30, kx = (hx + fx) / 2 + 16 * lift + 5, ky = (hy + fy) / 2;
-    for (const [w, c] of [[34, INK], [22, col]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(kx, ky, fx, fy); ctx.stroke(); }
-    ctx.save(); ctx.translate(fx + 6, fy + 2); ctx.rotate(a < 0 ? .5 * lift + .2 : 0); ctx.fillStyle = '#3a3350'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(3, 0, 19, 11, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
-  }
-  ctx.translate(-88, -250 - bob);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(74, 144); ctx.lineTo(66, 196); ctx.quadraticCurveTo(98, 212, 130, 196); ctx.lineTo(126, 144); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#12b01e'; ctx.beginPath(); ctx.moveTo(84, 146); ctx.lineTo(77, 200); ctx.quadraticCurveTo(98, 209, 120, 200); ctx.lineTo(118, 146); ctx.closePath(); ctx.fill(); ctx.stroke();
-  S.ext('flaco_top', 100, 250, 1, { ay: 250 / 260 });
+// Flaco without his cart, running to the right
+function flacoRun(S, x, y, k, t, lean = .2) {                        // two painted strides, a hop on each
+  const { ctx } = S, ph = t * 15 / Math.PI, bob = Math.abs(Math.sin(ph * Math.PI)) * 12;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(lean * .6); ctx.scale(k, k);
+  S.ext(Math.floor(ph) % 2 ? 'st_flaco2' : 'st_flaco1', 0, -bob, 1, { ay: 250 / 260, sy: 1 + bob * .003 });
   ctx.restore();
 }
 const SLOPE = .36;
 const flacoHill = {
-  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'flaco_top', 'st_cart', 'ing_hotsauce', 'ic_star'],
+  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'st_flaco1', 'st_flaco2', 'st_cart', 'ing_hotsauce', 'ic_star'],
   cues: [[0, 'whoosh'], [.3, 'crate_shake'], [.5, 'pop'], [.95, S => { S.sfx('crate_shake'); S.shake(8); }], [1.3, 'whoosh'], [1.6, S => { S.sfx('crate_shake'); S.shake(8); }], [2.1, 'whoosh']],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (s.a < 0) { s.a = .07; S.emit('cs_puff_dust', 44, S.mid + 120, { vx: rand(-260, -160), vy: rand(-130, -60), s0: .14, s1: .36, life: .5, rot: rand(6) }); } },
   draw(S, t, s) {
@@ -496,7 +488,7 @@ const flacoHill = {
   over(S, t, s) { say(S, 'STOP THAT TACO!', ...top(s.V, 92, S.mid + 124, .94, 262), t - .5, { dx: 34, dy: -52, max: 260, hold: 1.8 }); }
 };
 const flacoStop = {
-  id: 'flaco_stop', dur: 3.1, music: 'cutscene', art: PARK_ART, ext: [...PARK_EXT, 'c3', 'st_cart', 'jay_shock', 'jay_idle', 'jay_sell'],
+  id: 'flaco_stop', dur: 3.1, music: 'cutscene', art: PARK_ART, ext: [...PARK_EXT, 'c3', 'st_flaco1', 'st_flaco2', 'st_cart', 'jay_shock', 'jay_idle', 'jay_sell'],
   cues: [[0, 'whoosh'], [.3, 'cop_warn', { vol: .3 }], [.8, 'tap'], [.86, 'quest', { vol: .7 }], [1.02, 'whoosh'], [1.36, S => { S.sfx('plant'); S.shake(7); puffs(S, 142, FEET(S) + 26, 8, 1); }], [1.7, 'pop'], [2.6, S => { S.sfx('ripe'); shine(S, 148, FEET(S) - 150, 5, 30); }]],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (t < .75 && s.a < 0) { s.a = .03; S.emit('line', cartX(t) - 50, FEET(S) + 22, { vx: -rand(160, 380), vy: -rand(40, 200), g: 500, s0: 1.4, s1: .4, life: .35, col: '#ffd21f' }); } },
   draw(S, t, s) {
