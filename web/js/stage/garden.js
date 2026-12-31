@@ -30,7 +30,8 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
   const inward = P => solo || slide < .5 ? -1 : P === hot[0] ? 1 : -1, spare = P => (solo || slide < .5 ? P.x - 6 : W / 2 - Math.min(P.x, W - P.x) - 4) / P.d;
 
   // The lamp over a hotbar plant can be cranked. Off while the tall list squeezes the strip.
-  const lamps = g.lamps = mods.lamps = createLamps({ G, F, E, s, game, sfx, buzz, every, at: i => { const k = barSlot(i); return k >= 0 && lift < .1 && !solo ? hot[k] : null; }, fx: (i, fn) => { const k = barSlot(i); if (k >= 0) onLayer(hot[k], fn); }, shown: () => ready && (host.ui?.open?.('crank') ?? game.has('crank')) });
+  const words = [], word = (i, f) => { const o = words[i], gap = o && (o.f.size + f.size) * .62; if (o && o.f !== f && o.f.on && o.f.str === o.str && Math.abs(o.f.y - f.y) < gap) f.y = o.f.y + gap; words[i] = { f, str: f.str }; }; // two words over one plant: the newer one goes below
+  const lamps = g.lamps = mods.lamps = createLamps({ G, F, E, s, game, sfx, buzz, every, word, at: i => { const k = barSlot(i); return k >= 0 && lift < .1 && !solo ? hot[k] : null; }, fx: (i, fn) => { const k = barSlot(i); if (k >= 0) onLayer(hot[k], fn); }, shown: () => ready && (host.ui?.open?.('crank') ?? game.has('crank')) });
 
   // ---- layout -----------------------------------------------------------------------------------
   g.layout = () => {
@@ -285,7 +286,7 @@ export function createGarden({ G, F, E, s, game, host, calm, sfx, buzz, every, i
     g.fx(p.i, P => { if (every('lv' + p.i, .2)) F.sparks(P.x, P.y - 50 * P.d, 4, 160, 'sparkgold', .5); if (p.kind === 'auto' || every('lvs', .5)) !news && F.say(p.kind === 'auto' ? 'HIRED!' : 'LV UP!', 'cyan', P.x, P.y - 118 * P.d, 13, .5, 0, -30); });
   });
   // Something new on the plant: it springs out of nothing with a puff, and says what it is.
-  function arrive(i, m) { if (!m) return; g.warm(); pots[i].sq.kick(6); g.fx(i, P => { const dir = inward(P), x = P.x + (m.at === 'side' ? dir : m.out ? mods.outer(dir, solo) : 1) * m.x * P.d, y = m.top ? P.top + (20 + (m.dy || 0)) * P.d : P.y - (m.y + (m.at === 'side' ? 30 : m.ay === 1 && m.at === 'back' ? 70 : 0)) * P.d; F.puffs(x, y, 5, 130, .4); F.ring(x, y, 6, 54 * P.d, .35); F.sparks(x, y, 7, 210, 'sparkgold', .65); const f = F.say(m.say, 'gold', clamp(P.x, 70, W - 70), P.y - 128 * P.d, clamp(26 * P.d, 14, 20), 1.1, 0, -22); f.pop = 1.6; }); sfx('unlock', { vol: .5 }); buzz('medium'); }
+  function arrive(i, m) { if (!m) return; g.warm(); pots[i].sq.kick(6); g.fx(i, P => { const dir = inward(P), x = P.x + (m.at === 'side' ? dir : m.out ? mods.outer(dir, solo) : 1) * m.x * P.d, y = m.top ? P.top + (20 + (m.dy || 0)) * P.d : P.y - (m.y + (m.at === 'side' ? 30 : m.ay === 1 && m.at === 'back' ? 70 : 0)) * P.d; F.puffs(x, y, 5, 130, .4); F.ring(x, y, 6, 54 * P.d, .35); F.sparks(x, y, 7, 210, 'sparkgold', .65); const f = F.say(m.say, 'gold', clamp(P.x, 70, W - 70), P.y - 128 * P.d, clamp(26 * P.d, 14, 20), 1.1, 0, -22); f.pop = 1.6; word(i, f); }); sfx('unlock', { vol: .5 }); buzz('medium'); }
   on('prestige', () => { mods.refresh(); bgKey && G.drop(bgKey); bgKey = ''; g.slow(); g.warm(); });
   g.pos = i => { const k = barSlot(i), P = k >= 0 ? hot[k] : cell[i], y = P.y - 60 * P.d; return k >= 0 ? { x: P.x * cam.z + cam.x, y: y * cam.z + cam.y } : { x: P.x, y }; };
   g.cuePos = () => ({ x: cue.x, y: cue.y }); g.roomPos = i => ({ x: cell[i].x, y: cell[i].y - 60 * cell[i].d });

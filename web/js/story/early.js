@@ -461,10 +461,10 @@ const pearlMove = {
 
 // ---------- FLACO: the green sauce ----------
 // Flaco without his cart, running to the right
-function flacoRun(S, x, y, k, t, lean = .2) {                        // two painted strides, a hop on each
-  const { ctx } = S, ph = t * 15 / Math.PI, bob = Math.abs(Math.sin(ph * Math.PI)) * 12;
+function flacoRun(S, x, y, k, t, lean = .2) {                        // the long stride flies, the passing step stays low
+  const { ctx } = S, ph = t * 15 / Math.PI, pass = Math.floor(ph) % 2, bob = Math.abs(Math.sin(ph * Math.PI)) * (pass ? 4 : 14);
   ctx.save(); ctx.translate(x, y); ctx.rotate(lean * .6); ctx.scale(k, k);
-  S.ext(Math.floor(ph) % 2 ? 'st_flaco2' : 'st_flaco1', 0, -bob, 1, { ay: 250 / 260, sy: 1 + bob * .003 });
+  S.ext(pass ? 'st_flaco2' : 'st_flaco1', 0, -bob, 1, { ay: 250 / 260, sy: 1 + bob * .003 });
   ctx.restore();
 }
 const SLOPE = .36;
@@ -666,30 +666,17 @@ const benchFlag = {
   },
   over(S, t, s) { const y = FEET(S); say(S, 'My hat.', ...top(s.V, 74, y + 16, .92, 230), t - 2.75, { dx: 26, dy: -52 }); say(S, 'Coo.', ...s.V(262, y - 176), t - 3.25, { dx: 10, dy: -50 }); }
 };
-// Jay asleep along the bench. (x, base) = left end of st_sleep and the seat top. The blanket follows chest, hip and knees and rises with each breath
-function sleeper(S, t, x, base) {
-  const { ctx } = S, br = Math.sin(t * 1.9) * 1.8, X = v => x + v, Y = v => base - 100 + v;
-  S.spr('st_sleep', x, base - 100, 1, { ax: 0, ay: 0 });
-  ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 5.500; ctx.fillStyle = '#5b3fd6';
-  const p = new Path2D(); p.moveTo(X(124), Y(107)); p.bezierCurveTo(X(119), Y(88), X(118), Y(64), X(126), Y(49 - br)); p.bezierCurveTo(X(140), Y(46 - br), X(156), Y(47 - br), X(168), Y(56 - br * .6));
-  p.bezierCurveTo(X(178), Y(62), X(190), Y(60), X(202), Y(52)); p.bezierCurveTo(X(212), Y(45), X(222), Y(46), X(228), Y(56)); p.bezierCurveTo(X(232), Y(66), X(236), Y(71), X(243), Y(74)); p.lineTo(X(246), Y(107));
-  for (let i = 0; i < 9; i++) { const q = 246 - i * 13.500; p.quadraticCurveTo(X(q - 6.750), Y(i % 2 ? 110 : 116), X(q - 13.500), Y(107)); } p.closePath(); ctx.fill(p);
-  ctx.save(); ctx.clip(p); ctx.fillStyle = '#7a5cf0'; ctx.beginPath(); ctx.moveTo(X(118), Y(40)); ctx.lineTo(X(132), Y(40)); ctx.quadraticCurveTo(X(126), Y(76), X(133), Y(120)); ctx.lineTo(X(118), Y(120)); ctx.fill();
-  ctx.lineWidth = 4; for (const [px, py, c, q] of [[146, 74, '#ff8a2b', .06], [206, 78, '#ffc21a', -.08]]) { ctx.save(); ctx.translate(X(px), Y(py)); ctx.rotate(q); ctx.fillStyle = c; ctx.beginPath(); ctx.rect(0, 0, 19, 18); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  ctx.strokeStyle = '#3f2aa6'; ctx.lineWidth = 4.500; ctx.beginPath(); ctx.moveTo(X(176), Y(66)); ctx.quadraticCurveTo(X(184), Y(80), X(180), Y(98)); ctx.moveTo(X(228), Y(62)); ctx.quadraticCurveTo(X(222), Y(68), X(212), Y(70)); ctx.moveTo(X(233), Y(80)); ctx.quadraticCurveTo(X(235), Y(90), X(231), Y(100)); ctx.stroke(); ctx.restore();
-  ctx.strokeStyle = INK; ctx.lineWidth = 5.500; ctx.stroke(p);
-  S.spr('st_sleeparm', X(108), Y(64), .94, { ax: .5, ay: 16 / 90, rot: Math.sin(t * 1.9 - .5) * .035 });
-  return Y(47 - br);
-}
+// Jay asleep along the bench. (x, base) = left end of st_sleep and the seat top. He swells a little with each breath, from the seat up
+function sleeper(S, t, x, base) { const br = Math.sin(t * 1.9) * .014; S.ext('st_sleep', x, base, 1, { ax: 0, ay: 108 / 140, sy: 1 + br, sx: 1 - br * .3 }); return base - 75 * (1 + br); }
 const benchNight = {
-  id: 'bench_night', dur: 5, music: 'moody', art: [...PARK_ART, 'st_bench2', 'st_sleep', 'st_sleeparm'], ext: [...PARK_EXT, 'pot_p1', 'p1_2'],
+  id: 'bench_night', dur: 5, music: 'moody', art: PARK_ART, ext: [...PARK_EXT, 'st_bench2', 'st_sleep', 'pot_p1', 'p1_2'],
   cues: [[.2, 'smooth', { vol: .5 }], [1.5, 'pigeon', { vol: .4 }], [2.2, 'ripe', { vol: .5 }], [2.7, 'pop'], [3.6, S => S.sfx('grow', { vol: .5 })]],
   draw(S, t, s) {
-    const { ctx } = S, y = FEET(S), n = io(seg(t, 0, 1.6)), u = seg(t, 0, 5), ax = 40, ay = y + 24 - 78;
+    const { ctx } = S, y = FEET(S), n = io(seg(t, 0, 1.6)), u = seg(t, 0, 5), ax = 40, ay = y + 24 - 80;
     s.V = view(S, lerp(1.06, 1, u), 180, lerp(y - 90, S.H / 2 + 10, io(u))); place(S, 'bench', y, { night: n }); moonlit(S, t, y, n);
     const st0 = seg(t, 2.2, 2.75); if (st0 > 0 && st0 < 1) { const x = lerp(330, 120, st0), q = lerp(y - 520, y - 400, st0); ctx.lineCap = 'round'; for (const [w, a] of [[7, .35], [3, 1]]) { ctx.globalAlpha = a * (1 - st0 * .6); ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, q); ctx.lineTo(x + 70, q - 40); ctx.stroke(); } ctx.globalAlpha = 1; }
     tint(S, '#241a6a', .06 * n);
-    S.spr('st_bench2', 180, y + 24, 1, { ay: 128 / 132 }); const top = sleeper(S, t, 30, y + 24 - 47);
+    S.ext('st_bench2', 180, y + 24, 1, { ay: 143 / 147 }); const top = sleeper(S, t, 30, y + 24 - 54);
     S.glow(ax, ay - 40, 70, '200,255,170', .4 * n); tinCan(S, ax, ay + 2, .62, { plant: 'p1_2', sway: Math.sin(t * 1.6) * .05 });
     pablo(S, 178, top + 3, .56, { hat: true, flip: true, sy: 1 - Math.sin(t * 1.9 - .3) * .03 });
     tint(S, '#1c1466', .1 * n);

@@ -43,11 +43,11 @@ export function createGfx(canvas) {
     }
   };
   G.has = has;
-  // Entry for sprite `id` rasterised for `scale` css px per unit. Null until decoded.
+  // Entry for sprite `id` rasterised for `scale` css px per unit. Null until decoded. A folded-away grow room asks with a size below zero: that must not leave an empty picture behind.
   G.spr = (id, scale) => {
     let list = cache.get(id);
     if (!list) { if (!has(id)) return null; cache.set(id, list = []); }
-    const want = scale * G.res, step = 1.1 ** Math.ceil(Math.log(want) / .0953); let best = null, any = null;
+    const want = scale * G.res > .1 ? scale * G.res : .1, step = 1.1 ** Math.ceil(Math.log(want) / .0953); let best = null, any = null;
     for (let i = 0; i < list.length; i++) {
       const e = list[i]; if (e.res < want * .93) { if (e.bmp) any = e; continue; }
       if (e.res > want * 1.7) { if (e.bmp) any = e; continue; }

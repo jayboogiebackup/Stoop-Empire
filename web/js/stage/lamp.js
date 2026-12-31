@@ -6,7 +6,7 @@ import { Spring, INK, clamp, rand } from './gfx.js';
 const TAU = Math.PI * 2, HEAT = [[0, '#ffe98a'], [.45, '#ffb12a'], [.68, '#ff5a2a']], tone = h => HEAT.reduce((a, q) => h >= q[0] ? q[1] : a, HEAT[0][1]);
 
 // at(i): the hotbar spot plant i stands on, or null. fx(i, fn): run fn(P) on its particle layer. shown(): is the feature's card through?
-export function createLamps({ G, F, E, s, game, sfx, buzz, every, at, fx, shown }) {
+export function createLamps({ G, F, E, s, game, sfx, buzz, every, at, fx, word, shown }) {
   const ctx = G.ctx, L = {}, sp = Array.from({ length: 8 }, () => ({ jolt: new Spring(300, 9), cord: new Spring(140, 5), flash: 0, glow: 0 })), last = { x: 0, y: 0, t: -9 };
   const waits = i => { const p = s.pots[i]; return p.on && !p.auto && p.t >= PRODUCTS[i].time; }; // a ripe plant stands in front of its lamp: a finger there wants the harvest
   const live = i => shown() ? game.lamp(i) : null, calm = () => !s.boss && !s.cop;
@@ -18,7 +18,7 @@ export function createLamps({ G, F, E, s, game, sfx, buzz, every, at, fx, shown 
     if (!calm()) return -1; const busy = E.T - last.t < .45 && Math.hypot(x - last.x, y - last.y) < 34;
     for (const i of s.hot) { const P = at(i), l = P && live(i); if (!l) continue; const b = L.box(P); if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) continue; if (waits(i)) return -1; return busy && !l.warn ? -1 : i; } return -1;
   };
-  const say = (i, t, c, size = 16, life = .9) => fx(i, P => { const f = F.say(t, c, clamp(P.x, 62, G.W - 62), P.top + 58 * P.d, size, life, 0, -14); f.pop = 1.5; });
+  const say = (i, t, c, size = 16, life = .9) => fx(i, P => { const f = F.say(t, c, clamp(P.x, 62, G.W - 62), P.top + 58 * P.d, size, life, 0, -14); f.pop = 1.5; word(i, f); });
   L.tap = i => {
     const r = game.crank(i), q = sp[i]; if (r === 'on' || r === 'off') return; q.jolt.kick(3); sfx('nocash', { vol: .45 }); buzz('tick'); if (!every('lampno' + i, .5)) return;
     if (r === 'cooling') say(i, 'COOLING DOWN', 'cyan', 14); else if (r === 'dark') say(i, 'NEW BULB COMING', 'white', 14); else if (r === 'full') say(i, 'STASH FULL!', 'red', 15);

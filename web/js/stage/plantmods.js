@@ -14,8 +14,8 @@ export const MODS = [ // drawn in this order
   { id: 'mod_lamp',   when: p => p.lv >= LAMP.lv,    at: 'back',  x: 0,   top: true, ax: .5, ay: 0, bar: true, say: 'GROW LAMP!' },
   { id: 'mod_cooler', when: (p, up) => p.lv >= LAMP.lv && up('k1'), at: 'back', x: -38, top: true, dy: 12, ax: .5, ay: 0, bar: true, say: 'ICE PACK!' },
   { id: 'mod_over',   when: (p, up) => p.lv >= LAMP.lv && up('k2'), at: 'back', x: 38,  top: true, dy: 8,  ax: .5, ay: 0, bar: true, say: 'OVERCLOCKED!' },
-  { id: 'mod_drip',   when: p => p.rig >= 1 && !p.auto, at: 'back',  x: 60,  y: 0,   ax: .19, ay: 1, out: true, say: 'DRIP DRIP!' },
-  { id: 'mod_hand',   when: p => p.auto,             at: 'back',  x: 62,  y: 0,   ax: .4,  ay: 1, out: true, say: 'HIRED!' },
+  { id: 'mod_drip',   when: p => p.rig >= 1 && !p.auto, at: 'back',  x: 60,  y: 0,   ax: .11, ay: 1, out: true, say: 'DRIP DRIP!' },
+  { id: 'mod_hand',   when: p => p.auto,             at: 'back',  x: 55,  y: 0,   ax: .31, ay: 1, out: true, say: 'HIRED!' },
   { id: 'mod_feed',   when: (p, up) => up(20),       at: 'back',  x: -33, y: 44,  ax: .5,  ay: 1, out: true, say: 'SUPER FEED!' },
   { id: 'mod_flag',   when: p => p.lv >= 35,         at: 'back',  x: 24,  y: 46,  ax: .18, ay: 1, say: 'TOP SHELF!' },
   { id: 'mod_soil',   when: p => p.lv >= 6,          at: 'rim',   x: 0,   y: 52,  ax: .5,  ay: 1, say: 'FRESH DIRT!' },
@@ -54,9 +54,9 @@ export function createPlantMods({ G, E, game }) {
       if (lamp) { rot = lamp.rot; const c = G.spr('mod_pull', d); if (c?.bmp) G.put(c, x + 20 * d, y + 46 * d, .5, .06, d, d, lamp.cord + Math.sin(T * 1.9 + i) * .06, 1); }
       if (m.id === 'mod_lamp' && lamp?.glow !== false) { G.add(true); G.put(G.glow('#ffe98a'), P.x, y + 70 * d, .5, .5, 1.25 * d, 1.5 * d, 0, .34 * z); G.add(false); }
       G.put(e, x, y, m.ax, m.ay, d * z * flip, d * z, rot, 1);
-      if (m.id === 'mod_fan') { const b = G.spr('mod_blades', d); if (b?.bmp) G.put(b, x, y - 49 * d * z, .5, .5, d * z * .86, d * z * .86, T * 11, 1); G.put(e.glass ||= glass(e), x, y - 49 * d * z, .5, .5, d * z, d * z, 0, 1); }
-      if (m.id === 'mod_timer') { G.world(); ctx.strokeStyle = '#ff4545'; ctx.lineCap = 'round'; ctx.lineWidth = 3 * d; const a = T * 1.2, cy = y - 22 * d; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + Math.sin(a) * 7 * d, cy - Math.cos(a) * 7 * d); ctx.stroke(); }
-      if (m.id === 'mod_drip') { const u = T * .8 % 1, tx = P.x + out * (m.x - 38) * d; if (u < .55) { const r = 3.4 * d * Math.min(1, u * 6); G.world(); ctx.fillStyle = '#7fd8ff'; ctx.beginPath(); ctx.ellipse(tx, y - (74 - 24 * u * u * 3) * d, r * .8, r * 1.2, 0, 0, 7); ctx.fill(); } }
+      if (m.id === 'mod_fan') { const b = G.spr('mod_blades', d); if (b?.bmp) G.put(b, x, y - 42.3 * d * z, .5, .5, d * z * .86, d * z * .86, T * 11, 1); G.put(e.glass ||= glass(e), x, y - 42.3 * d * z, .5, .5, d * z, d * z, 0, 1); }
+      if (m.id === 'mod_timer') { G.world(); ctx.strokeStyle = '#ff4545'; ctx.lineCap = 'round'; ctx.lineWidth = 3 * d; const a = T * 1.2, cy = y - 23.7 * d; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + Math.sin(a) * 7 * d, cy - Math.cos(a) * 7 * d); ctx.stroke(); }
+      if (m.id === 'mod_drip') { const u = T * .8 % 1, tx = P.x + out * (m.x - 48) * d; if (u < .55) { const r = 3.4 * d * Math.min(1, u * 6); G.world(); ctx.fillStyle = '#7fd8ff'; ctx.beginPath(); ctx.ellipse(tx, y - (72 - 24 * u * u * 3) * d, r * .8, r * 1.2, 0, 0, 7); ctx.fill(); } }
     }
   };
   const glass = () => G.tex('modglass', 50, 50, k => { k.strokeStyle = '#5fe0e8aa'; k.lineWidth = 1.6; for (let a = 0; a < 4; a++) { k.beginPath(); k.moveTo(25 + Math.cos(a * .785) * 20, 25 + Math.sin(a * .785) * 20); k.lineTo(25 - Math.cos(a * .785) * 20, 25 - Math.sin(a * .785) * 20); k.stroke(); } });

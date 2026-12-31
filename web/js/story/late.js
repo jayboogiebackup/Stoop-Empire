@@ -169,15 +169,14 @@ const letter = (S, x, y, k, rot, hit = -1) => at(S, x, y, [k, k * (1 - boing(hit
 const lab = (S, y) => { room(S, y - 34, { wall: '#3f7f6a', wall2: '#478a74', dado: '#6a4a9a', floor: '#5a4a7a', floor2: '#4b3d68', trim: '#b6ff6a', gap: 46 }); for (const x of [40, 150, 260, 360]) { S.glow(x, y - 330, 70, '255,170,240', .35); cord(S, [[x, -300], [x, y - 372]], 3, '#6a628c', 5); poly(S, [[x - 30, y - 348], [x + 30, y - 348], [x + 15, y - 372], [x - 15, y - 372]], '#8a5fd6'); } };
 const crateLogo = (S, x, y, k, o = {}) => at(S, x, y, [k * (o.sx ?? 1), k * (o.sy ?? 1)], o.rot || 0, () => { S.ext('st3_crate', 0, 0, 1, { ay: 212 / 220 }); rr(S, -76, -150, 152, 62, 4, '#fff3d6', 4); S.text('HUSTLE', 0, -134, 26, '#7a2fc0', 0); S.text('BOT', 14, -106, 26, '#e5203c', 0); at(S, -42, -106, .34, 0, () => { rr(S, -30, -26, 60, 44, 8, '#8a90b5', 8); blob(S, -11, -6, 6, 6, '#5dff8a', 0); blob(S, 11, -6, 6, 6, '#5dff8a', 0); }); });
 const unbox = {
-  id: 'unbox', dur: 3.4, music: 'street', art: PUFF, ext: ['c1', 'jay_idle', mixJay('idle', 'shock'), 'st3_crate', 'st3_manual'],
+  id: 'unbox', dur: 3.4, music: 'street', art: PUFF, ext: ['st3_moman', 'jay_idle', mixJay('idle', 'shock'), 'st3_crate'],
   cues: [[.25, 'pop'], [1.6, 'pop'], [2.2, S => { S.sfx('crate_shake'); S.shake(6); }], [2.55, S => { S.sfx('crate_shake'); S.shake(8); }], [2.9, S => { S.sfx('crate_shake'); S.shake(11); }]],
   draw(S, t, s) {
     const y = FEET(S), q = t > 2.2 ? Math.sin(t * 60) * .03 * (1 + (t - 2.2)) : 0; s.V = view(S, 1.08 + seg(t, 2, 3.4) * .1, 184, y - 134); lab(S, y);
     crateLogo(S, 196, y + 4 - (q ? Math.abs(Math.sin(t * 26)) * 8 : 0), .94, { rot: q });
     actor(S, t > 2.2 ? mixJay('idle', 'shock') : 'jay_idle', 74, y + 52, .88);
-    actor(S, 'c1', 314, y + 56, .92, { flip: true });
-    // the manual, held in the hand that is not on the handlebar, the wrong way up
-    at(S, 368, y - 58, 1, Math.sin(t * 3) * .03 + .06, () => { S.ext('st3_manual', -44, 6, 1.06); S.ctx.save(); S.ctx.translate(-62, 34); S.ctx.rotate(Math.PI + .03); S.text('MANUAL', 0, 0, 12.5, '#e5203c', 0); S.ctx.restore(); });
+    // Mo behind the manual, which he holds the wrong way up. The word on it is real text
+    at(S, 306, y + 56, .92, Math.sin(t * 3) * .012, () => { S.ext('st3_moman', 0, 0, 1, { ay: 250 / 260 }); S.ctx.save(); S.ctx.translate(-9.5, -109); S.ctx.rotate(Math.PI + .06); S.text('MANUAL', 0, 0, 12.5, '#e5203c', 0); S.ctx.restore(); });
   },
   over(S, t, s) { const y = FEET(S); say(S, 'Step one: do not panic.', ...s.V(300, y - 172), t - .25, { hold: 1.2, max: 180, dy: -92, dx: -40 }); say(S, "It's upside down.", ...s.V(54, y - 168), t - 1.6, { dy: -110, dx: 60 }); }
 };
