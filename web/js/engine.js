@@ -20,7 +20,7 @@
 //            tap-grown; the rest of the grow room can be planted and harvested but returns 'slow' while growing.
 //            isHot(i) setHot(slot 0|1, i)
 //   Lamps:   crank(i) -> 'on' | 'off' | 'cooling' | 'dark' | 'full' | 'busy' | null. Hotbar plants with a lamp only (data LAMP). lamp(i) -> { on, heat 0..1, warn, left, cool 0..1, dark } or null
-//            events lampon, lampoff { i, why }, lampwarn, lamppop, lampfix. coolLamps() switches all off safely: call it when the player cannot see or reach them
+//            events lampon, lampoff { i, why, heat }, lampwarn, lamppop, lampfix. coolLamps() switches all off safely: call it when the player cannot see or reach them
 //            (background, scene, modal). g.hold = true freezes heat and bonus while something small is in the way. A boss, a cop or a full stash switch lamps off here.
 //            boost(i) = growth right now against normal (0 in the dark), prodNow() = prodRate with it. prodRate, idleIncome, flow and offline never count a cranked lamp.
 //   Buying:  cost(kind,i,n) maxBuy(kind,i) buy(kind,i,n)   kind: jay pot rig crew auto up hideout lab
@@ -453,7 +453,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   const lampSpeed = () => (M.lampMult - 1) * M.grow, lit = p => p.crank && !g.hold;
   g.boost = i => { const p = s.pots[i]; return p.dark > 0 ? 0 : lit(p) ? 1 + lampSpeed() / g.growSpeed() : 1; };
   g.prodNow = () => s.pots.reduce((a, p, i) => a + (p.lv ? g.potYield(i) / g.potTime(i) * g.boost(i) : 0), 0);
-  function lampOff(i, why) { const p = s.pots[i]; if (!p.crank) return; p.cool = Math.min(coolTime(), 1 + 3 * p.heat * D.LAMP.heat); p.crank = false; p.heat = 0; emit('lampoff', { i, why }); }
+  function lampOff(i, why) { const p = s.pots[i]; if (!p.crank) return; const heat = p.heat; p.cool = Math.min(coolTime(), 1 + 3 * heat * D.LAMP.heat); p.crank = false; p.heat = 0; emit('lampoff', { i, why, heat }); }
   g.coolLamps = (why = 'away') => { for (let i = 0; i < N; i++) lampOff(i, why); };
   g.crank = i => {
     if (!hasLamp(i)) return null; const p = s.pots[i]; if (p.crank) { lampOff(i, 'tap'); return 'off'; }

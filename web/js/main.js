@@ -59,7 +59,7 @@ function applySettings() { audio.setSound(s.settings.sound); audio.setMusic(s.se
 host.applySettings = applySettings;
 
 function cutscene(play, after) {
-  inCutscene = true; const el = $('cutscene'); el.hidden = false; audio.music('cutscene');
+  game.coolLamps(); inCutscene = true; const el = $('cutscene'); el.hidden = false; audio.music('cutscene');
   return play(el, { audio, onDone() { el.hidden = true; el.replaceChildren(); inCutscene = false; after?.(); mood(true); } });
 }
 // Music follows the action.
@@ -87,13 +87,15 @@ function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(.25, (t - last) / 1000 || 0); last = t;
   if (inCutscene) return;
+  // A lamp may only overheat while the player can see and reach it: small cards freeze it, anything bigger switches it off.
+  game.hold = !!ui.busy?.(); if (ui.modalOpen?.() || panel === 'up') game.coolLamps();
   if (!ui.paused?.()) game.tick(dt);
   if (!ui.covered?.()) stage.frame(dt, t / 1000); ui.frame(dt); // the map hides the street completely
   if (t > uiAt) { uiAt = t + 100; ui.update(); mood(); storyTick(t); }
   if (t > saveAt) { saveAt = t + 10000; host.save(); }
 }
 let hiddenAt = 0;
-function background() { if (hiddenAt) return; hiddenAt = Date.now(); running = false; host.save(); audio.pause(); }
+function background() { if (hiddenAt) return; hiddenAt = Date.now(); running = false; game.coolLamps(); host.save(); audio.pause(); }
 function foreground() {
   if (!hiddenAt) return; const away = (Date.now() - hiddenAt) / 1000; hiddenAt = 0; audio.resume();
   if (game.applyOffline(away)) ui.showOffline?.();

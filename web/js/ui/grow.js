@@ -5,7 +5,7 @@ import { PRODUCTS, CREW, HIDEOUTS, UPGRADES, RIGS } from '../data.js';
 import { packet } from './plants.js';
 
 export function createGrow(ui, kit) {
-  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodRate()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl'), drop = RIGS.map(r => svg(r.icon, 'inl'));
+  const { game, s } = ui, head = kit.shopHead('ic_grow', 'growing', () => fmt(game.prodNow()) + '/s', 'grow'), body = el('list mlist'), rows = [], gear = svg('ic_auto', 'inl'), drop = RIGS.map(r => svg(r.icon, 'inl'));
   PRODUCTS.forEach((d, i) => {
     const r = kit.levelRow('pot', i, { icon: 'bag_' + d.id, name: d.name, detail(more) {
       const f = kit.facts(['Grows', 'Sells for', 'Stash', 'Doubles at']), acts = el('macts'); more.append(el('mblurb', d.blurb), f, acts); r._facts = f;
@@ -26,7 +26,7 @@ export function createGrow(ui, kit) {
     head.refresh(); const slots = game.potSlots(), seeds = ui.open('seeds'), plants = s.pots.filter(p => p.lv).length; let last = -1, unowned = false;
     for (let i = 0; i < 8; i++) {
       const p = s.pots[i], vis = i === 0 || (i < slots && (p.lv > 0 || (seeds && s.pots[i - 1].lv > 0))), r = rows[i]; show(r, vis); if (!vis) continue; last = i; unowned ||= !p.lv;
-      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : p.rig ? drop[p.rig - 1] : ''}${money(k.yield / k.time * k.price)}/s`);
+      const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : p.rig ? drop[p.rig - 1] : ''}${money(k.yield / k.time * k.price * game.boost(i))}/s`);
       show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, false); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
     }
     const o = game.helperOffer(); show(help, !!o && ui.open(o.kind));

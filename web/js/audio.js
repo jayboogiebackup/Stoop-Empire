@@ -269,6 +269,11 @@ export const SFX = {
     // the hubcap that always rolls to a stop
     let t = 1.75, s = 0.24; for (let i = 0; i < 13; i++) { k.fm({ f: 640, ratio: 1.41, idx: 1.4, id: 0.1, t, d: 0.2, g: 0.34 * (1 - i / 16), to: w }); t += s; s *= 0.78; }
   } },
+  // lamps: a heavy switch and a rising hum, a click with a hiss, a dry double beep, a bulb going
+  lamp_on: { d: 0.6, l: -20, gap: 120, p: 2, r(k) { k.clunk(0, 0.7, 260); k.o({ type: 'square', f: 110, f2: 220, s: 0.3, t: 0.03, a: 0.05, h: 0.12, d: 0.3, g: 0.3, to: k.filt('lowpass', 1400, 2) }); k.o({ f: 440, f2: 880, s: 0.28, t: 0.05, a: 0.04, d: 0.35, g: 0.3 }); } },
+  lamp_off: { d: 0.45, l: -23, gap: 120, p: 2, r(k) { k.clunk(0, 0.7, 200); k.n({ type: 'highpass', f: 3800, f2: 1800, s: 0.3, t: 0.03, a: 0.01, d: 0.36, g: 0.5 }); } },
+  lamp_warn: { d: 0.16, v: 2, l: -23, gap: 150, p: 3, r(k, i) { for (const t of [0, 0.07]) k.o({ type: 'square', f: 1180 + i * 40, t, a: 0.002, h: 0.02, d: 0.035, g: 0.4, to: k.filt('lowpass', 3000, 2) }); } },
+  lamp_pop: { d: 1.0, l: -16, gap: 300, p: 4, st: 1, duck: [0.5, 0.6], r(k) { const w = k.gain(0.6, k.wet); k.n({ type: 'highpass', f: 1800, d: 0.05, g: 1.2 }); k.boom(0, 0.6, { f: 240, f2: 60, d: 0.16 }); for (let i = 0; i < 9; i++) k.o({ f: k.r(2400, 6200), t: 0.05 + k.rnd() * 0.4, a: 0.001, d: 0.09, g: 0.22, to: w }); k.o({ type: 'sawtooth', f: 300, f2: 55, s: 0.5, t: 0.05, a: 0.01, d: 0.5, g: 0.25, to: k.filt('lowpass', 1200, 2) }); } },
   whoosh: { d: 0.42, v: 3, l: -25, gap: 90, j: 90, r(k, i) { k.n({ f: 500 + i * 80, f2: 2900 + i * 300, s: 0.2, q: 1.3, a: 0.13, d: 0.2, g: 0.9 }); k.n({ type: 'lowpass', f: 500, a: 0.1, d: 0.18, g: 0.4 }); } },
   rain: { d: 6, l: -31, gap: 2500, p: 1, st: 1, r(k) {
     k.n({ type: 'highpass', f: 2600, a: 1, h: 3.4, d: 1.5, g: 0.3 }); k.n({ f: 900, q: 0.5, a: 1.2, h: 3, d: 1.7, g: 0.4 });

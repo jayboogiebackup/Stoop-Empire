@@ -5,7 +5,7 @@ export const PABLO = { first: 90, combo: 8 }; // seconds from his feature openin
 // Crank the lamp: a hotbar plant with a lamp (from level `lv`) can be pushed to `mult` times its own speed. Heat fills in `heat` seconds, then it POPS
 // and that plant stands in the dark for `dark` seconds. Switched off in time it needs `cool` seconds before the next go (less after a very short one),
 // so staying on longer pays. `police` = 5-0 heat a pop adds. `full` = share of the stash at which there is no point in burning it.
-export const LAMP = { lv: 20, mult: 3, heat: 20, cool: 14, warn: .68, dark: 60, police: .25, full: .97 };
+export const LAMP = { lv: 20, mult: 3, heat: 20, cool: 11, warn: .68, dark: 60, police: .25, full: .97 };
 export const PRODUCTS = [
   // id, name, base cost, cost growth, grow seconds, units per level, unit value, flavour
   { id:'p1', name:'Ditch Weed',    pot:'Tin Can',        cost:25, growth:1.22, time:4,  units:5, value:1,     color:'#7bbf3a', blurb:'Tastes like a lawnmower.' },
