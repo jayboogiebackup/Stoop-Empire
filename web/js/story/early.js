@@ -2,7 +2,7 @@
 import { clamp, lerp, seg, inn, out, io, back, boing, spring, rand, noise, movingBox, INK, CREAM, TAU } from '../cutscene.js';
 import { has, register } from '../sprites.js';
 import { view, path, put, actor, walk, squash, lob, say, word, card, place, moonlit, bench, tinCan, sirens, tint, torch, tempo } from './kit.js';
-import { mixJay } from './kit2.js';
+import { mixJay, at } from './kit2.js';
 
 // ---------- props ----------
 const st = `stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
@@ -591,17 +591,14 @@ const b2Pablo = {
 
 // ---------- THE BENCH: out of the box ----------
 const benchOut = {
-  id: 'bench_out', dur: 2.86, music: 'moody', art: [...HOME_ART, 'cs_trashcan', 'cs_crate'], ext: ['home_box', mixJay('offer', 'sell'), 'pot_p1', 'p1_2'],
+  id: 'bench_out', dur: 2.86, music: 'moody', art: [...HOME_ART, 'cs_trashcan', 'cs_crate', 'set_alleywall', 'cs_alleyfloor'], ext: ['home_box', mixJay('offer', 'sell'), 'pot_p1', 'p1_2'],
   cues: [[.1, 'crate_shake', { vol: .5 }], [.62, 'crate_shake', { vol: .6 }], [1.14, 'crate_shake', { vol: .7 }], [1.66, 'crate_shake', { vol: .8 }], [2.18, 'crate_shake'], [2.3, S => { S.sfx('whoosh'); S.sfx('milestone', { vol: .6 }); S.music('cutscene'); }]],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (s.a < 0) { s.a = .26; S.emit('cs_puff_dust', 176, FEET(S) + 22, { vx: rand(-120, -60), vy: rand(-40, -10), s0: .1, s1: .3, life: .5, rot: rand(6) }); } },
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S) + 8, p = t / .52, st0 = Math.floor(p), push = io(clamp((p - st0) * 1.7)), d = (st0 + push) * 64, L = io(seg(t, .6, 2.7)), white = inn(seg(t, 2.1, 2.86));
     s.V = view(S, 1.12, 180, S.H / 2 + 30);
-    ctx.fillStyle = '#4a2350'; ctx.fillRect(-100, -100, 600, y + 60);
-    ctx.fillStyle = '#5f2f62'; for (let i = 0; i < 70; i++) { const x = 460 - (noise(i) * 620 + d * .6) % 620, q = -40 + Math.floor(noise(i + 80) * (y / 26)) * 26; if (q < y - 60) ctx.fillRect(x, q, 40, 14); }
-    for (let i = 0; i < 2; i++) { const x = 440 - (i * 330 + 120 + d * .6) % 660, q = y - 420; ctx.fillStyle = '#2a1640'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.rect(x, q, 74, 96); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ffd35c'; ctx.globalAlpha = i ? 1 : .15; ctx.fillRect(x + 8, q + 8, 58, 80); ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(x + 37, q); ctx.lineTo(x + 37, q + 96); ctx.moveTo(x, q + 46); ctx.lineTo(x + 74, q + 46); ctx.stroke(); }
-    ctx.fillStyle = '#3d2c5c'; ctx.fillRect(-100, y - 44, 600, 700); ctx.fillStyle = INK; ctx.fillRect(-100, y - 48, 600, 6);
-    ctx.strokeStyle = '#51407a'; ctx.lineWidth = 5; ctx.beginPath(); for (let i = 0; i < 7; i++) { const x = 460 - (i * 100 + d) % 700; ctx.moveTo(x, y - 40); ctx.lineTo(x - 70, y + 400); } ctx.moveTo(-100, y + 60); ctx.lineTo(500, y + 60); ctx.stroke();
+    S.spr('set_alleywall', -40 - d * .6, y - 46, 1.1, { ax: 0, ay: 1 });
+    for (let i = 0; i < 2; i++) S.spr('cs_alleyfloor', 200 + i * 478 - d, y - 48, 1, { ay: 0, flip: i > 0 }); ctx.fillStyle = INK; ctx.fillRect(-100, y - 49, 600, 5);
     // daylight, getting closer
     S.glow(400, y - 170, 120 + L * 420, '255,226,140', .35 + L * .65); S.rays(420, y - 170, 900, 16, t * .1, '#fff3b0', L * .32);
     ctx.save(); ctx.globalAlpha = .12 + L * .25; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.moveTo(460, y - 40); ctx.lineTo(-100, y + 30); ctx.lineTo(-100, y + 260); ctx.lineTo(460, y + 260); ctx.fill(); ctx.restore();
@@ -618,7 +615,7 @@ const benchOut = {
   }
 };
 const benchView = {
-  id: 'bench_view', dur: 4.8, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'home_box', 'jay_idle', 'jay_shock', 'jay_cheer', 'jay_blink', 'pot_p1', 'p1_2'],
+  id: 'bench_view', dur: 4.8, music: 'cutscene', art: [...PARK_ART, 'st_alleyedge'], ext: ['bg_bench', 'home_box', 'jay_idle', 'jay_shock', 'jay_cheer', 'jay_blink', 'pot_p1', 'p1_2'],
   cues: [[0, S => { S.flash(1.4, '#fffbe6'); S.sfx('legend', { vol: .7 }); }], [.9, 'pigeon', { vol: .5 }], [1.1, 'whoosh', { vol: .4 }], [3, 'pop'], [3.9, S => S.sfx('smooth', { vol: .6 })]],
   draw(S, t, s) {
     const { ctx } = S, y = S.H * .76, k = Math.max(1.42, (S.H * .76 + 20) / 440), z = lerp(3.1, 1, io(seg(t, .15, 2.7))) + (t > 2.7 ? (t - 2.7) * .012 : 0), q = seg(z, 3.1, 1);
@@ -631,7 +628,7 @@ const benchView = {
     S.ext('home_box', 232, y + 4, .52, { ay: 214 / 220 }); tinCan(S, 244, y + 4 - 81, .3, { plant: 'p1_2', sway: Math.sin(t * 2) * .05 });
     const awe = t < 1.9; actor(S, awe ? 'jay_shock' : t > 3.9 ? 'jay_blink' : 'jay_idle', 162, y + 6, .52, squash(t - 1.9, .05));
     // the alley he came out of frames it all
-    ctx.fillStyle = '#2a1240'; for (const d of [-1, 1]) { ctx.save(); ctx.translate(180, 0); ctx.scale(d, 1); ctx.beginPath(); ctx.moveTo(-150, -300); ctx.lineTo(-150, y - 6); ctx.lineTo(-250, y + 260); ctx.lineTo(-700, y + 260); ctx.lineTo(-700, -300); ctx.fill(); ctx.strokeStyle = '#ffca6a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-149, -300); ctx.lineTo(-149, y - 6); ctx.lineTo(-248, y + 260); ctx.stroke(); ctx.strokeStyle = '#3d1c55'; ctx.lineWidth = 9; ctx.beginPath(); for (let i = 0; i < 18; i++) { ctx.moveTo(-160, y - 40 - i * 40); ctx.lineTo(-160 - 20 - noise(i) * 16, y - 40 - i * 40); } ctx.stroke(); ctx.restore(); }
+    for (const d of [-1, 1]) at(S, 180, y - 6, [d, 1], 0, () => S.spr('st_alleyedge', -149, 0, 1.65, { ax: 1, ay: 433 / 560 }));
   },
   over(S, t, s) { say(S, 'So THAT is where they keep the sun.', ...top(s.V, 164, S.H * .76 + 6, .52), t - 3, { dx: 12, dy: -72, max: 190 }); }
 };

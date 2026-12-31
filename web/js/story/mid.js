@@ -2,7 +2,7 @@
 import { lerp, seg, inn, out, io, back, boing, spring, rand, noise, INK, CREAM, TAU } from '../cutscene.js';
 import { register } from '../sprites.js';
 import { view, path, actor, walk, squash, say, word, card, place, tinCan, wet, sirens, torch } from './kit.js';
-import { cut, mixJay, holdJay, MICRO, micro, note, rr, poly, blob, path2, cord, at, puffs, spray, shine, flick, party, every, room, pane, endFade, pablo } from './kit2.js';
+import { cut, mixJay, holdJay, MICRO, micro, note, rr, poly, blob, path2, cord, at, puffs, spray, shine, flick, party, every, room, scenery, pane, endFade, pablo } from './kit2.js';
 
 const FEET = S => S.mid + 196;
 const head = (V, x, y, k = 1, h = 238) => V(x, y - h * k);       // just above somebody's head
@@ -67,14 +67,13 @@ const vacancy = {
 const SX = 96;
 
 const lobby = (S, t, y) => {
-  const { ctx } = S; room(S, y - 34, { wall: '#e0a43a', wall2: '#d3932c', dado: '#9a5a2e', floor: '#7a3f5a', floor2: '#642f4a' });
-  // key board: every hook empty but one
-  rr(S, 204, y - 356, 140, 92, 6, '#7a4526'); for (let i = 0; i < 8; i++) { const x = 224 + (i % 4) * 34, h = y - 336 + (i >> 2) * 40; blob(S, x, h, 4, 4, '#ffc21a', 3); S.text(String(i + 1), x, h - 11, 11, '#ffd9a0', 0); }
-  rr(S, 26, y - 330, 104, 66, 5, '#fff3d6'); S.text('RATES', 78, y - 314, 17, '#e5203c', 0); S.text('HOUR  $9', 78, y - 294, 14, INK, 0); S.text('FOREVER  ASK', 78, y - 276, 13, INK, 0);
-  ctx.fillStyle = INK;
+  scenery(S, 'lobby', y - 34);
+  // the boards are painted empty: the words are ours
+  for (let i = 0; i < 8; i++) S.text(String(i + 1), 225 + (i % 4) * 33, y - 350 + (i >> 2) * 40, 10, '#ffd9a0', 0);
+  S.text('RATES', 78, y - 314, 17, '#e5203c', 0); S.text('HOUR  $9', 78, y - 294, 14, INK, 0); S.text('FOREVER  ASK', 78, y - 276, 13, INK, 0);
 };
 const desk = {
-  id: 'desk', dur: 4.5, music: 'moody', art: PUFF, ext: ['k12', 'jay_idle', 'jay_blink', 'jay_sad', 'pab', 'pab2', 'st2_key7', mixJay('idle', 'shock')],
+  id: 'desk', dur: 4.5, music: 'moody', art: [...PUFF, 'set_lobby', 'st2_desk'], ext: ['k12', 'jay_idle', 'jay_blink', 'jay_sad', 'pab', 'pab2', 'st2_key7', mixJay('idle', 'shock')],
   cues: [[.02, 'rain'], [.25, 'pop'], [.95, 'pigeon'], [1.55, 'pop'], [2.95, 'whoosh'], [3.18, S => { S.sfx('plant'); S.sfx('crate_shake'); S.sfx('sting', { vol: .6 }); S.shake(13); puffs(S, 214, FEET(S) - 108, 9, 1); }]],
   tick(S, t, s, dt) { every(s, 'drip', dt, .16, () => S.emit('dot', 60 + rand(74), FEET(S) - rand(60, 190), { vy: 60, g: 700, s0: rand(.4, .7), life: .5, col: '#8fd0ff', floor: FEET(S) + 4 })); },
   draw(S, t, s) {
@@ -84,7 +83,7 @@ const desk = {
     const stare = t > 1.05 && t < 1.55;
     actor(S, 'k12', 286, y - 62 - Math.abs(j) * 26, 1.06, { rot: stare ? -.05 : 0, sy: 1 + Math.sin(t * 2.4) * .008 });
     // the counter, a bell, and the largest key fob in the business
-    rr(S, 176, y - 104, 260, 150, 4, '#a8623c'); rr(S, 190, y - 78, 90, 104, 4, '#8b4d30', 4); rr(S, 292, y - 78, 90, 104, 4, '#8b4d30', 4); rr(S, 166, y - 118, 270, 20, 6, '#ffd9a0');
+    S.spr('st2_desk', 164, y - 120, 1, { ax: 0, ay: 0 });
     if (t > 2.9) { const f = seg(t, 2.95, 3.18); S.ext('st2_key7', 214, lerp(y - 620, y - 110, inn(f)), 1, { ay: 204 / 210, rot: hit > 0 ? .06 + boing(hit, .14, 2.5, 4) : -.2 * (1 - f) }); }
     blob(S, 90, y + 4, 62, 11, '#8fd0ff', 0);
     const jump = hit > 0 ? Math.abs(boing(hit, 34, 1.7, 5)) : 0, pose = hit > 0 ? mixJay('idle', 'shock') : t > 2.05 && t < 2.18 ? 'jay_blink' : 'jay_idle';
@@ -100,35 +99,30 @@ const desk = {
   }
 };
 
+const ROOM7 = ['set_seven', 'st2_leaf', 'st2_stain', 'st2_bed'];
 // room 7, side on. F = where wall meets floor. fold 0..1 = the bed's opinion of Jay
 function seven(S, t, F, { door = 0, fold = 0, hop = 0 } = {}, jay) {
   const { ctx } = S;
-  room(S, F, { wall: '#3f9c94', wall2: '#48aaa1', dado: '#c9577c', floor: '#7b3560', floor2: '#662a50', gap: 40 });
+  scenery(S, 'seven', F);
   // the stain, framed. somebody here has taste
   if (hop) { ctx.save(); ctx.translate(180, F - 346); ctx.rotate(Math.sin(t * 6.283) * .09); ctx.translate(-180, -F + 346 - hop * 7); }
-  rr(S, 116, F - 392, 128, 96, 4, '#ffc21a', 6); rr(S, 127, F - 381, 106, 74, 2, '#58b5ac', 4);
-  path2At(S, 180, F - 346, STAIN); rr(S, 160, F - 290, 40, 13, 2, '#fff3d6', 3); S.text('1987', 180, F - 283, 9, INK, 0); if (hop) ctx.restore();
-  // door
-  rr(S, 6, F - 232, 100, 234, 0, '#fff3d6', 5);
-  ctx.save(); ctx.beginPath(); ctx.rect(16, F - 222, 80, 222); ctx.clip(); ctx.fillStyle = '#17324d'; ctx.fillRect(0, F - 240, 120, 250); ctx.fillStyle = '#2c5a78'; ctx.fillRect(0, F - 50, 120, 50); if (door > .05) { S.glow(56, F - 150, 90, '255,61,154', .35); S.rain(t, .9); } ctx.restore();
-  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.strokeRect(16, F - 222, 80, 222);
+  S.spr('st2_stain', 180, F - 344); S.text('?', 178, F - 346, 24, INK, 0); rr(S, 160, F - 290, 40, 13, 2, '#fff3d6', 3); S.text('1987', 180, F - 283, 9, INK, 0); if (hop) ctx.restore();
+  // weather in the doorway
+  if (door > .05) { ctx.save(); ctx.beginPath(); ctx.rect(17, F - 221, 78, 220); ctx.clip(); S.glow(56, F - 150, 90, '255,61,154', .35); S.rain(t, .9); ctx.restore(); }
   if (jay && door > .05 && jay.behind) jay.draw();
   const w = 80 * (1 - door * 1.24), lx = 16;
-  poly(S, [[lx, F - 222], [lx + w, F - 222 - door * 12 * Math.sign(1 - door)], [lx + w, F + door * 14], [lx, F]], '#1f9b94', 5);
-  if (w > 24) at(S, lx + w * .5, F - 150, [w / 80, 1], 0, () => { S.text('7', 0, 0, 44, '#ffc21a', 9); blob(S, 26, 48, 6, 6, '#ffc21a', 4); });
-  // window over the bed
-  pane(S, t, 206, F - 258, 116, 92, { rain: 1, glow: '255,61,154' }); rr(S, 194, F - 164, 140, 13, 3, '#fff3d6', 5);
+  if (Math.abs(w) > 1) at(S, lx, F - 222 - Math.max(0, door) * 8, [w / 80, 1 + Math.max(0, door) * .08], 0, () => { S.spr('st2_leaf', 0, 0, 1, { ax: 0, ay: 0 }); if (w > 24) S.text('7', 38, 66, 44, '#ffc21a', 9); });
+  // rain on the window over the bed
+  pane(S, t, 206, F - 258, 116, 92, { rain: 1, glow: '255,61,154', glass: true });
   // telly on a bracket, showing the snow channel
-  rr(S, 118, F - 207, 56, 9, 2, '#8b4d30', 4); poly(S, [[130, F - 198], [162, F - 198], [146, F - 182]], '#6e3a24', 4); S.spr('cs_fr_tv', 146, F - 236 - hop * 12, .62, { rot: hop * .1 }); ctx.save(); ctx.globalAlpha = .75; for (let i = 0; i < 16; i++) { ctx.fillStyle = noise(i + Math.floor(t * 20)) > .5 ? '#fff' : '#5a7a9a'; ctx.fillRect(127 + noise(i * 3 + Math.floor(t * 20)) * 26, F - 243 - hop * 12 + noise(i * 7 + Math.floor(t * 20)) * 20, 5, 3); } ctx.restore();
+  S.spr('cs_fr_tv', 146, F - 236 - hop * 12, .62, { rot: hop * .1 }); ctx.save(); ctx.globalAlpha = .75; for (let i = 0; i < 16; i++) { ctx.fillStyle = noise(i + Math.floor(t * 20)) > .5 ? '#fff' : '#5a7a9a'; ctx.fillRect(127 + noise(i * 3 + Math.floor(t * 20)) * 26, F - 243 - hop * 12 + noise(i * 7 + Math.floor(t * 20)) * 20, 5, 3); } ctx.restore();
   // bed: two halves and a hinge nobody ordered
   const cx = 246, a = fold * .8, by = F + 26, top = by - 84 + fold * 36, V = [[cx - 96 * Math.cos(a), top - 96 * Math.sin(a)], [cx, top], [cx + 96 * Math.cos(a), top - 96 * Math.sin(a)]];
   ctx.save(); ctx.globalAlpha = .25; blob(S, cx, by + 6, 104, 11, INK, 0); ctx.restore();
-  rr(S, 340, F - 100, 14, 126, 4, '#8b4d30', 5);
   for (const d of [-1, 1]) at(S, cx, top, [d, 1], 0, c => {
     c.beginPath(); c.rect(a > .02 ? 0 : -3, -300, 300, 600); c.clip(); c.rotate(-a);
-    if (a < .1) rr(S, 74, 50, 10, 32, 2, '#8b4d30', 4);
-    rr(S, -30, 38, 118, 18, 4, '#a8623c', 5); rr(S, -30, 0, 124, 40, 11, '#fff3d6', 5); c.fillStyle = '#d9c9b0'; c.fillRect(-20, 28, 104, 8); for (const x of [22, 46, 70]) blob(S, x, 16, 3, 3, '#c9b390', 0);
-    if (d > 0) rr(S, 48, -16, 42, 20, 9, '#fff', 5); else rr(S, a > .1 ? 46 : 6, -10, a > .1 ? 50 : 86, 20, 9, '#5a3fd0', 5);
+    if (a >= .1) { c.beginPath(); c.rect(-60, -200, 360, 254); c.clip(); } // folded: the legs have left
+    c.scale(d, 1); S.spr('st2_bed', 0, -27, 1, { ay: 0 });
   });
   if (fold > .1) for (const [x, r] of [[-46, -.5], [40, .7]]) at(S, cx + x, by + 2, 1, r, () => rr(S, -5, -30, 10, 32, 2, '#8b4d30', 4));
   if (jay && !jay.behind) {
@@ -136,10 +130,8 @@ function seven(S, t, F, { door = 0, fold = 0, hop = 0 } = {}, jay) {
     jay.draw(top); ctx.restore();
   }
 }
-const STAIN = 'M-30 8 C-44 -8 -26 -26 -10 -18 C-2 -32 22 -30 22 -14 C40 -14 42 10 26 12 C26 26 4 28 -4 18 C-14 26 -28 20 -30 8 Z';
-const path2At = (S, x, y, d) => at(S, x, y, 1, 0, c => { path2(S, d, '#8a5a35', 0); c.scale(.62, .62); path2(S, d, '#6e4228', 0); S.text('?', 0, 0, 1, INK, 0); });
 const bed = {
-  id: 'bed', dur: 4, music: 'moody', art: [...PUFF, 'cs_fr_tv', 'cs_skynight'], ext: ['jay_idle', 'jay_cheer', 'jay_shock', mixJay('idle', 'shock'), holdJay('key')],
+  id: 'bed', dur: 4, music: 'moody', art: [...PUFF, 'cs_fr_tv', ...ROOM7], ext: ['jay_idle', 'jay_cheer', 'jay_shock', mixJay('idle', 'shock'), holdJay('key')],
   cues: [[.12, S => { S.sfx('crate_shake'); }], [.3, 'whoosh'], [1.1, 'customer_happy'], [1.5, 'tap'], [1.66, 'tap'], [1.8, 'whoosh'], [2.3, S => { S.sfx('explosion', { vol: .35 }); S.sfx('mix_drop'); S.shake(15); puffs(S, 246, FEET(S) - 40, 12, 1.4); flick(S, 246, FEET(S) - 60, 8, '#c8d0e6', 330); }], [2.75, 'grow'], [3.05, 'pop']],
   draw(S, t, s) {
     const F = FEET(S) - 34, y = FEET(S) - 8, hit = t - 2.3, door = back(seg(t, .1, .45), 1);
@@ -172,16 +164,13 @@ const bed = {
   }
 };
 const sill = {
-  id: 'sill', dur: 4.9, music: 'moody', art: [...PUFF, 'cs_skynight'], ext: [holdJay('sprout', 'idle'), 'jay_idle', 'jay_blink', mixJay('idle', 'shock'), 'st2_phone', 'st2_receiver', 'pot_p1', 'p1_2'],
+  id: 'sill', dur: 4.9, music: 'moody', art: [...PUFF, 'set_sill'], ext: [holdJay('sprout', 'idle'), 'jay_idle', 'jay_blink', mixJay('idle', 'shock'), 'st2_phone', 'st2_receiver', 'pot_p1', 'p1_2'],
   cues: [[0, 'rain'], [.62, S => { S.sfx('plant'); shine(S, CX, sillY(S) - 60, 6, 60); }], [1, 'pop'], [2.75, 'cop_warn', { vol: .4 }], [2.75, S => { S.sfx('ripe', { pitch: 7 }); S.shake(3); }], [3, 'ripe', { pitch: 7 }], [3.55, S => { S.sfx('ripe', { pitch: 7 }); S.shake(3); }], [3.8, 'ripe', { pitch: 7 }], [3.62, 'pop']],
   draw(S, t, s) {
     const { ctx } = S, Y = sillY(S), y = Y + 125, ring = (t > 2.75 && t < 3.25) || (t > 3.55 && t < 4.05), pulse = .5 + .5 * Math.sin(t * 2.2);
     s.V = view(S, lerp(1.02, 1.1, io(seg(t, 0, 2.6))) + (t > 2.75 ? .05 * out(seg(t, 2.75, 2.9)) : 0), 190, S.H / 2 + 6);
-    room(S, Y + 98, { wall: '#2f7f80', wall2: '#368a8a', gap: 52 });
-    pane(S, t, 172, Y - 292, 210, 276, { rain: 1, glow: '255,61,154', cx: -10 });
-    // curtain and the neon coming in from the car park
-    path2(S, `M150 ${Y - 316} C158 ${Y - 200} 142 ${Y - 120} 150 ${Y - 14} L196 ${Y - 14} C186 ${Y - 110} 214 ${Y - 220} 200 ${Y - 316} Z`, '#ff8a2b', 5); path2(S, `M170 ${Y - 312} C176 ${Y - 200} 162 ${Y - 120} 170 ${Y - 20}`, null, 4, '#c9551a'); rr(S, 134, Y - 326, 270, 14, 6, '#8b4d30');
-    rr(S, 132, Y, 280, 20, 4, '#fff3d6'); rr(S, 144, Y + 20, 256, 14, 0, '#c9b390', 4);
+    scenery(S, 'sill', Y + 98); pane(S, t, 172, Y - 292, 210, 276, { rain: 1, glow: '255,61,154', glass: true });
+    // the neon coming in from the car park
     S.glow(CX, Y - 90, 150, '255,90,170', .3 * pulse); S.glow(CX, Y - 80, 80, '255,240,190', .35);
     const put1 = t > .62, q = seg(t, .1, .62), bz = ring ? Math.sin(t * 90) * 2.5 : 0;
     const jx = put1 ? lerp(112, 78, io(seg(t, .75, 1.2))) : lerp(28, 122, io(q)), turn = t > 3.35;
@@ -278,7 +267,7 @@ scoops.ext = [...VAN_EXT, holdJay('cash', 'shock'), holdJay('cash', 'blink')];
 // ---------- STATIC ----------
 const BEAT = .5, thump = t => Math.exp(-((t % BEAT) / BEAT) * 5);
 const bounce = {
-  id: 'bounce', dur: 3, music: 'fever', art: [...PUFF, 'cs_fr_tv', 'cs_skynight'], ext: ['jay_sad', mixJay('idle', 'sad'), 'pot_p1', 'p1_3', mixJay('idle', 'shock')],
+  id: 'bounce', dur: 3, music: 'fever', art: [...PUFF, 'cs_fr_tv', ...ROOM7, 'st2_blanket'], ext: ['jay_sad', mixJay('idle', 'sad'), 'pot_p1', 'p1_3', mixJay('idle', 'shock')],
   cues: [0, 1, 2, 3, 4, 5].map(i => [i * BEAT + .02, S => { S.sfx('plant'); S.shake(5); spray(S, rand(40, 320), FEET(S) - 330, 3, ['#fff3d6', '#c9e6e0'], 60); }]).concat([[.7, 'pop']]).sort((a, b) => a[0] - b[0]),
   draw(S, t, s) {
     const F = FEET(S) - 34, b = thump(t), { ctx } = S;
@@ -288,7 +277,7 @@ const bounce = {
       const up = Math.abs(Math.sin(((t % BEAT) / BEAT) * Math.PI)) * 17;
       // flat on his back, airborne, awake
       at(S, 168, F - 72 - up, .72, Math.PI / 2, () => { ctx.scale(-1, 1); S.ext(t > 1.9 ? mixJay('idle', 'shock') : 'jay_sad', 0, 0, 1, { ay: 250 / 260, rot: 0 }); });
-      rr(S, 160, F - 88 - up * .8, 92, 34, 12, '#5a3fd0', 5); rr(S, 160, F - 62 - up * .8, 92, 10, 5, '#8f7bff', 0);
+      S.spr('st2_blanket', 206, F - 47 - up * .8, 1, { ay: 1 });
     } });
     ctx.restore();
     tinCan(S, 300, F - 164 - Math.abs(Math.sin((t / BEAT) * Math.PI)) * 15, .62, { plant: 'p1_3', sway: Math.sin(t / BEAT * Math.PI) * .16 });
@@ -305,14 +294,12 @@ const bounce = {
 // next door. nobody sleeps in here
 function den(S, t, y, b, heat = 1) {
   const { ctx } = S, F = y - 34;
-  room(S, F, { wall: '#4a2a78', wall2: '#54318a', dado: '#2f1a55', floor: '#2a1a4a', floor2: '#3a2560', trim: '#7feaff' });
-  // bathroom window, high up, wide open
-  ctx.fillStyle = '#17324d'; ctx.fillRect(34, F - 292, 92, 74); S.glow(80, F - 260, 70, '255,140,200', .4); for (const [lw, c] of [[17, INK], [8, '#fff3d6']]) { ctx.lineJoin = 'miter'; ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.strokeRect(34, F - 292, 92, 74); }
+  scenery(S, 'den', F); S.glow(80, F - 260, 70, '255,140,200', .4); // bathroom window, high up, wide open
   for (let i = 0; i < 4; i++) { const a = Math.sin(t * 1.7 + i * 1.6) * .5, col = ['#ff3d9a', '#35d6ff', '#ffd21f', '#5fd43a'][(i + Math.floor(t / BEAT)) % 4]; ctx.save(); ctx.globalAlpha = .28 * heat; ctx.fillStyle = col; ctx.translate(40 + i * 94, F - 420); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(140, 1000); ctx.lineTo(-140, 1000); ctx.fill(); ctx.restore(); }
   for (const x of [186, 330]) { at(S, x, F + 24, [1 + b * .05, 1 - b * .03], 0, () => S.ext('st2_speaker', 0, 0, 1.25, { ay: 134 / 140 })); at(S, x, F + 24 - 58 * 1.25, 1 + b * .14, 0, () => { blob(S, 0, 0, 30, 30, '#6a628c'); blob(S, 0, 0, 13, 13, INK, 0); }); }
 }
 const dj = {
-  id: 'dj', dur: 4, music: 'fever', art: [...PUFF], ext: ['c5', 'st2_speaker', 'jay_shock', 'jay_sad', 'jay_idle', 'jay_blink', mixJay('cheer', 'shock'), mixJay('idle', 'shock')],
+  id: 'dj', dur: 4, music: 'fever', art: [...PUFF, 'set_den'], ext: ['c5', 'st2_speaker', 'jay_shock', 'jay_sad', 'jay_idle', 'jay_blink', mixJay('cheer', 'shock'), mixJay('idle', 'shock')],
   cues: [[.02, S => { S.sfx('crate_shake'); S.shake(9); }], [.3, 'pop'], [1.35, 'pop'], [2.6, 'combo'], [3.1, 'combo'], [3.35, 'smooth']],
   tick(S, t, s, dt) { every(s, 'b', dt, BEAT, () => { S.sfx('plant', { vol: .7 }); S.shake(3); }); },
   draw(S, t, s) {
@@ -332,7 +319,7 @@ const dj = {
   }
 };
 const rave = {
-  id: 'rave', dur: 3.3, music: 'fever', art: [...PUFF], ext: ['c5', 'st2_speaker', 'jay_cheer', 'k3', 'k6', 'k2_happy', 'k8_happy', 'k4_happy', 'fx_bill', 'fx_leaf', 'fx_coin'],
+  id: 'rave', dur: 3.3, music: 'fever', art: [...PUFF, 'set_den'], ext: ['c5', 'st2_speaker', 'jay_cheer', 'k3', 'k6', 'k2_happy', 'k8_happy', 'k4_happy', 'fx_bill', 'fx_leaf', 'fx_coin'],
   cues: [[.05, S => { S.sfx('fever_start'); S.shake(12); S.flash(.6, '#ff8ac4'); party(S, 180, FEET(S) - 60, 26); }], [.7, 'whoosh'], [1.25, S => { S.sfx('tap'); puffs(S, 118, FEET(S) + 6, 5, .7); }], [1.5, 'whoosh'], [1.45, 'sting'], [2.05, S => { S.sfx('tap'); puffs(S, 42, FEET(S) + 6, 5, .7); }], [2.4, 'cash_big']],
   tick(S, t, s, dt) { every(s, 'b', dt, BEAT, () => { S.sfx('plant', { vol: .7 }); S.shake(5); }); },
   draw(S, t, s) {
@@ -360,18 +347,14 @@ const rave = {
 const HOOK = [100, 6];                                          // top of his halo wire, in his own space
 function stage(S, t, y, on, sx = 214) {
   const { ctx } = S;
-  S.sky(['#1b0d3c', '#331a63', '#5a2f86']); 
-  for (let i = -1; i < 9; i++) { const x = i * 46 + Math.sin(t * .8 + i) * 2; path2At3(S, x, y - 40, i); }
-  ctx.fillStyle = '#7a4526'; ctx.fillRect(-120, y - 40, 600, S.H); ctx.fillStyle = INK; ctx.fillRect(-120, y - 43, 600, 6); ctx.fillStyle = '#9a5c34'; ctx.fillRect(-120, y - 37, 600, 9);
-  ctx.strokeStyle = '#5e3420'; ctx.lineWidth = 4; ctx.beginPath(); for (let i = -4; i < 14; i++) { ctx.moveTo(180 + (i * 40 - 180) * .8, y - 28); ctx.lineTo(180 + (i * 40 - 180) * 1.9, S.H + 60); } ctx.stroke();
+  scenery(S, 'stage', y - 40);
   if (on > 0) { ctx.save(); ctx.globalAlpha = .3 * on; ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(sx - 16, -160); ctx.lineTo(sx + 16, -160); ctx.lineTo(sx + 104, y + 14); ctx.lineTo(sx - 104, y + 14); ctx.fill(); ctx.globalAlpha = .5 * on; blob(S, sx, y + 14, 104, 22, '#fff3a8', 0); ctx.restore(); }
 }
-const path2At3 = (S, x, y, i) => { const { ctx } = S; ctx.fillStyle = i % 2 ? '#8a1f4a' : '#a82a5c'; ctx.beginPath(); ctx.moveTo(x, -200); ctx.lineTo(x + 47, -200); ctx.lineTo(x + 47, y); ctx.lineTo(x, y); ctx.fill(); };
 // cardboard clouds on sticks
 const cloud = (S, x, y, k) => at(S, x, y, k, 0, () => { rr(S, -4, 0, 8, 60, 0, '#a8623c', 4); path2(S, 'M-60 12 C-78 6 -72 -20 -50 -18 C-46 -44 -8 -48 0 -28 C16 -46 52 -36 48 -14 C70 -14 72 10 56 12 Z', '#fffdf4', 5); path2(S, 'M-44 2 H-10 M10 2 H36', null, 4, '#c9bfe6'); });
 const saintEXT = ['b3', 'b3_mad', 'k9', 'k7', 'k3', 'k10', 'jay_idle', 'jay_shock', 'jay_blink', mixJay('idle', 'shock')];
 const descend = {
-  id: 'descend', dur: 3.8, music: 'none', art: PUFF, ext: saintEXT,
+  id: 'descend', dur: 3.8, music: 'none', art: [...PUFF, 'set_stage'], ext: saintEXT,
   cues: [[.1, S => { S.sfx('unlock'); S.flash(.3, '#fff3a8'); }], [.5, 'ripe', { pitch: 0 }], [.9, 'ripe', { pitch: 4 }], [1.3, 'ripe', { pitch: 7 }], [1.7, 'crate_shake', { vol: .4 }], [2.3, 'crate_shake', { vol: .4 }], [2.9, 'crate_shake', { vol: .4 }]],
   draw(S, t, s) {
     const y = FEET(S), k = io(seg(t, .5, 3.7)), squeak = Math.sin(t * 9) * 3;
@@ -393,7 +376,7 @@ const descend = {
 };
 const halo = (S, x, y, t) => { for (const [w, c] of [[11, INK], [5, '#ffd21f']]) { S.ctx.lineWidth = w; S.ctx.strokeStyle = c; S.ctx.beginPath(); S.ctx.ellipse(x, y + Math.sin(t * 3) * 2, 25, 8, 0, 0, TAU); S.ctx.stroke(); } };
 const forgive = {
-  id: 'forgive', dur: 4.6, music: 'boss', art: PUFF, ext: saintEXT,
+  id: 'forgive', dur: 4.6, music: 'boss', art: [...PUFF, 'set_stage'], ext: saintEXT,
   cues: [[.02, 'pop'], [1.35, 'pop'], [1.4, 'nocash'], [2.25, S => { S.sfx('crit'); flick(S, 212, FEET(S) - 300, 12, '#ffd21f', 330); }], [2.5, S => { S.sfx('crit'); flick(S, 212, FEET(S) - 300, 12, '#7feaff', 330); }], [2.6, 'whoosh'], [2.8, S => { S.sfx('explosion', { vol: .5 }); S.shake(17); puffs(S, 226, FEET(S) + 6, 12, 1.5); }], [3.16, S => { S.sfx('sting'); S.shake(8); }]],
   draw(S, t, s) {
     const y = FEET(S), fall = inn(seg(t, 2.6, 2.8)), hit = t - 2.8, { ctx } = S;
@@ -422,25 +405,20 @@ const forgive = {
 const FL = 216, X0 = 66, X1 = 296, NS = 8;                       // one floor, and the two ends of every flight
 const climb = p => { const i = Math.min(3, Math.floor(p)), k = p - i, a = i % 2 ? X1 : X0, b = i % 2 ? X0 : X1, q = seg(k, .06, .94) * NS, n = Math.floor(q), f = q - n; return { i, x: lerp(a, b, q / NS), y: -(i * FL + Math.min(NS, n + out(seg(f, .3, .9))) * FL / NS), dir: i % 2 ? -1 : 1, step: q }; };
 const stairs = {
-  id: 'stairs', dur: 4.6, music: 'cutscene', art: PUFF, ext: [holdJay('can', 'idle'), holdJay('can', 'sad'), holdJay('can', 'blink'), 'pablo', 'pablo2'],
+  id: 'stairs', dur: 4.6, music: 'cutscene', art: [...PUFF, 'set_hallwall', 'st2_stairs', 'st2_sign'], ext: [holdJay('can', 'idle'), holdJay('can', 'sad'), holdJay('can', 'blink'), 'pablo', 'pablo2'],
   cues: [[.1, 'pop'], ...[.3, .42, .54, .66, .78, .9].map(a => [a, 'tap']), [1.2, 'pop'], ...[1.4, 1.58, 1.76, 1.94, 2.12].map(a => [a, 'tap']), [2.45, 'pop'], ...[2.7, 3, 3.3, 3.6, 3.9].map(a => [a, 'tap']), [4.05, 'sad']],
   draw(S, t, s) {
     const { ctx } = S, p = t < 1.1 ? seg(t, .15, 1.1) : t < 2.4 ? 1 + seg(t, 1.2, 2.4) : 2 + seg(t, 2.55, 4.25), c = climb(Math.min(2.999, p)), base = 0, done = p >= 2.999;
     s.V = view(S, 1.14, 180, lerp(c.y, -p * FL, .75) - 84);
-    ctx.fillStyle = '#c9577c'; ctx.fillRect(-300, -1400, 960, 2000);
-    for (let i = -1; i < 5; i++) {
-      const y = base - i * FL, up = i % 2 === 0, wall = ['#d98a5a', '#d0a24e', '#8fae5c', '#5fa39a', '#7a86c0', '#d98a5a'][(i + 6) % 6];
-      ctx.fillStyle = wall; ctx.fillRect(-300, y - FL, 960, FL); ctx.save(); ctx.globalAlpha = .12; ctx.fillStyle = INK; for (let q = 0; q < 24; q++) ctx.fillRect(-290 + q * 40 + (i & 1) * 20, y - FL, 5, FL); ctx.fillRect(-300, y - FL, 960, 30); ctx.restore();
+    // one painted floor and one painted flight, over and over; every landlord had his own bucket of paint
+    for (let i = -2; i < 5; i++) {
+      const y = base - i * FL, up = i % 2 === 0, wall = ['#eda06c', '#e6ba62', '#a9c874', '#7cc0b6', '#98a4de', '#eda06c'][(i + 6) % 6];
+      S.spr('set_hallwall', 180, y + .5, 1.01, { ay: 1, flip: !up }); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = wall; ctx.fillRect(-300, y - FL - .5, 960, FL + 1); ctx.restore();
       if (i < 0) continue;
-      rr(S, up ? 250 : 48, y - 176, 64, 58, 6, '#fff3d6'); S.text(String(i + 1), (up ? 250 : 48) + 32, y - 145, 44, '#e5203c', 0);
-      if (i === 2) { rr(S, 128, y - 190, 62, 46, 3, '#fff3d6'); S.text('LIFT', 159, y - 176, 15, INK, 0); S.text('NOPE', 159, y - 159, 17, '#e5203c', 0); }
+      const sx = (up ? 250 : 48) + 32; S.spr('st2_sign', sx, y - 147); S.text(String(i + 1), sx - 2, y - 147, 42, '#e5203c', 0);
+      if (i === 2) { S.spr('st2_sign', 159, y - 167, .9, { flip: true }); S.text('LIFT', 159, y - 176, 14, INK, 0); S.text('NOPE', 159, y - 160, 16, '#e5203c', 0); }
     }
-    for (let i = 3; i >= -1; i--) {
-      const y = base - i * FL, up = (i + 2) % 2 === 0, a = up ? X0 : X1, d = up ? 1 : -1, w = (X1 - X0) / NS, h = FL / NS;
-      ctx.beginPath(); ctx.moveTo(a, y); for (let n = 0; n < NS; n++) { ctx.lineTo(a + d * n * w, y - (n + 1) * h); ctx.lineTo(a + d * (n + 1) * w, y - (n + 1) * h); }
-      ctx.lineTo(a + d * (NS * w + 90), y - FL); ctx.lineTo(a + d * (NS * w + 90), y - FL + 20); ctx.lineTo(a + d * NS * w, y - FL + 20); ctx.lineTo(a + d * 26, y); ctx.closePath(); ctx.fillStyle = '#a8623c'; ctx.fill(); ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
-      ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 5; ctx.beginPath(); for (let n = 0; n < NS; n++) { ctx.moveTo(a + d * (n * w + 5), y - (n + 1) * h + 5); ctx.lineTo(a + d * ((n + 1) * w - 3), y - (n + 1) * h + 5); } ctx.stroke();
-    }
+    for (let i = 3; i >= -2; i--) { const up = (i + 2) % 2 === 0; at(S, up ? X0 : X1, base - i * FL, [up ? 1 : -1, 1], 0, () => S.spr('st2_stairs', -4.4, -216, 1, { ax: 0, ay: 0 })); }
     const tired = seg(p, .9, 2.8), b = Math.sin(t * (4 + tired * 5));
     const px = c.x - c.dir * 70 + Math.sin(t * 3) * 8, py = c.y - 176 + Math.sin(t * 4) * 8; S.ext(Math.floor(t * 11) % 2 ? 'pablo' : 'pablo2', px, py, .62, { flip: c.dir < 0 });
     walk(S, holdJay('can', p < 1 ? 'idle' : t > 3.4 ? 'blink' : 'sad'), c.x, c.y, .66, done ? 0 : c.step, { flip: c.dir < 0, rot: c.dir * (.04 + tired * .2), sy: 1 + (done ? b * .03 : 0), sx: 1 - (done ? b * .02 : 0) });
@@ -450,12 +428,9 @@ const stairs = {
 };
 // the kitchen. C = counter top. lamp swings by `sw`
 function kitchen(S, t, C, sw = 0) {
-  const { ctx } = S; ctx.fillStyle = '#ffca62'; ctx.fillRect(-400, -1200, 1200, 2800); S.spr('cs_kwall', 180, C + 60, 1, { ay: 1 });
-  rr(S, 186, C + 12, 300, 92, 0, '#e2707f'); rr(S, 200, C + 26, 76, 66, 4, '#d3586a', 4); rr(S, 290, C + 26, 90, 66, 4, '#d3586a', 4); blob(S, 262, C + 44, 4, 7, '#ffc21a', 3); blob(S, 304, C + 44, 4, 7, '#ffc21a', 3);
-  rr(S, 172, C - 4, 320, 20, 5, '#fff3d6'); ctx.fillStyle = '#d9c9b0'; ctx.fillRect(180, C + 8, 300, 6);
-  ctx.fillStyle = '#b9704a'; ctx.fillRect(-120, C + 104, 600, S.H); ctx.fillStyle = INK; ctx.fillRect(-120, C + 101, 600, 5); ctx.fillStyle = '#a35c3a'; for (let i = 0; i < 6; i++) for (let j = -2; j < 7; j++) if ((i + j) % 2) ctx.fillRect(j * 70 - i * 12, C + 106 + i * 34, 70, 34);
+  scenery(S, 'kitchen', C + 104);
 }
-const KC = S => S.mid + 66, KIT = [...PUFF, ...MICRO, 'cs_kwall'];
+const KC = S => S.mid + 66, KIT = [...PUFF, ...MICRO, 'set_kitchen'];
 const plugLine = (S, C, out1, hx, hy) => { rr(S, 326, C - 74, 30, 36, 5, '#fff3d6', 4); blob(S, 336, C - 60, 2.5, 4, INK, 0); blob(S, 346, C - 60, 2.5, 4, INK, 0); if (!out1) { cord(S, [[322, C - 8], [352, C - 6, 341, C - 44]], 4, '#3a324c', 6); rr(S, 330, C - 66, 22, 18, 5, '#4b4470', 4); } };
 const kitchenIn = {
   id: 'fourb', dur: 5, music: 'cutscene', art: KIT, ext: ['jay_cheer', 'jay_shock', 'jay_idle', mixJay('idle', 'shock'), holdJay('can', 'idle')],
@@ -506,7 +481,7 @@ const unplug = {
   }
 };
 const taps = {
-  id: 'taps', dur: 3, music: 'fever', art: KIT, ext: ['k5_happy', 'k7_happy', 'jay_sad', 'jay_idle', 'pot_p1', 'p1_3', 'jay_blink'],
+  id: 'taps', dur: 3, music: 'fever', art: [...KIT, 'set_upstairs'], ext: ['k5_happy', 'k7_happy', 'jay_sad', 'jay_idle', 'pot_p1', 'p1_3', 'jay_blink'],
   cues: [[.02, 'whoosh'], [1.6, 'pop'], [1.9, 'customer_happy']],
   tick(S, t, s, dt) { every(s, 'tap', dt, .13, () => { S.sfx('tap', { pitch: rand() > .5 ? 6 : 1 }); S.shake(2); S.emit('dot', rand(60, 330), S.mid + 24, { vy: 60, g: 600, s0: rand(.4, .9), life: .7, col: '#fff3d6', layer: 1 }); }); },
   draw(S, t, s) {
@@ -515,8 +490,8 @@ const taps = {
     kitchen(S, t, C); micro(S, 254, C - 2, { dead: true }); tinCan(S, 254, C - 103 - Math.abs(Math.sin(t * 22)) * 3, .8, { plant: 'p1_3', pk: 1.1 });
     actor(S, t > 1.95 && t < 2.1 ? 'jay_blink' : t > 1.5 ? 'jay_idle' : 'jay_sad', 100, y, 1.12);
     // the slab between Jay and show business
-    ctx.save(); ctx.beginPath(); ctx.rect(-300, -900, 960, 900 + D); ctx.clip(); room(S, D, { wall: '#b04a78', wall2: '#bd5785', floor: '#a8623c', trim: '#ffc21a' }); ctx.restore();
-    S.glow(180, D - 120, 240, '255,240,190', .35); rr(S, -200, D, 760, 34, 0, '#8b4d30'); rr(S, -200, D, 760, 11, 0, '#ffd9a0', 4);
+    ctx.save(); ctx.beginPath(); ctx.rect(-300, -900, 960, 936 + D); ctx.clip(); scenery(S, 'upstairs', D); ctx.restore(); ctx.fillStyle = INK; ctx.fillRect(-200, D + 33, 760, 5);
+    S.glow(180, D - 120, 240, '255,240,190', .35);
     const st1 = Math.sin(t * 24), h1 = Math.abs(st1);
     actor(S, 'k5_happy', 108, D - h1 * 13, .94, { rot: st1 * .07 }); actor(S, 'k7_happy', 252, D - Math.abs(Math.cos(t * 24)) * 15, .98, { rot: Math.cos(t * 24) * .08 });
     for (let i = 0; i < 4; i++) { const q = (t * .9 + i / 4) % 1; note(S, 70 + i * 74, D - 236 - q * 60, Math.sin(q * Math.PI) * .7, i % 2 ? '#ffd21f' : '#7feaff', Math.sin(t * 5 + i) * .3); }
@@ -527,17 +502,13 @@ const taps = {
 
 // ---------- DIRTY ----------
 function flat(S, t, y, open = 0) {
-  const { ctx } = S, F = y - 34; room(S, F, { wall: '#d98a5a', wall2: '#d2814f', dado: '#7a3f5a', floor: '#a8623c', gap: 48 });
-  pane(S, t, 28, F - 262, 104, 96, { sky: ['#ff8a5a', '#ffd08a'], city: 'cs_skydawn' });
+  const F = y - 34; scenery(S, 'flat', F);
   // the door, and whoever is behind it
-  rr(S, 226, F - 244, 112, 246, 0, '#fff3d6'); ctx.fillStyle = '#5a3a5f'; ctx.fillRect(236, F - 234, 92, 234); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.strokeRect(236, F - 234, 92, 234);
-  if (open < .98) { const w = 92 * (1 - open); poly(S, [[328 - w, F - 234 - open * 10], [328, F - 234], [328, F], [328 - w, F + open * 12]], '#8b4d30', 5); if (w > 30) { S.text('4B', 328 - w / 2, F - 170, 24 * (w / 92), '#ffc21a', 6); blob(S, 328 - w + 13, F - 110, 6, 6, '#ffc21a', 4); } }
-  // table full of evidence
-  rr(S, 34, F + 6, 130, 12, 4, '#ffd9a0'); for (const x of [46, 144]) rr(S, x, F + 18, 9, 44, 2, '#8b4d30', 4);
+  if (open < .98) { const w = 92 * (1 - open); at(S, 328 - w, F - 234 - open * 10, [w / 80, (234 + open * 20) / 222], 0, () => { S.spr('st2_leaf', 0, 0, 1, { ax: 0, ay: 0 }); if (w > 30) S.text('4B', 40, 62, 24, '#ffc21a', 6); }); }
 }
 const crop = (S, F, t) => { [['p1_4', 'pot_p1', 58], ['p2_4', 'pot_p2', 100], ['p3_4', 'pot_p3', 140]].forEach(([p, q, x], i) => { S.ext(p, x, F - 30, 1.1, { ay: 136 / 140, rot: Math.sin(t * 2 + i) * .03 }); S.ext(q, x, F + 7, .72, { ay: 66 / 70 }); }); };
 const knock = {
-  id: 'knock', dur: 4.2, music: 'street', art: [...PUFF, 'cs_skydawn'], ext: ['c1', 'c2', 'c6', 'jay_sell', 'jay_shock', 'jay_idle', 'p1_4', 'p2_4', 'p3_4', 'pot_p1', 'pot_p2', 'pot_p3', 'pab2'],
+  id: 'knock', dur: 4.2, music: 'street', art: [...PUFF, 'set_flat', 'st2_leaf'], ext: ['c1', 'c2', 'c6', 'jay_sell', 'jay_shock', 'jay_idle', 'p1_4', 'p2_4', 'p3_4', 'pot_p1', 'pot_p2', 'pot_p3', 'pab2'],
   cues: [[.55, S => { S.sfx('crate_shake'); S.shake(7); S.music('none'); }], [.8, S => { S.sfx('crate_shake'); S.shake(7); }], [.95, 'cop_warn'], [1.9, 'whoosh'], [2.05, 'cop_in'], [2.9, 'pop']],
   draw(S, t, s) {
     const y = FEET(S), F = y - 34, ice = t > .8, open = out(seg(t, 1.85, 2.1)), bz = t > .55 && t < .75 || t > .8 && t < 1 ? Math.sin(t * 90) * 2 : 0;
@@ -602,17 +573,14 @@ const consult = {
 
 // ---------- BIG MONA ----------
 function ring(S, t, y) {
-  const { ctx } = S; S.sky(['#1a0838', '#4a1470', '#a0287a']);
-  // neon mile, from ringside
-  for (const [x, h, c, w] of [[74, 330, '#ff3d9a', 'JABS'], [288, 352, '#35d6ff', 'HOOKS']]) { S.glow(x, y - h, 100, c === '#ff3d9a' ? '255,61,154' : '53,214,255', .5 + .15 * Math.sin(t * 13)); rr(S, x - 44, y - h - 20, 88, 40, 7, '#2a1245'); S.text(w, x, y - h + 2, 25, c, 0); }
+  const { ctx } = S, F = y - 40; scenery(S, 'ring', F);
+  // neon mile, from ringside: the boards are painted, the words are ours
+  for (const [x, h, c, w] of [[74, 330, '#ff3d9a', 'JABS'], [288, 352, '#35d6ff', 'HOOKS']]) { S.glow(x, y - h, 100, c === '#ff3d9a' ? '255,61,154' : '53,214,255', .5 + .15 * Math.sin(t * 13)); S.text(w, x, y - h + 2, 25, c, 0); }
+  // two rows of audience, out of step, behind the ropes
+  ctx.save(); ctx.beginPath(); ctx.rect(-300, -300, 960, F + 301); ctx.clip();
+  S.spr('st2_crowd', 200, F - 14 - Math.abs(Math.sin(t * 7)) * 9, 1, { ay: 1, flip: true }); S.spr('st2_crowd', 170, F + 14 - Math.abs(Math.sin(t * 7 + 1.7)) * 9, 1, { ay: 1 }); ctx.restore();
   for (const x of [60, 180, 300]) { ctx.save(); ctx.globalAlpha = .2; ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(x - 10, -100); ctx.lineTo(x + 10, -100); ctx.lineTo(180 + (x - 180) * .3 + 120, y + 20); ctx.lineTo(180 + (x - 180) * .3 - 120, y + 20); ctx.fill(); ctx.restore(); }
-  for (let i = 0; i < 17; i++) { const x = -30 + i * 27 + (i % 2) * 6, b = Math.abs(Math.sin(t * 7 + i * 1.7)) * 9; blob(S, x, y - 92 - b, 17, 19, i % 3 ? '#35184f' : '#42205f', 4); if (i % 4 === 1) cord(S, [[x + 6, y - 84 - b], [x + 20, y - 132 - b * 2]], 7, '#42205f', 7); }
-  ctx.fillStyle = '#35184f'; ctx.fillRect(-120, y - 78, 600, 90);
-  // canvas, ropes, posts
-  poly(S, [[-60, y - 40], [420, y - 40], [540, y + 70], [-180, y + 70]], '#e9e2ff', 5); ctx.fillStyle = '#c9bfe6'; ctx.fillRect(-120, y + 58, 600, 10);
-  ctx.fillStyle = '#ff3d9a'; ctx.fillRect(-120, y + 72, 600, 60); ctx.fillStyle = INK; ctx.fillRect(-120, y + 68, 600, 5); ctx.fillStyle = '#c21f74'; ctx.fillRect(-120, y + 118, 600, 16); ctx.fillStyle = '#26123f'; ctx.fillRect(-120, y + 134, 600, S.H);
-  [96, 134, 172].forEach((h, i) => cord(S, [[-60, y - h - 6], [420, y - h - 6]], 6, ['#fff', '#ff4545', '#35d6ff'][i], 7));
-  for (const x of [16, 344]) { rr(S, x - 9, y - 196, 18, 162, 3, '#ffc21a'); rr(S, x - 16, y - 188, 32, 26, 6, '#ff4545'); rr(S, x - 16, y - 112, 32, 26, 6, '#35d6ff'); }
+  S.spr('st2_ropes', -65.8, F + 1.4, 1, { ax: 0, ay: 1 });
 }
 const cracks = (S, x, y, t) => {
   const { ctx } = S; for (const [w, c] of [[8, 'rgba(29,16,48,.85)'], [3.5, '#fff']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.lineJoin = 'miter'; ctx.beginPath();
@@ -621,7 +589,7 @@ const cracks = (S, x, y, t) => {
   poly(S, [[x - 14, y - 12], [x + 6, y - 20], [x + 20, y + 2], [x + 4, y + 18], [x - 18, y + 10]], '#120822', 3);
 };
 const mona = {
-  id: 'mona', dur: 6.3, music: 'boss', art: PUFF, ext: ['b4', 'b4_mad', 'st2_glove'],
+  id: 'mona', dur: 6.3, music: 'boss', art: [...PUFF, 'set_ring', 'st2_crowd', 'st2_ropes'], ext: ['b4', 'b4_mad', 'st2_glove'],
   cues: [[.05, 'ripe', { pitch: 5 }], [.25, 'ripe', { pitch: 5 }], [.45, 'ripe', { pitch: 5 }], [.8, 'whoosh'], [1.05, 'whoosh'], [1.3, 'pop'], [2.95, 'crate_shake'], [3.3, 'whoosh'], [3.45, S => { S.sfx('explosion'); S.sfx('crate_open'); S.shake(30); S.flash(1); }], [4.35, 'whoosh'], [4.55, S => { S.sfx('sting'); S.shake(10); }]],
   draw(S, t, s) {
     const y = FEET(S), hit = t - 3.45, wind = back(seg(t, 2.95, 3.25), 1.4) * (1 - seg(t, 3.28, 3.36)), z = path(t, [[0, 1.5], [.9, 1.12], [2.9, 1.2], [3.3, 1.34], [3.6, 1.1]]);
@@ -713,18 +681,16 @@ const lean = {
 };
 const LOCKT = [.3, .58, .84, 1.06, 1.24, 1.4, 1.54, 1.66];
 const nine = {
-  id: 'nine', dur: 3.7, music: 'none', art: PUFF, ext: [holdJay('key', 'idle'), holdJay('key', 'blink'), holdJay('key', 'shock'), 'st2_lock'],
+  id: 'nine', dur: 3.7, music: 'none', art: [...PUFF, 'set_ninewall', 'st2_ninetop', 'st2_ninedoor'], ext: [holdJay('key', 'idle'), holdJay('key', 'blink'), holdJay('key', 'shock'), 'st2_lock'],
   cues: [...LOCKT.map((a, i) => [a, S => { S.sfx('click'); S.sfx('tap', { pitch: i }); S.shake(1.5 + i * .5); flick(S, LK(i)[0], LK(i)[1] + S.mid - 40, 3, '#ffd21f', 150); }]), [2.25, 'pop'], [2.42, S => { S.sfx('crate_shake');  S.shake(5); }], [2.75, 'pop'], [3.15, 'crate_shake', { vol: .5 }]],
   draw(S, t, s) {
     const { ctx } = S, cy = S.mid - 40, y = cy + 300, n = LOCKT.filter(a => t > a).length, open = io(seg(t, 3.1, 3.7));
     s.V = view(S, 1 + n * .012 + seg(t, 1.7, 2.2) * .06, 190, S.H / 2);
     // siding, frame, door
-    ctx.fillStyle = '#7f8fa0'; ctx.fillRect(-300, -300, 960, 2000); ctx.fillStyle = '#6a788a'; for (let i = 0; i < 34; i++) ctx.fillRect(-300, i * 34 - 40, 960, 6);
-    ctx.fillStyle = '#a8623c'; ctx.fillRect(-300, y - 6, 960, 600); ctx.fillStyle = INK; ctx.fillRect(-300, y - 9, 960, 6); for (let i = 0; i < 9; i++) ctx.fillRect(-60 + i * 74, y, 4, 600);
-    rr(S, 134, cy - 262, 236, 560, 0, '#fff3d6'); ctx.fillStyle = '#120822'; ctx.fillRect(150, cy - 246, 204, 542);
+    S.spr('st2_ninetop', 180, cy - 465, 1, { ay: 0, sy: -1 }); scenery(S, 'ninewall', cy + 294); S.spr('st2_ninetop', 180, cy - 225.5, 1, { ay: 1 });
     at(S, 354, cy, [1 - open * .82, 1], 0, () => {
-      rr(S, -204, -246, 204, 542, 0, '#aeb8cc'); ctx.fillStyle = '#8c98b0'; ctx.fillRect(-20, -243, 17, 536); rr(S, -186, 150, 168, 124, 4, '#9aa6be', 4);
-      rr(S, -146, -226, 90, 40, 20, INK, 5); for (const x of [-120, -82]) { blob(S, x, -206, 13, 13, '#fffbe0', 0); blob(S, x - 4 + Math.sin(t * 1.4) * 3, -205, 6, 6, INK, 0); }
+      S.spr('st2_ninedoor', -206.5, -248.5, 1, { ax: 0, ay: 0 });
+      for (const x of [-120, -82]) { blob(S, x, -206, 13, 13, '#fffbe0', 0); blob(S, x - 4 + Math.sin(t * 1.4) * 3, -205, 6, 6, INK, 0); }
       for (let i = 0; i < 9; i++) {
         const [x, yy] = LK(i), on = i < 8 ? t - LOCKT[i] : -1, f = i === 8 ? inn(seg(t, 2.12, 2.42)) : 0;
         if (i === 8 && f >= 1) continue;
@@ -776,21 +742,19 @@ const glowup = {
   over(S, t, s) { const y = FEET(S); say(S, "Who's touching me?", ...s.V(296, y - 118), t - .3, { hold: .62, dy: -58, dx: -40 }); }
 };
 const mantel = {
-  id: 'mantel', dur: 5.6, music: 'cutscene', art: [...PUFF, 'cs_boxflap'], ext: [holdJay('sprout', 'idle'), 'jay_idle', 'jay_blink', ...CREW6, 'pot_p1', 'p1_2', 'pab2', 'st2_cap', 'p1_3'],
+  id: 'mantel', dur: 5.6, music: 'cutscene', art: [...PUFF, 'cs_boxflap', 'set_mantel'], ext: [holdJay('sprout', 'idle'), 'jay_idle', 'jay_blink', ...CREW6, 'pot_p1', 'p1_2', 'pab2', 'st2_cap', 'p1_3'],
   cues: [[.9, S => { S.sfx('plant'); S.sfx('ripe'); S.shake(2); shine(S, 246, S.mid - 44, 9, 80); }], [2, 'pop'], [3.75, 'sad', { vol: .5 }], [3.85, 'pop'], [5.1, 'smooth']],
   tick(S, t, s, dt) { every(s, 'm', dt, .34, () => S.emit('cs_twinkle', rand(20, 340), rand(S.mid - 230, S.mid + 60), { vy: -14, s0: .08, s1: rand(.16, .3), life: 1.6, vr: 1 })); },
   draw(S, t, s) {
     const { ctx } = S, M = S.mid + 26, y = M + 128, X = 246, q = seg(t, .3, .9), set = t > .9, F = y - 30;
     const [z, cx, cy] = path(t, [[0, [1.16, 190, M - 40]], [1.1, [1.16, 192, M - 40]], [3.4, [1.42, 212, M - 62]], [4.6, [1.24, 192, M - 46]]]); s.V = view(S, z, cx, cy);
-    room(S, F, { wall: '#5a4a80', wall2: '#63528c', dado: '#46386a', floor: '#6e3a34', floor2: '#5a2e2b', gap: 38 });
+    scenery(S, 'mantel', F);
     S.glow(X, M + 60, 240, '255,150,60', .42 + .06 * Math.sin(t * 11));
     // the front wall of his first house, framed
-    rr(S, X - 62, M - 236, 124, 96, 4, '#ffc21a', 6); rr(S, X - 52, M - 226, 104, 76, 2, '#fff3d6', 4); S.spr('cs_boxflap', X, M - 188, .46, { rot: -.04 });
+    S.spr('cs_boxflap', X, M - 188, .46, { rot: -.04 });
     // fireplace
-    rr(S, X - 92, M + 12, 184, F - M + 20, 0, '#a24b3f'); ctx.fillStyle = '#8a3b34'; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) ctx.fillRect(X - 86 + j * 38 + (i % 2) * 14, M + 26 + i * 24, 20, 8);
-    ctx.save(); ctx.beginPath(); ctx.moveTo(X - 54, F + 22); ctx.lineTo(X - 54, M + 66); ctx.quadraticCurveTo(X, M + 22, X + 54, M + 66); ctx.lineTo(X + 54, F + 22); ctx.closePath(); ctx.fillStyle = '#1a0c24'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(X - 54, F + 22); ctx.lineTo(X - 54, M + 66); ctx.quadraticCurveTo(X, M + 22, X + 54, M + 66); ctx.lineTo(X + 54, F + 22); ctx.closePath(); ctx.clip();
     for (const [w, h, c] of [[34, 52, '#ff5a2a'], [24, 38, '#ff9a2a'], [13, 22, '#ffe27a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(X - w, F + 18); for (let i = 0; i < 3; i++) { const a = X - w + (i + .5) / 3 * w * 2; ctx.quadraticCurveTo(a - w * .4, F - 4, a + Math.sin(t * 9 + i) * 4, F + 14 - h * (.7 + .3 * Math.sin(t * 13 + i * 2)) * (i === 1 ? 1.2 : .8)); ctx.quadraticCurveTo(a + w * .3, F, X - w + (i + 1) / 3 * w * 2, F + 18); } ctx.fill(); } ctx.restore();
-    cord(S, [[X - 36, F + 14], [X + 36, F + 8]], 10, '#8b4d30'); rr(S, X - 112, M, 224, 18, 4, '#ffd9a0'); rr(S, X - 102, M + 18, 204, 9, 0, '#a8623c', 4);
     // the crew hangs back, for once
     const peek = out(seg(t, .5, 1.5));
     [['c3', 66, -4, .84], ['c4', 352, 0, .92]].forEach(([id, x, d, k], i) => actor(S, id, x, y + d + (1 - peek) * 20, k, { flip: x > 200, sy: 1 + Math.sin(t * 2 + i) * .008 }));

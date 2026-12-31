@@ -47,6 +47,15 @@ export const party = (S, x, y, n = 20, ids = ['fx_bill', 'fx_leaf', 'fx_coin'], 
 export const every = (s, k, dt, gap, fn) => { s[k] = (s[k] ?? 0) - dt; if (s[k] <= 0) { s[k] = gap; fn(); } };
 
 // ---------- sets ----------
+// A painted set (set_<id> in `art`, 533 x 800): the wall meets the floor on F, x = its middle. Past the picture the wall goes on
+// (top rows stretched) and the floor is mirrored. o.tint: colour laid over it (multiply), o.a: how much of it
+export function scenery(S, id, F, { x = 180, tint, a = 1 } = {}) {
+  const { ctx } = S, o = { ay: 0 }, top = F - 520; id = 'set_' + id;
+  if (top > -120) { ctx.save(); ctx.beginPath(); ctx.rect(x - 300, top - 400, 600, 401); ctx.clip(); S.spr(id, x, top - 402, 1, { ay: 0, sy: 200 }); ctx.restore(); }
+  if (F + 280 < S.H + 60) S.spr(id, x, F + 1078, 1, { ay: 0, sy: -1 });
+  S.spr(id, x, top, 1, o);
+  if (tint && a > 0) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = a; ctx.fillStyle = tint; ctx.fillRect(x - 300, -300, 600, S.H + 700); ctx.restore(); }
+}
 // flat wall down to F, skirting board, floor. o: wall, wall2 (stripes), gap, floor, floor2 (boards), trim
 export function room(S, F, o = {}) {
   const { ctx } = S, gap = o.gap ?? 44;
@@ -58,15 +67,16 @@ export function room(S, F, o = {}) {
   ctx.fillStyle = o.trim || '#fff3d6'; ctx.fillRect(-300, F - 15, 960, 15); ctx.fillStyle = INK; ctx.fillRect(-300, F - 19, 960, 5); ctx.fillRect(-300, F - 2, 960, 5);
 }
 // window: night sky, city, optional rain on the glass. (x, y) = top left of the glass
-export function pane(S, t, x, y, w, h, { rain = 0, sky = ['#1a1048', '#5b2f8e'], city = 'cs_skynight', frame = '#fff3d6', bars = true, glow, cx = 0 } = {}) {
+export function pane(S, t, x, y, w, h, { rain = 0, sky = ['#1a1048', '#5b2f8e'], city = 'cs_skynight', frame = '#fff3d6', bars = true, glow, cx = 0, glass } = {}) {
   const { ctx } = S; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  if (city) S.spr(city, x + w / 2 + cx, y + h + 34, .62, { ay: 1 });
+  if (!glass) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
+  if (city && !glass) S.spr(city, x + w / 2 + cx, y + h + 34, .62, { ay: 1 });
   if (glow) S.glow(x + w * .8, y + h * .3, w * .8, glow, .5);
   if (rain) { ctx.strokeStyle = '#b9dcff'; ctx.lineCap = 'round'; for (let i = 0; i < 22; i++) { const q = (noise(i) + t * (.9 + noise(i + 4) * .8)) % 1.1; ctx.globalAlpha = .75 * rain; ctx.lineWidth = 2.400; ctx.beginPath(); ctx.moveTo(x + noise(i + 20) * w * 1.1 - q * 14, y + q * h); ctx.lineTo(x + noise(i + 20) * w * 1.1 - q * 14 - 3, y + q * h + 16); ctx.stroke(); }
     ctx.lineWidth = 3; for (let i = 0; i < 7; i++) { const q = (noise(i + 60) + t * .12 * (1 + noise(i))) % 1; ctx.globalAlpha = .4 * rain; ctx.beginPath(); ctx.moveTo(x + (i + .5) / 7 * w, y + q * h - 18); ctx.lineTo(x + (i + .5) / 7 * w + Math.sin(q * 20) * 2, y + q * h); ctx.stroke(); } }
   ctx.globalAlpha = .13; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x + w * .16, y + h); ctx.lineTo(x + w * .56, y); ctx.lineTo(x + w * .76, y); ctx.lineTo(x + w * .36, y + h); ctx.fill();
   ctx.restore();
+  if (glass) return; // the window itself is painted: only weather and shine
   for (const [lw, c] of [[17, INK], [8, frame]]) { ctx.lineJoin = 'miter'; ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.rect(x, y, w, h); if (bars) { ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); } ctx.stroke(); }
 }
 export const ironOut = (S, x, y, t, a, b) => { const k = (t - a) / (b - a); if (k > 0) S.iris(x, y, Math.max(0, 1 - k) ** 2 * S.H * .8); };
