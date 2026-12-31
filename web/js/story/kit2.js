@@ -1,42 +1,34 @@
 // More shared pieces for the later scenes (mid.js, late.js). Builds on kit.js; see the notes at the top of that file.
 //
-// JAYS     'j2_<body>_<face>'     any body with any face; ask for it with mixJay('idle', 'sad') -> id
-//          'j2_<thing>[_<face>]'  Jay with <thing> really in his hand: can sprout key plug note cash torch none
+// JAYS     mixJay('idle', 'sad')  -> id. Any body (idle offer cheer down) with any face (idle blink sell cheer shock sad smug); see art/jay.js
+//          holdJay('can', 'idle')  Jay with a thing standing on his open palm: can sprout key plug note cash none
 //          'mo2_tow'              Mo's bike with no back wheel (it hangs on a trailer)      'pab' 'pab2' 'pab_sit'  Pablo without the parcel
 // DRAWING  rr(S, x, y, w, h, r, fill, lw)   poly(S, pts, fill, lw)   path2(S, d, fill, lw)   blob(S, x, y, rx, ry, fill, lw)   outlined shapes
 // BITS     puffs() spray() shine() flick() steam() bang()     particle bursts, for cues
 // SETS     room(S, F, o)   pane(S, t, x, y, w, h, o)
 import { register } from '../sprites.js';
 import { HEROES } from '../art/heroes.js';
+import { figure } from '../art/jay.js';
 import { RIVALS_ART } from '../art/rivals.js';
-import { PLANTS } from '../art/plants.js';
 import { lerp, rand, noise, INK, TAU } from '../cutscene.js';
 
 // ---------- sprite surgery ----------
 // index just past the <g> that starts at i
 const groupEnd = (svg, i) => { const re = /<g[ >]|<\/g>/g; re.lastIndex = i; let d = 0, m; while ((m = re.exec(svg))) { d += m[0] === '</g>' ? -1 : 1; if (!d) return re.lastIndex; } return svg.length; };
 const swap = (svg, open, by) => { const i = svg.indexOf(open); return i < 0 ? svg : svg.slice(0, i) + by + svg.slice(groupEnd(svg, i)); };
-const sad = HEROES.jay_sad.svg, SAD_HEAD = '<g transform="translate(3 7) rotate(5 104 124)">', cut0 = sad.lastIndexOf(SAD_HEAD), MARK = sad.slice(cut0 - 150, cut0);
-const cutAt = id => { const s = HEROES['jay_' + id].svg; return s.indexOf(MARK) + MARK.length; };
-const bodyOf = id => HEROES['jay_' + id].svg.slice(0, cutAt(id)), faceOf = id => HEROES['jay_' + id].svg.slice(cutAt(id));
-const MADE = {};
-export const mixJay = (body, face) => { const id = `j2_${body}_${face}`; if (!MADE[id]) register({ [id]: MADE[id] = { w: 200, h: 260, svg: bodyOf(body) + faceOf(face) } }); return id; };
+export const mixJay = (body, face) => figure(body, face);
 
-const pic = (s, x, y, k, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k}) translate(${-s.w / 2} ${-s.h})">${s.svg}</g>`;
 const st = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
 const st4 = st.replace('"5"', '"4"');
-const CAN = pic(PLANTS.pot_p1, -4, 25, .68);
-export const HELD = {
-  can: CAN, sprout: pic(PLANTS.p1_2, -4, -12, .8) + CAN,
+// things on his palm, 60 x 78, standing on the bottom edge
+const HELD = {
   key: `<g ${st4}><path d="M0 -6 L0 -44 M0 -40 h10 M0 -30 h8" stroke-width="13"/><path d="M0 -6 L0 -44 M0 -40 h10 M0 -30 h8" stroke="#ffc21a" stroke-width="5.500"/><path d="M-20 -8 H18 V20 L-1 32 L-20 20 Z" fill="#ff3d9a"/></g><path d="M-9 0 H7 L-2 20" fill="none" stroke="#fff3d6" stroke-width="5.500" stroke-linejoin="round"/>`,
   plug: `<g ${st4}><path d="M-10 -30 V-14 M6 -30 V-14" stroke="${INK}" stroke-width="9"/><path d="M-10 -30 V-14 M6 -30 V-14" stroke="#c8d0e6" stroke-width="4"/><path d="M-18 -14 H14 V8 C14 18 -18 18 -18 8 Z" fill="#4b4470"/></g>`,
   note: `<g ${st4}><path d="M-22 -26 H18 V14 H-22 Z" fill="#fffdf4"/><path d="M-22 -26 L-2 -6 L18 -26" fill="none"/></g><circle cx="-2" cy="-5" r="5" fill="#ff4545" stroke="${INK}" stroke-width="3"/>`,
-  cash: `<g ${st4}><path d="M-20 -24 H16 V12 H-20 Z" fill="#8be08d"/></g><circle cx="-2" cy="-8" r="7" fill="#d5f7c9"/>`,
-  none: ''
+  cash: `<g ${st4}><path d="M-20 -24 H16 V12 H-20 Z" fill="#8be08d"/></g><circle cx="-2" cy="-8" r="7" fill="#d5f7c9"/>`
 };
-const BAG = '<g transform="translate(0 -8)">', SELL = bodyOf('sell'), SELL_AT = SELL.indexOf('translate(172 140) rotate(5)');
-const holdBody = thing => SELL.slice(0, SELL_AT) + swap(SELL.slice(SELL_AT), BAG, HELD[thing]);
-export const holdJay = (thing, face = 'sell') => { const id = `j2_${thing}_${face}`; if (!MADE[id]) register({ [id]: MADE[id] = { w: 200, h: 260, svg: holdBody(thing) + faceOf(face) } }); return id; };
+register(Object.fromEntries(Object.entries(HELD).map(([k, g]) => ['held_' + k, { w: 60, h: 80, svg: `<g transform="translate(30 46)">${g}</g>` }])));
+export const holdJay = (thing, face = 'sell') => figure('offer', face, {}, { thing });
 
 // Mo's bike without its back wheel, Pablo without his parcel
 const c1 = RIVALS_ART.c1.svg, rim = c1.search(/<path d="[^"]*"[^>]*stroke-width="18"/);

@@ -4,6 +4,7 @@
 // Tap = next shot, SKIP = finish. onDone fires exactly once, after everything has been removed.
 // The page must register() the art modules first; anything missing falls back or is left out.
 // Set pieces (cs_*) are rasterised into a private cache that is freed when the cutscene ends.
+import { figure } from './art/jay.js';
 import { get, has, draw as drawSprite, preload, load as decode, native } from './sprites.js';
 
 const W = 360, MIN_H = 600, MAX_W = 460, INK = '#1d1030', CREAM = '#fff3d6';
@@ -436,7 +437,7 @@ const tuesday = {
 // ---------- 2. microwave close-up ----------
 const micro = {
   id: 'micro', dur: 4.9, music: 'cutscene',
-  art: ['cs_kwall', 'cs_counter', 'cs_chips', 'cs_chip'], ext: ['jay_idle', 'jay_blink', 'jay_shock'],
+  art: ['cs_kwall', 'cs_counter', 'cs_chips', 'cs_chip'], ext: ['jay_idle', figure('idle', 'chew'), 'jay_shock'],
   cues: [[.05, 'mix_stir'], [.7, 'tap'], [1.1, S => { S.sfx('crit'); S.shake(3); }], [1.62, 'whoosh'], [1.86, 'sting'], [2.95, 'whoosh'], [3.1, 'crit'], [3.45, 'crit'], [3.8, 'crit'], [4.35, 'cop_warn']],
   tick(S, t, s, dt) {
     const C = S.mid + 134, jy = C - 254;
@@ -460,12 +461,7 @@ const micro = {
     // Jay, chewing, eyes shut, zero survival instinct
     const scared = t > 4.35, chew = s.chip ? Math.max(0, 1 - (t - s.chip) / .5) : 0, m = Math.sin(t * 24) * chew;
     const jx = 112, jy = C - 54, sh = scared ? spring(t - 4.35, 5, 6) : 0;
-    S.jay(scared ? 'jay_shock' : t > 3.6 && t < 3.95 ? 'jay_idle' : 'jay_blink', jx + (scared ? Math.sin(t * 90) * 2.5 : 0), jy - (scared ? 14 : 0), 1.36, { sx: 1 - m * .018 - sh * .12, sy: 1 + m * .024 + sh * .16 }, scared ? null : ctx2 => {
-      // cheeks full of chips
-      ctx2.fillStyle = '#a5653c'; ctx2.beginPath(); ctx2.ellipse(121, 107, 21, 13.5, -.1, 0, TAU); ctx2.fill();
-      ctx2.fillStyle = '#c4854f'; ctx2.beginPath(); ctx2.arc(103, 105 - m * 2, 10 + m * 1.6, 0, TAU); ctx2.fill();
-      ctx2.strokeStyle = INK; ctx2.lineWidth = 5; ctx2.lineCap = 'round'; ctx2.beginPath(); ctx2.moveTo(113, 108 + m * 2.5); ctx2.quadraticCurveTo(122, 114 - m * 5, 134, 105 + m * 2); ctx2.stroke();
-    });
+    S.jay(scared ? 'jay_shock' : t > 3.6 && t < 3.95 ? 'jay_idle' : figure('idle', 'chew'), jx + (scared ? Math.sin(t * 90) * 2.5 : 0), jy - (scared ? 14 : 0), 1.36, { sx: 1 - m * .018 - sh * .12, sy: 1 + m * .024 + sh * .16 });
     if (!scared) {
       const by = C - 236 + Math.sin(t * 12) * 1.5;
       if (s.chip) { const k = (t - s.chip) / .26; if (k < 1) S.spr('cs_chip', lerp(246, 146, k), lerp(by - 50, jy - 196, k) - Math.sin(k * Math.PI) * 6, 1.1, { rot: -k * 7 }); }

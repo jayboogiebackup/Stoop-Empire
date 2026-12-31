@@ -1,5 +1,6 @@
 // The stage: everything on the canvas (street + pots) and its pointer input. Reads game.s, listens to engine events, never mutates state directly.
 // Rule of the house: one thing to look at. Jay and ONE customer are big and clean, everyone else is small, dark and further back.
+import { dress } from './art/jay.js';
 import { PRODUCTS, HIDEOUTS, CREW } from './data.js';
 import { fmt } from './engine.js';
 import { createGfx, Spring, INK, clamp, lerp, rand, pick, outBack, outCubic } from './stage/gfx.js';
@@ -11,7 +12,7 @@ const TAU = Math.PI * 2, BPM = 86, KINDS = 12, BASE_H = 260;
 const PID = PRODUCTS.map((p, i) => ({ bag: 'bag_' + p.id, pot: 'pot_' + p.id, time: p.time, i }));
 const HAPPY = Object.fromEntries([...Array(KINDS)].map((_, i) => ['k' + (i + 1), `k${i + 1}_happy`]).concat([['vip', 'vip_happy']]));
 // Jay's rig, from the feet line, in sprite units (heroes.js): where a bag leaves his hand.
-const HAND = { sell: { x: 72, y: 118 } };
+const HAND = { sell: { x: 66, y: 128 } };
 // The two places crew may stand: left of Jay, and across the street between him and the customer. [x of width, lift, scale] of Jay's height.
 const SPOTS = [[.05, .03, .47], [.455, .36, .42]], LOUNGE = [.455, .33, .55];
 const QUEUE = [[.885, .17, .62], [1.0, .23, .54]];
@@ -75,7 +76,7 @@ export function createStage(canvas, game, host) {
   const cash = { x: 60, y: 24 };
   function readCash() { let c = null; try { c = host.ui?.cashTarget?.(); } catch { /* not ready */ } if (c && Number.isFinite(c.x)) { cash.x = c.x - rectX; cash.y = c.y - rectY; } else { cash.x = 56; cash.y = (L?.insets?.top || 0) + 26; } }
   function warm() {
-    G.warm(['jay_idle', 'jay_sell', 'jay_blink', 'jay_cheer', 'jay_hide', 'jay_shock', 'jay_idle_nohat', 'jay_sell_nohat', 'k1', 'k2', 'k3', 'k1_happy', 'k2_happy', 'k3_happy', 'cop', 'cop_look'], cs);
+    G.warm(['jay_idle', 'jay_sell', 'jay_blink', 'jay_cheer', 'jay_hide', 'jay_shock', 'k1', 'k2', 'k3', 'k1_happy', 'k2_happy', 'k3_happy', 'cop', 'cop_look'], cs);
     G.warm(['bag_p1', 'fx_bill', 'fx_coin', 'fx_heart', 'fx_leaf'], .36);
     garden.warm();
   }
@@ -96,20 +97,11 @@ export function createStage(canvas, game, host) {
   const homeTex = e => !e?.res ? e : G.tex('hm', e.w, e.h, (k, w, h) => { k.drawImage(e.bmp, 0, 0, w, h); k.globalCompositeOperation = 'source-atop'; k.fillStyle = '#2a145038'; k.fillRect(0, 0, w, h); }, e.res);
 
   // ---- Jay --------------------------------------------------------------------------------------
-  const outfits = new Map(); let outfitKey = '';
+  const outfits = new Map();
   const jay = { sell: 0, alt: 1, cheer: 0, shock: 0, sad: 0, sq: new Spring(520, 17), lean: new Spring(420, 19), blink: 2, box: new Spring(300, 9), wasHid: false, hideT: 0, glow: 0 };
-  function wear(pose) { // composite of pose + gear, cached per outfit
-    const eq = s.equip, any = eq.head || eq.face || eq.neck || eq.fit || eq.feet, dressed = pose !== 'jay_hide';
-    if (!any || !dressed) return G.spr(pose, cs);
-    const old = outfits.get(pose); if (old && old.key === outfitKey) return old;
-    const bald = eq.head && G.has(pose + '_nohat') ? pose + '_nohat' : pose, base = G.spr(bald, cs); if (!base || base.res === undefined) return old || base;
-    const suffix = pose === 'jay_sell' ? '_sell' : pose === 'jay_cheer' || pose === 'jay_shock' ? '_cheer' : pose === 'jay_sad' ? '_down' : '', layers = [base]; // shock shares the raised arms, sad hangs both
-    for (const slot of ['feet', 'fit', 'neck', 'face', 'head']) {
-      if (!eq[slot]) continue; let id = 'gear_' + eq[slot]; if (suffix && G.has(id + suffix)) id += suffix; else if (pose === 'jay_sad' && (slot === 'fit' || slot === 'face')) continue; if (!G.has(id)) continue;
-      const e = G.spr(id, cs); if (!e?.res) return old || base; layers.push(e);
-    }
-    const c = document.createElement('canvas'); c.width = base.bmp.width; c.height = base.bmp.height; const k = c.getContext('2d'); for (const e of layers) k.drawImage(e.bmp, 0, 0, c.width, c.height);
-    const e = { key: outfitKey, w: base.w, h: base.h, bmp: c }; outfits.set(pose, e); return e;
+  function wear(pose) { // the finished picture of pose + gear; until a new outfit has decoded he keeps the old one on
+    const id = dress(pose, s.equip), old = outfits.get(pose), e = G.spr(id, cs); if (!e?.res) return old?.e || e || G.spr(pose, cs);
+    if (old && old.id !== id && old.id !== pose) G.forget(old.id); if (old?.e !== e) outfits.set(pose, { id, e }); return e;
   }
   const POSES = ['jay_idle', 'jay_sell', 'jay_blink', 'jay_cheer'];
   function drawJay(dt) {
@@ -327,9 +319,8 @@ export function createStage(canvas, game, host) {
   // ---- pots -------------------------------------------------------------------------------------
   function slowTick() { // ten times a second: anything that builds strings or scans tables
     garden.slow();
-    const e = s.equip; outfitKey = (e.head || '') + '|' + (e.face || '') + '|' + (e.neck || '') + '|' + (e.fit || '') + '|' + (e.feet || '');
     if (queue.length !== wantQueue()) seatQueue(); castCrew();
-    if (now > .5) for (const q of POSES) if (outfits.get(q)?.key !== outfitKey) wear(q);
+    if (now > .5) for (const q of POSES) wear(q);
     out = game.bestStock() < 0; priceUp = s.buffs.some(b => b.price > 1) || game.skillOn('party'); tapUp = s.buffs.some(b => b.tap > 1); if (!out) stockOut = Math.min(stockOut, 0);
   }
   let out = false, stockOut = 0, priceUp = false, tapUp = false;

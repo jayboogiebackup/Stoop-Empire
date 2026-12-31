@@ -2,6 +2,7 @@
 """Packs drawn pictures into web/art/*.webp and registers them in web/js/art/raster.js.
    art-pack.py check  in.png [in2.png ...]                 alpha report: is it really transparent, any halo, stray bits, touching the edge
    art-pack.py put    in.png id WxH x y w h [px=3]         fits the painted area of in.png into box (x, y, w, h) of a WxH sprite, bottom-centre, keeps shape
+   art-pack.py fig    in.png id WxH pxPerUnit [dx dy px]     keeps the picture in place (layers that share a canvas)
    art-pack.py full   in.png id WxH [px=3] [q=88]          opaque picture (backdrop), centre-cropped to WxH
    art-pack.py cells  in.png outprefix                     splits a sheet into its separate figures, left to right, top to bottom
  Needs pillow, numpy, scipy."""
@@ -37,6 +38,11 @@ def put(f, id, wh, x, y, w, h, px=3, src=None):
     k = min(w / (x1 - x0), h / (y1 - y0)); cw, ch = (x1 - x0) * k, (y1 - y0) * k; X, Y = x + (w - cw) / 2, y + h - ch
     im = scaled(a, max(1, round(cw * px)), max(1, round(ch * px))); n = save(im, id); at = [round(float(v), 2) for v in (X, Y, cw, ch)]
     register(id, f"{{ w: {W}, h: {H}, img: 'art/{id}.webp', at: {at}, px: {px:g} }}"); print(id, f'{im.shape[1]}x{im.shape[0]}px', f'{n // 1024} KB', 'at', at, 'source scale', round(1 / k / px, 2))
+def fig(f, id, wh, ppu, dx=0, dy=0, px=3, only=None):
+    """keeps the picture where it is: canvas pixel p lands on sprite unit p / ppu + (dx, dy)"""
+    W, H = map(int, wh.split('x')); a = clean(rgba(f)); a = only(a) if only else a; x0, y0, x1, y1 = bbox(a); a = a[y0:y1, x0:x1]; w, h = (x1 - x0) / ppu, (y1 - y0) / ppu
+    im = scaled(a, max(1, round(w * px)), max(1, round(h * px))); n = save(im, id); at = [round(float(v), 2) for v in (x0 / ppu + dx, y0 / ppu + dy, w, h)]
+    register(id, f"{{ w: {W}, h: {H}, img: 'art/{id}.webp', at: {at}, px: {px:g} }}"); print(id, f'{im.shape[1]}x{im.shape[0]}px', f'{n // 1024} KB', 'at', at, 'OUTSIDE' if at[0] < 0 or at[1] < 0 or at[0] + at[2] > W or at[1] + at[3] > H else '')
 def report(f):
     a = rgba(f); al = a[..., 3]; h, w = al.shape; clear = (al < 8).mean(); msg = [f'{w}x{h}', f'{clear:.0%} clear']
     if clear < .05: return print(f, *msg, 'NOT TRANSPARENT')
@@ -52,6 +58,7 @@ if __name__ == '__main__':
     c, *r = sys.argv[1:]
     if c == 'check': [report(f) for f in r]
     elif c == 'put': put(r[0], r[1], r[2], *map(float, r[3:7]), px=float(r[7]) if len(r) > 7 else 3)
+    elif c == 'fig': fig(r[0], r[1], r[2], *map(float, r[3:7]))
     elif c == 'cells': cells(*r)
     elif c == 'full':
         W, H = map(int, r[2].split('x')); px = float(r[3]) if len(r) > 3 else 3; im = Image.open(r[0]).convert('RGB'); k = max(W / im.width, H / im.height); cw, ch = W / k, H / k; l, t = (im.width - cw) / 2, (im.height - ch) / 2

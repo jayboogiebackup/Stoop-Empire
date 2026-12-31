@@ -11,10 +11,32 @@ Every sprite is being repainted, one step at a time. A picture is **integrated**
 ## Lessons from rejected pictures
 - **Fists: always show the back of the hand.** Four separate fingers stacked in a row, thumb as one simple shape on top. The owner rejected fists seen from the front ("horrible"): the fingers melted into a second ball of palm.
 - Open hands: ask for separately outlined fingers that can be counted, or they melt into the palm.
+- Workers must redraw, never patch rectangles by script: the pasted patches left visible seams.
+- A new body under an old outfit shows two pairs of hands. An outfit is repainted in all four bodies or not at all.
 - Skin next to clothes of a similar colour needs its own tone and a crisp edge. No blurred blush.
+
+## Jay is a paper doll (`web/js/art/jay.js`)
+All layers share his 200x260 space: body `jb_*` or outfit `jf_<fit>_<body>` < shoes < chain < held thing < head `jh_*` < face item < hat < raised hands `*_cheer_hands`. Bodies: idle, offer, cheer, down.
+Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfits, chains and shoes are drawn on the 1122x1402 body canvas (5.35, -3, 4); hats and face items on the 1400x1400 head canvas (10.7, 20.36, 4); heads on the double-size body canvas (10.7, -3, 4).
 
 ## Status
 | asset | rounds | status | notes |
 |---|---|---|---|
 | b1 (Knuckles, calm) | 2 | integrated | round 1: catching hand unreadable. Open right hand redrawn, four ringed fingers on the fist |
 | b1_mad (Knuckles, rage) | 3 | integrated | round 1: face too red, airbrushed. Round 2: rejected by the owner, lumpy fists. Round 3: new pose, both fists slammed together |
+| jb_idle, jb_cheer, jb_down (Jay's bodies) | 1 | integrated | jb_cheer_hands = the raised hands cut from the same picture, drawn over the hair |
+| jb_offer | 2 | integrated | round 1: thin paddle hand with hairline fingers |
+| jh_idle, blink, sell, cheer, shock, sad, smug, chew (heads) | 1 | integrated | clean originals aligned to within a pixel; chew replaces the code-drawn cheeks in the intro |
+| gear_own, cap, beanie, durag, cone, crown (hats) | 1 | integrated | gear_own is his everyday cap |
+| gear_shades, patch, laser, skimask, grill (face) | 1 | integrated | grill has a second picture for the open mouth |
+| gear_string, clock, goldchain, pretzel, disco (chains) | 1 | integrated | |
+| gear_socks, crocs, kicks, skates, rockets (shoes) | 1 | integrated | |
+| jf_puffer, jf_garbage (outfits, 4 bodies each) | 1 | integrated | |
+| tux, apron, goldsuit (outfits) | 0 | unresolved | usage limit. Old vector worn on `jb_legs`; small gaps at the shoulders, arms stay down when he cheers. Delete `jb_legs` and the `old` line in jay.js when all are repainted |
+| jay_soot, jay_hide | 0 | unresolved | usage limit. Old vectors still in use. Soot needs head, blinking head, body down, body offer |
+| icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
+| app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
+| boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
+
+## Next
+tux, apron, goldsuit, soot, hide; then bosses b2-b8 and rival, crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).

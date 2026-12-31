@@ -8,6 +8,7 @@ import { ICONS } from './art/icons.js';
 import { CUTSCENE_ART } from './art/cutscene_art.js';
 import { HOMES_ART } from './art/homes.js';
 import { RASTER } from './art/raster.js';
+import { JAY } from './art/jay.js';
 import { HIDEOUTS } from './data.js';
 import { createGame } from './engine.js';
 import { computeLayout } from './layout.js';
@@ -20,7 +21,7 @@ import { createUI } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), query = new URLSearchParams(location.search);
-register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART, HOMES_ART, RASTER);
+register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART, HOMES_ART, RASTER, JAY);
 setPixelScale(Math.min(2, window.devicePixelRatio || 1));
 
 const game = createGame({ save: native.load() }), s = game.s;
@@ -108,13 +109,13 @@ window.StoopHost = { back: () => (inCutscene ? false : !!ui.back()), pause: back
 async function boot() {
   applySettings();
   const bg = HIDEOUTS[s.hideout].id;
-  await Promise.all([document.fonts?.ready, preload(['jay_idle', 'jay_sell', 'jay_blink', 'jay_hide', `bg_${bg}`, `home_${bg}`, `shelf_${bg}`, 'pot_p1', 'k1', 'k2', 'k3', 'fx_bill', 'fx_coin', 'logo'], 1)]);
+  await Promise.all([document.fonts?.ready, preload(['jay_idle', 'jay_sell', 'jay_blink', 'jay_hide', `bg_${bg}`, `home_${bg}`, `shelf_${bg}`, 'pot_p1', 'k1', 'k2', 'k3', 'fx_bill', 'fx_coin', 'logo'], 1, k => window.bootProgress?.(.6 + k * .35))]);
   stage = createStage($('stage'), game, host); host.stage = stage;
   ui = createUI(app, game, host); host.ui = ui; stage.ui = ui;
   relayout(); game.on('feature', reshape); game.on('buy', reshape);
   if (query.has('debug')) window.__game = { game, host, ids };
-  $('boot').remove(); requestAnimationFrame(t => { last = t; saveAt = t + 10000; frame(t); });
+  window.bootProgress?.(1); $('boot').remove(); requestAnimationFrame(t => { last = t; saveAt = t + 10000; frame(t); });
   const start = () => { s.intro = true; host.save(); mood(true); ui.start?.(); };
   if (!s.intro && !query.has('nointro')) cutscene(playIntro, start); else start();
 }
-boot().catch(e => { console.error(e); const b = $('boot'); if (b) b.textContent = 'Something broke: ' + e.message; });
+boot().catch(e => { console.error(e); const b = $('boot'); if (b) (b.querySelector('p') || b).textContent = 'Something broke: ' + e.message; });

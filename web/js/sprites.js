@@ -76,11 +76,11 @@ export function bitmap(id, scale = 1) {
 }
 // Frees decoded canvases that nothing on screen needs (scenes that are over). They come back on demand.
 export function release(list) { for (const id of list) if (!cache.get(id)?.loading) cache.delete(id); }
-export function preload(list, scale = 1) {
+export function preload(list, scale = 1, onProgress) {
   return new Promise(done => {
     const t0 = performance.now();
     const poll = () => {
-      const pending = list.filter(id => registry.has(id) && !bitmap(id, scale));
+      const pending = list.filter(id => registry.has(id) && !bitmap(id, scale)); onProgress?.(1 - pending.length / list.length);
       if (!pending.length || performance.now() - t0 > 6000) done(pending); else setTimeout(poll, 30);
     };
     poll();

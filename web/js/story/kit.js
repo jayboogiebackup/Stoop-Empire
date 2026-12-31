@@ -16,7 +16,6 @@
 //          bench(S, x, y, k)   tinCan(S, x, y, k, { plant: 'p1_2', rot, sx, sy })  (x, y) = where it stands
 // LIGHT    wet(S, t, a, y)  rain + splashes + blue tint     sirens(S, t, a)    tint(S, col, a)    torch(S, x, y, tx, ty, r)  everything dark but the beam
 import { has, register, bitmap } from '../sprites.js';
-import { HEROES } from '../art/heroes.js';
 import { clamp, lerp, seg, out, inn, io, back, boing, spring, noise, INK, CREAM, FONT, TAU } from '../cutscene.js';
 
 const W = 360;
@@ -31,7 +30,7 @@ export const STORY_ART = {
   st_pigeon2: { w: 80, h: 72, svg: pigeon('<path d="M22 38 C6 26 4 10 8 4 C24 6 42 20 44 36 C38 46 28 44 22 38 Z" fill="#a9afce"/>') },
   st_bench: { w: 280, h: 132, svg: `<g transform="translate(10 0)" ${st}><path d="M46 6 V96 M214 6 V96" stroke="${INK}" stroke-width="14"/><path d="M46 8 V94 M214 8 V94" stroke="#5a6180" stroke-width="5"/>${plank(10, 20)}${plank(36, 20)}${plank(80, 20, '#d99150')}${arm(22)}${arm(238)}</g>` },
   // Jay's own cap, off his head
-  st_hat: { w: 146, h: 80, svg: `<g transform="translate(-42 -6)">${HEROES.gear_cap ? HEROES.gear_cap.svg.replaceAll('#ff4545', '#3a3350').replaceAll('#c01f3a', '#241d38').replaceAll('#ff9a8c', '#6a628c').replaceAll('#fff3d6', '#ffc21a') : ''}</g>` }
+  st_hat: { w: 146, h: 80, layers: [['gear_own', -42, -6]] }
 };
 register(STORY_ART);
 

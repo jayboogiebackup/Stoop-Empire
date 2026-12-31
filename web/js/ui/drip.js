@@ -1,11 +1,11 @@
 // DRIP tab: wearables, crates, tooth shop.
 import { el, q, text, html, cls, show, svg, has, button, press, segments, bump, anim, confetti, RAYS } from './dom.js';
+import { dress } from '../art/jay.js';
 import { money } from '../engine.js';
 import { GEAR, SLOTS, RARITY, STAT_NAMES, CRATES, TOOTH_SHOP } from '../data.js';
 
 const ORDER = ['legend', 'epic', 'rare', 'common'], TYPES = ['common', 'rare', 'epic', 'legend'];
-const LAYER = ['fit', 'feet', 'neck', 'face', 'head'];
-export const wear = (s, pose = 'jay_idle') => `<div class="doll">${svg(pose)}${LAYER.filter(k => s.equip[k] && has('gear_' + s.equip[k])).map(k => svg('gear_' + s.equip[k])).join('')}</div>`;
+export const wear = (s, pose = 'jay_idle') => `<div class="doll">${svg(dress(pose, s.equip))}</div>`;
 const pct = v => `+${v * 100 < 10 ? +(v * 100).toFixed(1) : Math.round(v * 100)}%`;
 
 export function createDrip(ui, kit) {
