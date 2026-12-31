@@ -16,10 +16,11 @@ const made = new Set();
 // eq: { head, face, neck, fit, feet } item ids. Without a hat he wears his own cap; bare = no hat at all.
 export function layers(body, face, eq = {}, { bare = false, thing = '' } = {}) {
   const fit = eq.fit && `jf_${eq.fit}_${body}`, base = fit && RASTER[fit] ? fit : 'jb_' + body, grill = eq.face === 'grill' && { idle: 'gear_grill', blink: 'gear_grill', sell: 'gear_grill_cheer', cheer: 'gear_grill_cheer' }[face];
-  const old = fit && base !== fit && [{ offer: `gear_${eq.fit}_sell`, down: `gear_${eq.fit}_down` }[body] || '', 'gear_' + eq.fit].find(has); // outfit not repainted yet: its old picture brings its own arms, so only legs and collar of the new body are used (arms stay down when he cheers: the old raised arms have gaps)
+  const old = SHOW_OLD_FITS && fit && base !== fit && [{ offer: `gear_${eq.fit}_sell`, down: `gear_${eq.fit}_down` }[body] || '', 'gear_' + eq.fit].find(has); // outfit not repainted yet: its old picture brings its own arms, so only legs and collar of the new body are used (arms stay down when he cheers: the old raised arms have gaps)
   const list = [old ? 'jb_legs' : base, old, eq.feet && 'gear_' + eq.feet, eq.neck && 'gear_' + eq.neck, ...held(thing), 'jh_' + face, eq.face === 'grill' ? grill : eq.face && 'gear_' + eq.face, bare ? '' : eq.head ? 'gear_' + eq.head : 'gear_own', !old && base + '_hands'];
   return list.filter(l => l && has(Array.isArray(l) ? l[0] : l));
 }
+const SHOW_OLD_FITS = false; // tux, apron and gold suit show the plain hoodie until they are repainted: the old art clips on the new body
 export function figure(body, face, eq, o = {}) {
   const id = `jay:${body}:${face}:${o.thing || ''}:${o.bare ? 'bare' : ''}:` + ['head', 'face', 'neck', 'fit', 'feet'].map(k => eq?.[k] || '').join('|');
   if (!made.has(id)) { made.add(id); const e = { ...eq }; register({ [id]: { w: 200, h: 260, get layers() { return layers(body, face, e, o); } } }); /* late: scenes ask before the art is registered */ }
