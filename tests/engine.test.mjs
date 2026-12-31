@@ -121,3 +121,21 @@ test('boss moves: countering hurts him, missing hurts you, and the loss report i
 test('an autoclicker cannot tap faster than a person', () => {
   const g = make(); let ok = 0; g.s.stock[0] = 1e6; for (let k = 0; k < 100; k++) { g.tick(.01); for (let j = 0; j < 10; j++) if (g.tap().ok) ok++; } assert.ok(ok <= T.tapCap + 7, String(ok));
 });
+test('helpers: the drip bottle tends a pot slowly, the timer faster, the grower fully, and tapping still beats them', () => {
+  const pick = (setup, sec = 120, each) => { const g = make(); g.s.pots[0].on = true; setup(g); const h = g.s.stats.harvests; run(g, sec, .1, () => { g.s.stock[0] = 0; each?.(g); }); return g.s.stats.harvests - h; };
+  const none = pick(() => {}), drip = pick(g => { g.s.pots[0].rig = 1; }), timer = pick(g => { g.s.pots[0].rig = 2; }), auto = pick(g => { g.s.pots[0].auto = true; }), hands = pick(g => { g.s.pots[0].rig = 1; }, 120, g => g.tapPot(0));
+  assert.equal(none, 0); assert.ok(drip > 0 && drip < timer && timer < auto && auto < hands, [none, drip, timer, auto, hands].join()); assert.ok(Math.abs(drip / auto - D.RIGS[0].rate) < .06 && Math.abs(timer / auto - D.RIGS[1].rate) < .06);
+});
+test('helpers are bought in order, step aside for the grower, and earn while you are away', () => {
+  const g = make(); assert.equal(g.canBuy('rig', 1), false, 'no pot yet'); g.s.cash = 0; assert.equal(g.helperOffer().kind, 'rig'); const c1 = g.cost('rig', 0); g.s.cash = c1; assert.ok(g.buy('rig', 0)); assert.equal(g.s.cash, 0); assert.equal(g.s.pots[0].rig, 1); assert.equal(g.s.pots[0].on, true);
+  assert.ok(g.cost('rig', 0) > c1 && g.cost('rig', 0) < g.cost('auto', 0)); g.s.crew[0] = 40; const r = g.idleIncome(); assert.ok(r > 0); const save = g.serialize(); clock.ms += 3600e3; const h = make(save); assert.equal(h.s.pots[0].rig, 1); assert.ok(Math.abs(h.offline.cash / (r * 3600 * T.offlineRate) - 1) < .02);
+  rich(g); assert.equal(g.helperOffer().kind, 'auto'); assert.ok(g.buy('rig', 0)); assert.equal(g.buy('rig', 0), false); assert.equal(g.cost('rig', 0), Infinity); assert.ok(g.buy('auto', 0)); assert.equal(g.canBuy('rig', 0), false); assert.equal(g.helperOffer(), null);
+});
+test('the first helper comes early, before the first boss, and never in a brand-new game', () => {
+  const g = fresh(); g.s.cash = 1e9; assert.equal(g.canBuy('rig', 0), false); assert.equal(g.helperOffer(), null); const at = {}; g.on('feature', e => { at[e.f.id] = g.s.clock; }); g.s.cash = 0;
+  run(g, 420, .1, () => { const p = g.s.pots[0]; if (!p.on || p.t >= D.PRODUCTS[0].time) g.tapPot(0); else if (Math.round(g.s.clock * 10) % 3 === 0) g.tap(); g.buy('jay'); g.buy('pot', 0); }); assert.ok(at.rig > 120 && at.rig < 360, 'at ' + at.rig); assert.ok(!at.boss || at.boss > at.rig);
+});
+test('saves from before the helpers load, keep their growers and get no card for them', () => {
+  const o = JSON.parse(rich(make()).serialize()); o.pots.forEach(p => delete p.rig); o.open = o.open.filter(x => x !== 'rig'); o.pots[0].auto = true; o.block = 23; o.stats.bestBlock = 23; const g = fresh(JSON.stringify(o)), cards = []; g.on('feature', e => cards.push(e.f.id)); run(g, 20);
+  assert.ok(g.s.pots[0].auto && g.has('rig')); assert.deepEqual(g.s.pots.map(p => p.rig), Array(8).fill(0)); assert.ok(!cards.includes('rig')); for (const bad of [-1, 99, 'x', null]) { o.pots[0].rig = bad; const r = fresh(JSON.stringify(o)).s.pots[0].rig; assert.ok(r >= 0 && r <= D.RIGS.length); }
+});
