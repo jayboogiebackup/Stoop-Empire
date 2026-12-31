@@ -16,6 +16,12 @@ Every sprite is being repainted, one step at a time. A picture is **integrated**
 - Do not ask for "darker" skin on an angry figure: it came back as another person. Same base tone, slightly flushed.
 - Before swapping a character, search the scenes for code that clips, erases or draws over them (a wheel cut out, a third hand, a torch beam): it is tied to the old drawing.
 - No striped trainers: three stripes look like a real brand.
+- Backdrops: the wall meets the ground at **79 %** of the height (y=410 of 520, feet at y=440). Say it in the brief; a wrong number moves everybody's feet.
+- Homes: "matt cardboard" is right for a box, but the word MATT made the mansion faded and cracked. Name the condition of each home (new, worn, ruined).
+- Judge icons at 24 and 40 px next to the old ones. Half chains, a flat cone, holes without a fill and black on dark purple all looked fine large and vanished small.
+- When a picture replaces one in a finished scene, check that `w` and `h` stay the same: scenes place props by those numbers, not by the painted size.
+- `ui/map.js` used to register all old home drawings again when the map opened. It now adds only what is missing. Do not register old art after `raster.js`.
+- A white highlight on an empty sign ends up under the lettering. Ask for none, or move the text.
 - Skin next to clothes of a similar colour needs its own tone and a crisp edge. No blurred blush.
 
 ## Jay is a paper doll (`web/js/art/jay.js`)
@@ -59,21 +65,35 @@ A finished scene frees every picture it decoded itself (`release` in `cutscene.j
 | k3 yoga (calm + happy) | 2 | integrated | round 1: striped trainers looked like a real brand |
 | k8 goth (calm + happy) | 2 | integrated | round 1: three fingers, a line like a crack in the face, outline too heavy |
 | st_pigeon, st_pigeon2, st_wheel | 1 | integrated | |
-| st_shake, st2_palm_jay, st2_palm_cop, st2_glove, st2_env, cs_chips, cs_chipbag, st3_manual (close-up hands and what they hold) | 1 | integrated | MANUAL stays real lettering. cs_chipbag = the bag alone, for the throw |
-| st_flaco1, st_flaco2, st_cart (Flaco runs) | 1 | integrated | replaces the code-drawn legs. Both strides look alike; a passing pose is briefed (h_flaco_r2), stopped by the usage limit |
-| st_fists (dave_crack) | 1 | waiting | round 1 sent back: left fist a smooth lump. Round 2 briefed, stopped by the usage limit; old vector in the game |
-| Mo holding the manual (unbox) | 0 | waiting | stopped by the usage limit. Until then his waving hand is kept outside the frame |
-| st_sleep, st_sleeparm (Jay asleep, bench_night) | 0 | to do | old vector body under the new head |
+| st_shake, st2_palm_jay, st2_palm_cop, st2_glove, st2_env, cs_chips, cs_chipbag (close-up hands and what they hold) | 1 | integrated | cs_chipbag = the bag alone, for the throw |
+| st_flaco1, st_flaco2, st_cart (Flaco runs) | 2 | integrated | replaces the code-drawn legs. st_flaco2 is a low passing pose now, so the two strides differ |
+| st_fists (dave_crack) | 3 | integrated | round 1: left fist a smooth lump. Round 2: palm side towards us. Round 3: back of the hand, four fingers. Skin tone corrected to Jay's own on the finished sheet |
+| st3_moman, Mo holding the manual (unbox) | 1 | integrated | replaces st3_manual. MANUAL stays real lettering |
+| st_sleep, st_bench2 (Jay asleep, bench_night) | 1 | integrated | one picture, breathes by scaling |
+| mod_lamp, lampx, ring, fan, blades, timer, hand, ic_lamp | 1 | integrated | lamp hangers shortened by cutting. mod_hand is 68x106 now |
+| mod_drip | 2 | integrated | round 1: hose hung too low. 62x152 now |
+| p6, p7, p8 (4 stages, pot, bag) | 1 | integrated | p7 and p8 lost a few loose sparkles at the edge |
+| icon_gear_* (drip tab tiles) | 1 | integrated | cone, patch, skimask, grill, string and clock: 2 rounds, round 1 did not read at 24 px |
+| ic_*, sk_*, ing_*, fx_*, crate_* | 1 | integrated | ic_crew was drawn on its own: Mo and Grandma Pearl |
+| home_* (bench, motel, apartment, trap, growhouse, warehouse, island) | 1 | integrated | home_motel has lettering by the image model (VACANCY with a dark N, 7), as in the old picture |
+| home_box, home_mansion | 2 | integrated | box round 1: looked like orange plastic. Mansion round 1: faded and cracked |
+| bg_* (nine backdrops) | 1 | integrated | bg_box: 2 rounds, round 1 had the ground too low. tent, van and trailer are not used by the game |
+| shelf_* (nine shelves) | 1 | integrated |  |
+| mapicon_*, siren, box_flap, map_cloud | 1 | integrated |  |
+| story props: can, crate, button, lint, seed, duck, toilet, letter, envelope, trashcan, trashlid, cat, fr_*, lonedoor, mailbox, tree, rubble, burrito, burrito_bite, heli, sign, sticker, moon, sun, plate, burst, mushcap, mushstem, car (cs_*) | 1 | integrated | cs_car mirrored, the brief had the direction wrong |
+| st2_cap, key7, lock, phone, receiver, speaker, van, st_table, st_bench, st_hat, st3_brick, half, candle, crate, container, forklift, statue, throne, truck, yacht | 1 | integrated |  |
+| cs_alley, cs_kwall | 1 | integrated |  |
+| cs_yard | 0 | waiting | briefed (bk_yard), stopped by the usage limit |
+| map_city | 0 | waiting | briefed in two halves (map_a, map_b), not started. The road must stay exactly on MAP_ROAD |
+| cs_house, cs_micro, cs_boxfront, boxback, boxflap | 0 | waiting | briefed (sg_*), not started. Openings are painted flat green and cut out |
+| cs_puff_*, kaboom, mushring, chip, twinkle, st2_vandoor, sofaback, sofafront, cs_barrier, cs_laundry | 0 | waiting | briefed (sp4, sp5, sg_laundry), not started |
+| cs_counter, kitchen, street, alleyfloor, crater, suburb, skydawn, skynight | 0 | waiting | briefed (bk_*, ct_*), not started |
+| cs_kcounter, cs_micro_in, map_pin | 0 | to do | small; map_pin already shows Jay's painted head |
 | mod_tape, thermo, badge, chain, gem, flag, feed, soil, cooler, over, pull, ic_bottle | 1 | integrated | mod_flag is 54x76 and mod_chain 112x54 now, same anchors |
-| mod_lamp, lampx, ring, fan, blades, timer, drip, hand, ic_lamp | 0 | waiting | briefed (m_big), stopped by the usage limit; old vectors in the game |
 | p1, p3, p5 (4 stages, pot, bag) | 1 | integrated | the shoe pot got a smiling moon patch instead of a star |
 | p2, p4 (4 stages, pot, bag) | 1 | integrated | round 1: too lime / too orange. Hue corrected on the finished sheet, no shape touched |
-| p6, p7, p8 (4 stages, pot, bag) | 0 | waiting | stopped by the usage limit; old vectors in the game |
-| icon_gear_* (drip tab tiles), ic_*, sk_*, ing_*, fx_*, crate_* | 0 | waiting | briefed (ig1-3, ic1-6), stopped by the usage limit |
-| home_*, bg_*, shelf_* (nine homes in use) | 0 | waiting | briefed (ho_*, bg_*, sh1-3), not started. tent, van and trailer are not used by the game |
-| map_city, mapicon_*, box_flap, siren, story and intro scenery | 0 | to do | |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
 
 ## Next
-In this order: big plant upgrades and lamp (m_big), plants p6 to p8, knuckle crack, Mo with the manual, Flaco's second stride, drip tab tiles and icons, homes, backdrops and shelves, then map, Jay asleep, story and intro scenery.
+Only scenery is left, all of it briefed: city map, kitchen and house of the intro, cardboard box of the alley, smoke puffs and explosion plate, sofa and van door, skylines, street, alley ground, crater, front yard.
