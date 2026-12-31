@@ -28,7 +28,7 @@ const OWN = {
 
 export function createMap(ui) {
   const { game, s, host, sfx, hap } = ui; let art = false;
-  function loadArt() { if (art) return; art = true; register(OWN, Object.fromEntries(Object.entries(HOMES_ART).filter(([id, x]) => x?.svg && !has(id)))); // painted pictures that are already there stay
+  function loadArt() { if (art) return; art = true; register(Object.fromEntries(Object.entries({ ...OWN, ...HOMES_ART }).filter(([id, x]) => x?.svg && !has(id)))); // painted pictures that are already there stay
      me.innerHTML = svg('mh_me'); for (const id in CROP) for (const m of ['', '_mad']) if (has(id + m) && !has('mh_' + id + m)) register(crop(id + m, 'mh_' + id + m, CROP[id])); }
 
   // ---- fixed furniture ----------------------------------------------------------------------------

@@ -6,7 +6,7 @@
 // DRAWING  rr(S, x, y, w, h, r, fill, lw)   poly(S, pts, fill, lw)   path2(S, d, fill, lw)   blob(S, x, y, rx, ry, fill, lw)   outlined shapes
 // BITS     puffs() spray() shine() flick() steam() bang()     particle bursts, for cues
 // SETS     room(S, F, o)   pane(S, t, x, y, w, h, o)
-import { register } from '../sprites.js';
+import { register, has } from '../sprites.js';
 import { figure } from '../art/jay.js';
 import { lerp, rand, noise, INK, TAU } from '../cutscene.js';
 
@@ -21,7 +21,7 @@ const HELD = {
   note: `<g ${st4}><path d="M-22 -26 H18 V14 H-22 Z" fill="#fffdf4"/><path d="M-22 -26 L-2 -6 L18 -26" fill="none"/></g><circle cx="-2" cy="-5" r="5" fill="#ff4545" stroke="${INK}" stroke-width="3"/>`,
   cash: `<g ${st4}><path d="M-20 -24 H16 V12 H-20 Z" fill="#8be08d"/></g><circle cx="-2" cy="-8" r="7" fill="#d5f7c9"/>`
 };
-register(Object.fromEntries(Object.entries(HELD).map(([k, g]) => ['held_' + k, { w: 60, h: 80, svg: `<g transform="translate(30 46)">${g}</g>` }])));
+register(Object.fromEntries(Object.entries(HELD).filter(([k]) => !has('held_' + k)).map(([k, g]) => ['held_' + k, { w: 60, h: 80, svg: `<g transform="translate(30 46)">${g}</g>` }])));
 export const holdJay = (thing, face = 'sell') => figure('offer', face, {}, { thing });
 
 // ---------- drawing ----------
