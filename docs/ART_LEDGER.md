@@ -30,6 +30,7 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 
 ## Memory
 A finished scene frees every picture it decoded itself (`release` in `cutscene.js`); what the game had decoded before stays.
+Measured at 412x915, 3x density (width x height x 4 over live canvases and pictures in the page), 4.3 / now: street 91 / 88 MB, map 128 / 108 MB, intro played over the street 258 / 220 MB (the heaviest scene). Street frames at 4x CPU slowdown are the same within the spread of the runs.
 
 ## Status
 | asset | rounds | status | notes |
@@ -83,17 +84,26 @@ A finished scene frees every picture it decoded itself (`release` in `cutscene.j
 | story props: can, crate, button, lint, seed, duck, toilet, letter, envelope, trashcan, trashlid, cat, fr_*, lonedoor, mailbox, tree, rubble, burrito, burrito_bite, heli, sign, sticker, moon, sun, plate, burst, mushcap, mushstem, car (cs_*) | 1 | integrated | cs_car mirrored, the brief had the direction wrong |
 | st2_cap, key7, lock, phone, receiver, speaker, van, st_table, st_bench, st_hat, st3_brick, half, candle, crate, container, forklift, statue, throne, truck, yacht | 1 | integrated |  |
 | cs_alley, cs_kwall | 1 | integrated |  |
-| cs_yard | 0 | waiting | briefed (bk_yard), stopped by the usage limit |
-| map_city | 0 | waiting | briefed in two halves (map_a, map_b), not started. The road must stay exactly on MAP_ROAD |
-| cs_house, cs_micro, cs_boxfront, boxback, boxflap | 0 | waiting | briefed (sg_*), not started. Openings are painted flat green and cut out |
 | cs_puff_*, kaboom, mushring, chip, twinkle, st2_vandoor, sofaback, sofafront, cs_barrier, cs_laundry | 0 | waiting | briefed (sp4, sp5, sg_laundry), not started |
-| cs_counter, kitchen, street, alleyfloor, crater, suburb, skydawn, skynight | 0 | waiting | briefed (bk_*, ct_*), not started |
-| cs_kcounter, cs_micro_in, map_pin | 0 | to do | small; map_pin already shows Jay's painted head |
 | mod_tape, thermo, badge, chain, gem, flag, feed, soil, cooler, over, pull, ic_bottle | 1 | integrated | mod_flag is 54x76 and mod_chain 112x54 now, same anchors |
 | p1, p3, p5 (4 stages, pot, bag) | 1 | integrated | the shoe pot got a smiling moon patch instead of a star |
 | p2, p4 (4 stages, pot, bag) | 1 | integrated | round 1: too lime / too orange. Hue corrected on the finished sheet, no shape touched |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
+| cs_house, cs_micro, cs_boxfront, cs_boxback, cs_boxflap | 1 | integrated | openings were painted flat green and cut out |
+| cs_micro_in, cs_kcounter, cs_kitchen, cs_counter | 1 | integrated | sauce stains in the microwave darkened, they were bright red |
+| cs_yard, cs_street, cs_alleyfloor, cs_crater, cs_suburb, cs_skydawn, cs_skynight | 1 | integrated | sky of cs_yard cut away between the fence posts |
+| cs_puff_dust, fire, smoke, cs_kaboom, mushring, chip, twinkle, st2_vandoor, st2_sofaback, st2_sofafront, cs_barrier, cs_laundry | 1 | integrated | cs_barrier tiles every 240 units, posts every 120 |
+| map_city | upper 1, lower 2 | integrated | lower half round 1: everything but the road was blurred and dark. Halves joined on the district border at y 920; harbour water of the lower half toned to the upper; whole picture 12 % less saturated so labels stand out. Road within 1 unit of MAP_ROAD |
+| map_pin, mh_flag | 1 | integrated | map_pin = painted pin with Jay's finished head laid on it |
+| mh_b1 ... mh_b8, mh_rival (calm and mad) | - | integrated | small crops of the boss pictures for the map, made by cropping, saves 17 MB of picture memory there. Redo them if a boss picture or CROP in `ui/map.js` changes |
+| held_key, plug, note, cash | 1 | integrated | what Jay holds on his palm in the stories |
+| logo (end of the intro) | 1 | integrated | lettering by the image model, spelling checked |
+| ic_map, ic_phone, ui_pot, ui_spoon | 1 | integrated | the pot's opening is cut out, the liquid is a coloured ellipse under it |
+| pr_bench, pr_can, pr_env, pr_chan | 1 | integrated | judge's bench, golden can, electric bill, chandelier; were drawn by story code |
+| home_box / home_growhouse / bag_p7 | 3 / 2 / 2 | integrated | box: lantern instead of a flat tan half-disc. Grow house: clean bright colours, painted puffs. p7 bag: one big eye |
 
 ## Next
-Only scenery is left, all of it briefed: city map, kitchen and house of the intro, cardboard box of the alley, smoke puffs and explosion plate, sofa and van door, skylines, street, alley ground, crater, front yard.
+No sprite the game shows is old vector art except two control symbols of the map (`mh_play`, `mh_me`), which are plain button signs.
+Still drawn by code in the stories (`web/js/story/kit2.js`, `early.js`, `mid.js`, `late.js`), so not painted: room walls and floors, windows, doors and stairs, the motel counter and bed, bath tub and gates, fountain, dinner table, planet and satellite, warehouse racks, factory skyline, stage curtain and boxing ring, speech bubbles, name cards, rays and light beams. They follow the same outline and colours.
+Registered but never shown: old gear overlays (`gear_*` for the outfits and the cheer, down and sell poses) and the tent, van and trailer homes.

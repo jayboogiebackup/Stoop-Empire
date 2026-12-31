@@ -3,12 +3,8 @@ import { el, q, text, html, cls, show, fill, svg, button, press, segments, bump,
 import { money } from '../engine.js';
 import { PRODUCTS, INGREDIENTS, RECIPES } from '../data.js';
 
-const INK = '#1d1030';
-const CAULDRON = `<svg viewBox="0 0 300 250"><g stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-<path d="M78 226l-14 18M222 226l14 18" stroke-width="16"/><path d="M22 84h-8a12 12 0 0 0-12 12v18a22 22 0 0 0 22 22h10M278 84h8a12 12 0 0 1 12 12v18a22 22 0 0 1-22 22h-10" fill="none" stroke-width="14"/>
-<path d="M20 74c-8 96 40 162 130 162s138-66 130-162z" fill="#4b4766"/><path d="M196 226c58-24 88-80 84-152h-34c4 66-14 118-50 152z" fill="#322e4b" stroke="none"/><path d="M42 112c2 40 16 70 38 90" fill="none" stroke="#8d88b3" stroke-width="10"/>
-<ellipse cx="150" cy="74" rx="138" ry="52" fill="#6a658c"/><ellipse class="liq" cx="150" cy="76" rx="116" ry="39"/></g></svg>`;
-const SPOON = `<svg viewBox="0 0 60 190"><g stroke="${INK}" stroke-width="7" stroke-linejoin="round"><path d="M22 8h16v118H22z" fill="#c98a4b"/><path d="M31 12h7v110h-7z" fill="#a0652d" stroke="none"/><ellipse cx="30" cy="150" rx="25" ry="32" fill="#c98a4b"/><path d="M22 8h16v118H22z" fill="none"/></g></svg>`;
+// The liquid takes the plant's colour and lies under the painted pot, whose opening is cut out.
+const LIQUID = '<svg viewBox="0 0 300 250"><ellipse class="liq" cx="148" cy="74" rx="112" ry="38"/></svg>';
 
 export function createLab(ui, kit) {
   const { game, s, sfx, hap } = ui; let view = 'cook', prod = -1, choosing = true, picked = [], stirring = null, bookProd = -1;
@@ -66,7 +62,7 @@ export function createLab(ui, kit) {
   }
   // --- stir mini-game: circle the pot at a steady pace for ~4 seconds of actual stirring
   function stirGame(p, ing) {
-    const c = el('stir', `<div class="ribbon"><span>STIR IT!</span></div><p class="say">Drag circles in the pot</p><div class="kettle"><div class="fall">${ing.map((x, i) => `<i style="--i:${i}">${svg('ing_' + x)}</i>`).join('')}</div>${CAULDRON}<div class="swirl"><i></i><i></i><i></i><i></i><i></i></div><div class="spoon">${SPOON}</div><div class="guide">${svg('ic_tap')}</div></div><div class="speed"><i></i><b></b><span>SLOW</span><span>PERFECT</span><span>FAST</span></div><div class="bar cookbarp"><i></i></div>`);
+    const c = el('stir', `<div class="ribbon"><span>STIR IT!</span></div><p class="say">Drag circles in the pot</p><div class="kettle"><div class="fall">${ing.map((x, i) => `<i style="--i:${i}">${svg('ing_' + x)}</i>`).join('')}</div>${LIQUID}${svg('ui_pot')}<div class="swirl"><i></i><i></i><i></i><i></i><i></i></div><div class="spoon">${svg('ui_spoon')}</div><div class="guide">${svg('ic_tap')}</div></div><div class="speed"><i></i><b></b><span>SLOW</span><span>PERFECT</span><span>FAST</span></div><div class="bar cookbarp"><i></i></div>`);
     c.style.setProperty('--ac', PRODUCTS[p].color);
     const ket = q(c, '.kettle'), spoon = q(c, '.spoon'), swirl = q(c, '.swirl'), needle = q(c, '.speed b'), say = q(c, '.say'), pb = q(c, '.cookbarp i'), guide = q(c, '.guide');
     let box = null, ang = null, mv = 0, spd = 0, t = 0, qual = 0, held = false, rot = 0, snd = 0, done = false, px = 0, py = 0;

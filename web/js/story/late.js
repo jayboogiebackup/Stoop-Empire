@@ -27,7 +27,7 @@ export const LATE_ART = {
 };
 register(LATE_ART);
 // Crown's can: the same can, cleaned every day for thirty years
-const goldCan = (S, x, y, k, o = {}) => at(S, x, y, [k * (o.sx ?? 1), k * (o.sy ?? 1)], o.rot || 0, () => { if (o.plant) S.ext(o.plant, 0, -54, o.pk ?? 1, { ay: 136 / 140, rot: o.sway || 0 }); path2(S, 'M-33 -52 L-31 -8 Q0 6 31 -8 L33 -52 Z', '#ffd84a', 5); path2(S, 'M14 -48 L30 -50 L28 -8 L14 -4 Z', '#e08a12', 0); path2(S, 'M-22 -40 V-14', null, 5, '#fff6c9'); path2(S, 'M-33 -52 a33 8 0 1 1 66 0 a33 8 0 1 1 -66 0 Z', o.plant || o.soil ? '#4a2a1c' : '#7a4a08', 5); });
+const goldCan = (S, x, y, k, o = {}) => at(S, x, y, [k * (o.sx ?? 1), k * (o.sy ?? 1)], o.rot || 0, () => { if (o.plant) S.ext(o.plant, 0, -54, o.pk ?? 1, { ay: 136 / 140, rot: o.sway || 0 }); S.ext('pr_can', 0, 3, 1, { ay: 70 / 72 }); if (o.plant || o.soil) blob(S, 0, -54, 26, 6, '#4a2a1c', 0); });
 
 // ---------- YACHT CHAD ----------
 const fog = (S, t, y, a) => { const { ctx } = S; ctx.save(); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#cfe0f0'; for (let i = 0; i < 9; i++) { const x = ((i * 71 + t * (16 + i * 5)) % 560) - 100; ctx.beginPath(); ctx.ellipse(x, y - 26 - (i % 4) * 44, 110, 34, 0, 0, TAU); ctx.fill(); } ctx.restore(); };
@@ -147,7 +147,7 @@ const blackout = {
 };
 const house = (S, t, x, y, k, hum) => { S.glow(x, y - 100 * k, 210 * k, '130,255,110', .55 * hum); S.ext('home_growhouse', x, y, k, { ay: 214 / 220 }); S.glow(x - 40 * k, y - 80 * k, 60 * k, '255,120,255', .5 * hum); S.glow(x + 60 * k, y - 50 * k, 80 * k, '200,255,120', .4 * hum); };
 const bill = {
-  id: 'bill', dur: 4.6, music: 'street', art: [...PUFF, 'cs_fr_plank'], ext: ['bg_growhouse', 'home_growhouse', 'st3_truck', 'jay_idle', 'jay_sad', mixJay('idle', 'shock'), 'c1'],
+  id: 'bill', dur: 4.6, music: 'street', art: [...PUFF, 'cs_fr_plank'], ext: ['bg_growhouse', 'home_growhouse', 'st3_truck', 'pr_env', 'jay_idle', 'jay_sad', mixJay('idle', 'shock'), 'c1'],
   cues: [[.2, 'cop_warn', { pitch: 12, vol: .4 }], [.6, 'cop_warn', { pitch: 12, vol: .4 }], [1, 'cop_warn', { pitch: 12, vol: .4 }], [1.35, 'crate_shake'], [2.1, S => { S.sfx('explosion', { vol: .7 }); S.shake(18); puffs(S, 214, FEET(S) + 120, 12, 1.5); }], [2.7, 'pop'], [3.5, 'sad']],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S), k = io(seg(t, 0, 1.3)), tilt = io(seg(t, 1.35, 1.9)), f = inn(seg(t, 1.75, 2.1)), hit = t - 2.1;
@@ -163,7 +163,7 @@ const bill = {
   },
   over(S, t, s) { const y = FEET(S); if (t < 1.3) word(S, 'BEEP', 262, y - 230, (t - .2) % .4, { size: 34, col: '#ffd21f' }); say(S, 'Did we leave a light on?', ...s.V(72, y - 140), t - 2.7, { dy: -78, dx: 30, max: 170 }); }
 };
-const letter = (S, x, y, k, rot, hit = -1) => at(S, x, y, [k, k * (1 - boing(hit, .1))], rot, () => { rr(S, -112, -70, 224, 136, 5, '#fffdf4', 6); path2(S, 'M-110 -66 L0 14 L110 -66', null, 5); S.text('ELECTRIC BILL', 0, 47, 26, '#e5203c', 0); blob(S, 0, 12, 15, 15, '#ff4545', 4); });
+const letter = (S, x, y, k, rot, hit = -1) => at(S, x, y, [k, k * (1 - boing(hit, .1))], rot, () => { S.ext('pr_env', 0, -2, 1); S.text('ELECTRIC BILL', 0, 44, 26, '#e5203c', 0); });
 
 // ---------- HUSTLE-BOT ----------
 const lab = (S, y) => { room(S, y - 34, { wall: '#3f7f6a', wall2: '#478a74', dado: '#6a4a9a', floor: '#5a4a7a', floor2: '#4b3d68', trim: '#b6ff6a', gap: 46 }); for (const x of [40, 150, 260, 360]) { S.glow(x, y - 330, 70, '255,170,240', .35); cord(S, [[x, -300], [x, y - 372]], 3, '#6a628c', 5); poly(S, [[x - 30, y - 348], [x + 30, y - 348], [x + 15, y - 372], [x - 15, y - 372]], '#8a5fd6'); } };
@@ -274,7 +274,7 @@ const conga = {
 
 // ---------- THE JUDGE ----------
 const court = {
-  id: 'court', dur: 6.8, music: 'boss', art: [...PUFF, 'cs_skydawn', 'cs_sun', 'cs_skynight', 'cs_moon'], ext: ['b7', 'b7_mad', 'jay_idle', mixJay('idle', 'shock'), 'k4', 'k5'],
+  id: 'court', dur: 6.8, music: 'boss', art: [...PUFF, 'cs_skydawn', 'cs_sun', 'cs_skynight', 'cs_moon'], ext: ['b7', 'b7_mad', 'pr_bench', 'jay_idle', mixJay('idle', 'shock'), 'k4', 'k5'],
   cues: [[.7, 'whoosh'], [1, S => { S.sfx('explosion', { vol: .7 }); S.shake(16); }], [1.25, 'pop'], [2.5, 'pop'], [3.5, 'pop'], [4.5, 'whoosh'], [4.8, S => { S.sfx('explosion'); S.sfx('crate_open'); S.shake(26); puffs(S, 180, FEET(S) + 40, 12, 1.5); }], [5.4, S => { S.sfx('sting'); S.shake(8); }]],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S), G = y + 30, hit2 = t - 4.8, sag = hit2 > 0 ? back(seg(hit2, 0, .3), 2) * 18 : 0;
@@ -287,7 +287,7 @@ const court = {
     const raise = a => { const k = t - a; return k < -.5 || k > 0 ? 0 : k < -.12 ? io(seg(k, -.5, -.18)) : 1 - inn(seg(k, -.12, 0)); }, b = Math.max(raise(1), raise(4.8)), jx = 248, dy = sag * .7;
     actor(S, 'b7', jx, y - 26 + dy - b * 34, 1, { rot: (1 - b) * -.03 + b * .09, sy: 1 + b * .03 }); // he rises, and comes down with the big gavel and everything else
     // bench: a desk with a flag of paper
-    rr(S, 164, y - 108 + dy, 172, 128, 3, '#8b4d30'); rr(S, 178, y - 86 + dy, 144, 90, 3, '#a8623c', 4); rr(S, 152, y - 124 + dy, 196, 18, 4, '#c9803f'); path2(S, `M250 ${y - 72 + dy} v46 M230 ${y - 60 + dy} h40 M230 ${y - 60 + dy} l-10 20 h20 Z M270 ${y - 60 + dy} l-10 20 h20 Z`, null, 4, '#ffc21a');
+    S.ext('pr_bench', 250, y + 23 + dy, 1, { ay: 152 / 154 });
     actor(S, t > 1 && t < 2.4 || hit2 > 0 ? mixJay('idle', 'shock') : 'jay_idle', 74, y + 22 + sag * .6 - (hit2 > 0 ? Math.abs(boing(hit2, 40, 1.7, 4)) : 0) - Math.abs(boing(t - 1, 16, 1.7, 5)), .96);
     S.parts(0);
   },
@@ -338,7 +338,7 @@ const baths = {
 };
 const path2T = (S, x, y, f) => at(S, x, y, 1, 0, f);
 const slumber = {
-  id: 'slumber', dur: 5.4, music: 'moody', art: [...PUFF, 'cs_boxback', 'cs_boxfront', 'cs_skynight', 'cs_moon'], ext: ['jay_blink', ...CREW.slice(1, 7).map(c => c + '_head'), 'c1_head', 'c8_head', 'pot_p1', 'p1_4', 'pab2', 'st2_cap', 'jay_head'],
+  id: 'slumber', dur: 5.4, music: 'moody', art: [...PUFF, 'cs_boxback', 'cs_boxfront', 'cs_skynight', 'cs_moon'], ext: ['pr_chan', 'jay_blink', ...CREW.slice(1, 7).map(c => c + '_head'), 'c1_head', 'c8_head', 'pot_p1', 'p1_4', 'pab2', 'st2_cap', 'jay_head'],
   cues: [[.2, 'smooth'], [1.3, 'mix_stir', { speed: .1, vol: .3 }], [2.3, 'pop'], [3.3, 'pop'], [4.9, 'whoosh', { vol: .4 }]],
   draw(S, t, s) {
     const { ctx } = S, F = S.mid + 90, y = F + 90, k = io(seg(t, .1, 3.6)); s.V = view(S, lerp(1, 1.26, k), 176, lerp(S.H / 2, y - 104, k));
@@ -360,7 +360,7 @@ const slumber = {
   },
   over(S, t, s) { const y = S.mid + 180; say(S, 'Whose elbow is that?', ...s.V(214, y - 150), t - 2.3, { hold: .95, dy: -112, dx: -10, max: 160 }); say(S, 'Best room in the house.', ...s.V(150, y - 150), t - 3.3, { dy: -112, dx: 30, max: 180 }); endFade(S, t, 5.15, 5.4); }
 };
-const path2At4 = (S, x, y, t) => at(S, x, y, 1, Math.sin(t * .9) * .02, () => { S.glow(0, 20, 170, '255,230,150', .6); path2(S, 'M-74 14 C-70 44 70 44 74 14 M-44 10 C-40 30 40 30 44 10 M0 -8 V44', null, 12); path2(S, 'M-74 14 C-70 44 70 44 74 14 M-44 10 C-40 30 40 30 44 10 M0 -8 V44', null, 5, '#ffc21a'); for (const e of [-74, -44, 0, 44, 74]) { rr(S, e - 4, -8, 8, 20, 2, '#fff3d6', 3); blob(S, e, -14, 4, 7, '#ffe27a', 3); poly(S, [[e, 36 + (e ? 0 : 14)], [e + 6, 46 + (e ? 0 : 14)], [e, 58 + (e ? 0 : 14)], [e - 6, 46 + (e ? 0 : 14)]], '#bfe6ff', 3); } });
+const path2At4 = (S, x, y, t) => at(S, x, y, 1, Math.sin(t * .9) * .02, () => { S.glow(0, 20, 170, '255,230,150', .6); S.ext('pr_chan', 0, 24, 1); });
 
 // ---------- CROWN ----------
 function penthouse(S, t, y, dawn = 0) {
@@ -373,7 +373,7 @@ function penthouse(S, t, y, dawn = 0) {
   poly(S, [[140, y - 38], [262, y - 38], [360, y + 260], [70, y + 260]], '#c01f4a', 5);
 }
 const chair = {
-  id: 'chair', dur: 8, music: 'none', art: [...PUFF, 'cs_skydawn', 'cs_skynight', 'cs_sun', 'cs_moon'], ext: ['b8', 'st3_throne', holdJay('can', 'idle'), holdJay('can', 'sad'), holdJay('can', 'blink')],
+  id: 'chair', dur: 8, music: 'none', art: [...PUFF, 'cs_skydawn', 'cs_skynight', 'cs_sun', 'cs_moon'], ext: ['b8', 'st3_throne', 'pr_can', holdJay('can', 'idle'), holdJay('can', 'sad'), holdJay('can', 'blink')],
   cues: [...[.3, .65, 1, 1.35].map(a => [a, 'tap', { pitch: -4 }]), [1.9, 'pop'], [3.7, 'whoosh', { vol: .5 }], [4.2, S => { S.sfx('ripe'); S.sfx('rare', { vol: .6 }); shine(S, 262, FEET(S) - 92, 10, 60); }], [4.95, 'pop'], [6.2, S => { S.music('boss'); }], [6.36, S => { S.sfx('sting'); S.shake(10); }]],
   draw(S, t, s) {
     const y = FEET(S), w = seg(t, .1, 1.5); s.V = view(S, ...path(t, [[0, [1, 180, S.H / 2]], [1.7, [1.06, 180, S.H / 2 + 10]], [3.6, [1.06, 184, y - 130]], [4.15, [1.4, 240, y - 122]], [4.75, [1.44, 242, y - 122]], [5, [1.05, 180, y - 122]], [8, [1.08, 180, y - 116]]])); penthouse(S, t, y);
@@ -400,7 +400,7 @@ const heir = {
   over(S, t, s) { const y = FEET(S); say(S, 'Well? Sit.', ...s.V(278, y - 128), t - .5, { hold: 1, dy: -120, dx: 10 }); say(S, 'Nah. Chairs are lonely.', ...s.V(126, y - 156), t - 1.7, { hold: 1.35, dy: -84, max: 180 }); say(S, 'I call the chair.', ...s.V(210, y - 34), t - 3.2, { dy: 190, dx: -10 }); }
 };
 const twocans = {
-  id: 'twocans', dur: 5.6, music: 'cutscene', art: [...PUFF, 'cs_skydawn', 'cs_skynight', 'cs_sun', 'cs_moon', 'cs_seed'], ext: ['pot_p1', 'p1_1', 'p1_2', 'p8_1', 'p8_2', 'jay_idle', 'jay_blink', 'jay_cheer', holdJay('none', 'idle'), holdJay('can', 'idle'), 'b8'],
+  id: 'twocans', dur: 5.6, music: 'cutscene', art: [...PUFF, 'cs_skydawn', 'cs_skynight', 'cs_sun', 'cs_moon', 'cs_seed'], ext: ['pot_p1', 'p1_1', 'p1_2', 'p8_1', 'p8_2', 'pr_can', 'jay_idle', 'jay_blink', 'jay_cheer', holdJay('none', 'idle'), holdJay('can', 'idle'), 'b8'],
   cues: [[.55, S => { S.sfx('plant'); S.shake(3); }], [1, 'whoosh', { vol: .5 }], [1.35, 'plant'], [1.65, 'plant'], [2.5, S => { S.sfx('ripe'); S.sfx('unlock'); }], [2.95, S => { S.sfx('grow'); S.sfx('ripe'); shine(S, 150, TY(S) - 70, 9, 70); }], [3.2, S => { S.sfx('grow'); S.sfx('ripe', { pitch: 4 }); shine(S, 230, TY(S) - 70, 9, 70); }], [3.7, 'pop']],
   draw(S, t, s) {
     const { ctx } = S, Y = TY(S), dawn = io(seg(t, 1.8, 3.6)), y = Y + 40; s.V = view(S, 1.02 + io(seg(t, 0, 4)) * .05, 186, S.H / 2 + 14);

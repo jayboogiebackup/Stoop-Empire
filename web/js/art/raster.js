@@ -403,7 +403,7 @@ export const RASTER = {
   cs_alley: { w: 480, h: 700, img: 'art/cs_alley.webp', px: 2.5 },
   cs_kwall: { w: 460, h: 720, img: 'art/cs_kwall.webp', px: 2.5 },
   cs_house: { w: 320, h: 316, img: 'art/cs_house.webp', at: [10.7, 7.33, 302.61, 308.67], px: 4 },
-  cs_micro: { w: 320, h: 210, img: 'art/cs_micro.webp', at: [7.03, 5.0, 305.93, 205.0], px: 3 },
+  cs_micro: { w: 320, h: 210, img: 'art/cs_micro.webp', at: [7.03, 5.0, 305.93, 205.0], px: 4 },
   cs_boxfront: { w: 260, h: 190, img: 'art/cs_boxfront.webp', at: [5.06, 3.0, 249.87, 186.0], px: 3 },
   cs_boxback: { w: 260, h: 190, img: 'art/cs_boxback.webp', at: [31.08, 27.0, 197.83, 158.0], px: 3 },
   cs_boxflap: { w: 180, h: 130, img: 'art/cs_boxflap.webp', at: [5.0, 5.05, 170.0, 119.95], px: 3 },
@@ -456,6 +456,14 @@ export const RASTER = {
   held_plug: { w: 60, h: 80, img: 'art/held_plug.webp', at: [10.0, 11.5, 35.99, 52.0], px: 3 },
   held_note: { w: 60, h: 80, img: 'art/held_note.webp', at: [6.0, 18.0, 44.0, 44.0], px: 3 },
   held_cash: { w: 60, h: 80, img: 'art/held_cash.webp', at: [3.0, 23.66, 54.0, 38.34], px: 3 },
+  ic_map: { w: 100, h: 100, img: 'art/ic_map.webp', at: [5.29, 11.25, 89.42, 79.5], px: 3 },
+  ic_phone: { w: 100, h: 100, img: 'art/ic_phone.webp', at: [23.25, 3.33, 55.5, 93.42], px: 3 },
+  ui_spoon: { w: 60, h: 190, img: 'art/ui_spoon.webp', at: [1.5, 4.55, 57.0, 180.95], px: 3 },
+  ui_pot: { w: 300, h: 250, img: 'art/ui_pot.webp', at: [0.01, 18.0, 299.98, 232.0], px: 3 },
+  pr_bench: { w: 204, h: 154, img: 'art/pr_bench.webp', at: [4.02, 2.0, 195.95, 150.0], px: 3 },
+  pr_can: { w: 72, h: 72, img: 'art/pr_can.webp', at: [3.51, 2.0, 64.99, 68.0], px: 3 },
+  pr_env: { w: 232, h: 144, img: 'art/pr_env.webp', at: [4.15, 4.0, 223.7, 136.0], px: 3 },
+  pr_chan: { w: 170, h: 100, img: 'art/pr_chan.webp', at: [4.0, 4.19, 162.0, 91.81], px: 3 },
 };
 // Crew portraits are cut from the same pictures: [dx, dy, scale] puts the head in the middle of a 100x100 tile
 for (const [id, at] of Object.entries({ c1: [-33.3, -0.4, 0.845], c2: [-43.1, -20.5, 0.936], c3: [-26.8, -0.4, 0.853], c4: [-25.7, -3.5, 0.876], c5: [-29.8, -0.2, 0.811], c6: [-43.5, -7.7, 0.900], c7: [-35.1, 0.7, 0.899], c8: [-21.3, -3.4, 0.756] })) RASTER[id + '_head'] = { w: 100, h: 100, layers: [[id, ...at]] };

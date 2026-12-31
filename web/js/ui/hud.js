@@ -1,6 +1,6 @@
 // What floats over the street, and as little of it as possible: a money line, one progress line (which turns into the boss),
 // a goal chip and phone chip on the left, skills on the right, a hype hairline, and the 5-0 overlay. Nothing shows before its feature opens.
-import { el, q, text, html, cls, show, prop, fill, bar, svg, button, press, bump, shake, anim, swipe, floater, memo, PHONE_ICON } from './dom.js';
+import { el, q, text, html, cls, show, prop, fill, bar, svg, button, press, bump, shake, anim, swipe, floater, memo } from './dom.js';
 import { fmt, money, BLOCK_SIZE, T } from '../engine.js';
 import { SKILLS, CRATES } from '../data.js';
 
@@ -36,7 +36,7 @@ export function createHud(ui) {
   game.on('rematchready', () => { rmMax = 0; hap('heavy'); sfx('boss_in', { vol: .4, pitch: 3 }); anim(ready, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(.97)' }, { transform: 'none' }], 420, { easing: 'ease-out' }); });
 
   // --- left column: goal chip (owned by notes.js), phone, running buffs
-  const left = el('lcol'), phone = press(el('rc phonec', `<div>${PHONE_ICON}</div><em hidden></em>`), { tap: () => ui.phone.open() }), phN = q(phone, 'em'); phN._v = false; phone.setAttribute('aria-label', 'Phone');
+  const left = el('lcol'), phone = press(el('rc phonec', `<div>${svg('ic_phone')}</div><em hidden></em>`), { tap: () => ui.phone.open() }), phN = q(phone, 'em'); phN._v = false; phone.setAttribute('aria-label', 'Phone');
   const chips = el('buffs'), chipMap = new Map(); left.append(phone, chips);
 
   // --- hype hairline

@@ -75,10 +75,6 @@ export function swipe(n, dirs, away) {
 }
 // Small things the player told us (stowed icons, seen dots), kept outside the save.
 export const memo = { get(k, d) { try { return JSON.parse(localStorage.getItem('stoop_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('stoop_' + k, JSON.stringify(v)); } catch { /* optional */ } } };
-// Two icons the sprite sheet does not have.
-const wrap = x => `<svg class="spr" viewBox="0 0 100 100"><g stroke="#1d1030" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">${x}</g></svg>`;
-export const MAP_ICON = wrap('<path d="M8 24l28-10v64L8 88z" fill="#8fe06a"/><path d="M36 14l28 10v64L36 78z" fill="#fff3d6"/><path d="M64 24l28-10v64L64 88z" fill="#5fc9f0"/><path d="M18 66c10-14 18 4 30-10" fill="none" stroke="#ff8a2b" stroke-dasharray="8 8"/><path d="M68 62c-13-15-16-22-16-29a16 16 0 0 1 32 0c0 7-3 14-16 29z" fill="#ff4b6b"/><circle cx="68" cy="33" r="5.5" fill="#fff"/>');
-export const PHONE_ICON = wrap('<rect x="26" y="6" width="50" height="88" rx="10" fill="#3a2a5c"/><rect x="34" y="18" width="34" height="58" rx="3" fill="#7fe8ff"/><path d="M39 28h24v14H50l-7 7v-7h-4z" fill="#fff"/><path d="M46 56h17v10H46z" fill="#5fd43a" stroke-width="4"/><path d="M46 85h10" fill="none" stroke="#fff"/>');
 // Horizontal segmented control. items: [[value, label]], returns node with .set(v)
 export function segments(items, onPick, c = '') {
   const n = el('seg ' + c), map = new Map();

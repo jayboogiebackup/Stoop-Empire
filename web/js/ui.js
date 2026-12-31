@@ -1,6 +1,6 @@
 // DOM UI over the street canvas. See DESIGN.md. Pieces live in ./ui/*.js
 // Everything on screen goes through ui.open(id): the engine's has(id), minus features still waiting for their unlock card.
-import { el, q, cls, show, prop, svg, press, bump, anim, shake, installPress, setPressHooks, memo, MAP_ICON } from './ui/dom.js';
+import { el, q, cls, show, prop, svg, press, bump, anim, shake, installPress, setPressHooks, memo } from './ui/dom.js';
 import { fileUrl } from './sprites.js';
 import { fmt, money } from './engine.js';
 import { HIDEOUTS, CREW, PERKS, PRODUCTS } from './data.js';
@@ -52,7 +52,7 @@ export function createUI(app, game, host) {
 
   // --- nav: a tab exists once its feature is open
   const nav = el('nav'), navB = {};
-  for (const [id, name] of TABS) { const n = press(el('nb n-' + id, `<div class="ni">${id === 'map' ? MAP_ICON : svg('ic_' + id)}<em class="dot" hidden></em></div><span>${name}</span>`), { sfx: false, tap: () => tapTab(id) }); n._d = q(n, '.dot'); n._d._v = false; n.hidden = true; n._v = false; navB[id] = n; nav.append(n); }
+  for (const [id, name] of TABS) { const n = press(el('nb n-' + id, `<div class="ni">${svg('ic_' + id)}<em class="dot" hidden></em></div><span>${name}</span>`), { sfx: false, tap: () => tapTab(id) }); n._d = q(n, '.dot'); n._d._v = false; n.hidden = true; n._v = false; navB[id] = n; nav.append(n); }
   function locked(id) { return !NEED[id] || !ui.open(NEED[id]); }
   function tapTab(id) {
     if (id === 'map') { used('map'); return openMap(); }
@@ -132,7 +132,7 @@ export function createUI(app, game, host) {
   function cardTick() {
     if (!cards.length || s.boss || s.cop || s.fever > 0 || ui.modalOpen() || ui.busy()) { cardWait = 0; return; } const now = performance.now(); cardWait ||= now;
     if (game.storyReady?.() && now - cardWait < 8000) return; const f = cards.shift(); cardWait = 0; // a story scene goes first, it introduces the thing
-    pops.celebrate({ now: true, kind: 'feat', art: svg(f.icon === 'ic_info' ? 'ic_quest' : f.icon), html: f.id === 'phone' ? hudPhone : f.id === 'map' ? MAP_ICON : '', small: 'NEW', title: f.say[0], text: f.say[1], hold: 700, ms: 4200, after: n => reveal(f.id, n) });
+    pops.celebrate({ now: true, kind: 'feat', art: svg(f.icon === 'ic_info' ? 'ic_quest' : f.icon), html: f.id === 'phone' ? hudPhone : f.id === 'map' ? svg('ic_map') : '', small: 'NEW', title: f.say[0], text: f.say[1], hold: 700, ms: 4200, after: n => reveal(f.id, n) });
   }
   const hudPhone = q(hud.phone, 'div').innerHTML;
   game.on('feature', ({ f }) => { if (f.say) { waiting.add(f.id); cards.push(f); } else if (anchor(f.id)) reveal(f.id); });
