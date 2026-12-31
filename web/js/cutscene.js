@@ -900,7 +900,7 @@ const highway = {
     if (sx < 560) {
       ctx.save(); ctx.translate(sx + 6, R + 18); ctx.scale(1 + sw, 1 - sw); S.spr('cs_sign', 0, 0, 1.04, { ay: 1 });
       const lit = t > 2.9 ? 1 : .0; ctx.translate(0, -242); if (lit) S.glow(0, 0, 210, '255,250,190', .28);
-      S.text('NEW CITY,', 0, -28, 50, '#fff', 0); S.text('WHO DIS', 0, 26, 50, '#ffd21f', 0); ctx.restore();
+      S.text('NEW CITY,', 13, -16, 42, '#fff', 0); S.text('WHO DIS', 13, 28, 42, '#ffd21f', 0); ctx.restore();
     }
     if (lost < 1) chopper(S, hx, hy, .56, t, false);
     // traffic

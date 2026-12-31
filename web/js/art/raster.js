@@ -137,7 +137,6 @@ export const RASTER = {
   st2_glove: { w: 300, h: 300, img: 'art/st2_glove.webp', at: [24.0, 23.03, 236.0, 272.97], px: 3 },
   st2_env: { w: 170, h: 110, img: 'art/st2_env.webp', at: [30.34, 0.0, 109.32, 108.0], px: 3 },
   cs_chips: { w: 160, h: 120, img: 'art/cs_chips.webp', at: [28.21, 0.0, 131.58, 120.0], px: 3 },
-  st3_manual: { w: 110, h: 90, img: 'art/st3_manual.webp', at: [4.28, 1.0, 101.44, 88.0], px: 3 },
   p1_1: { w: 120, h: 140, img: 'art/p1_1.webp', at: [39.03, 88.76, 45.62, 51.17], px: 3 },
   p1_2: { w: 120, h: 140, img: 'art/p1_2.webp', at: [24.83, 50.85, 61.65, 89.09], px: 3 },
   p1_3: { w: 120, h: 140, img: 'art/p1_3.webp', at: [12.17, 17.25, 94.33, 122.69], px: 3 },
