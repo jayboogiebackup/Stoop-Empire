@@ -31,6 +31,7 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 ## Memory
 A finished scene frees every picture it decoded itself (`release` in `cutscene.js`); what the game had decoded before stays.
 Measured at 412x915, 3x density (width x height x 4 over live canvases and pictures in the page), 4.3 / now: street 91 / 88 MB, map 128 / 108 MB, intro played over the street 258 / 220 MB (the heaviest scene). Street frames at 4x CPU slowdown are the same within the spread of the runs.
+With the painted rooms (4.4 + sets), same measure: intro over the street 225 MB, still the heaviest; sofa ride and trap house 171 to 182, apartment 157 to 169, motel 153 to 165, DJ room 151, boxing ring 144. After a scene it falls back to 109 to 122 MB.
 
 ## Status
 | asset | rounds | status | notes |
@@ -102,8 +103,15 @@ Measured at 412x915, 3x density (width x height x 4 over live canvases and pictu
 | ic_map, ic_phone, ui_pot, ui_spoon | 1 | integrated | the pot's opening is cut out, the liquid is a coloured ellipse under it |
 | pr_bench, pr_can, pr_env, pr_chan | 1 | integrated | judge's bench, golden can, electric bill, chandelier; were drawn by story code |
 | home_box / home_growhouse / bag_p7 | 3 / 2 / 2 | integrated | box: lantern instead of a flat tan half-disc. Grow house: clean bright colours, painted puffs. p7 bag: one big eye |
+| set_lobby, set_seven, set_kitchen, set_upstairs, set_flat, set_den, set_stage, set_ring, set_mantel, set_ninewall (story rooms) | 1 | integrated | 533 x 800 units each, floor line at y 520, drawn by `scenery()` in `kit2.js`: the top rows stretch upwards, the floor is mirrored below on tall screens |
+| set_sill | 2 | integrated | round 1: a hard pink wedge in the window |
+| set_alleywall, set_hallwall, st_alleyedge | 1 | integrated | wall of the bench scene, stairwell wall (one per floor, tinted by code), dark alley edges |
+| st_bench2 | 2 | integrated | repainted as a long version of st_bench so day and night match; its iron darkened to st_bench's grey on the finished sheet |
+| st2_desk, bed, blanket, stain, leaf, sign, stairs, crowd | 1 | integrated | st2_desk has only 1.67 px per unit, slightly soft close up |
+| st2_ninedoor, st2_ropes, st2_ninetop | - | integrated | cut from approved pictures: door on its own, ring posts and ropes, and the boards above the nine-lock door (its lintel is a door post turned on its side) |
 
 ## Next
 No sprite the game shows is old vector art except two control symbols of the map (`mh_play`, `mh_me`), which are plain button signs.
-Still drawn by code in the stories (`web/js/story/kit2.js`, `early.js`, `mid.js`, `late.js`), so not painted: room walls and floors, windows, doors and stairs, the motel counter and bed, bath tub and gates, fountain, dinner table, planet and satellite, warehouse racks, factory skyline, stage curtain and boxing ring, speech bubbles, name cards, rays and light beams. They follow the same outline and colours.
+Still drawn by code in the stories because the image worker's usage limit came first, briefs exist for all of them: the street, trailer and lamps of the sofa ride, floor and lamps of the big plant room, the boxes room and roof of the raid, clouds on the stage, Terry's awning, cone and blankets, the bridge of the court, the factory skyline, the grow house switch room, the robot room, warehouse hall, doors and racks, mansion gates, fountain, baths and ballroom, the throne room and penthouse, Duke's table, planet and satellite, small island pieces, the brown room door, Jay's raised leg in the folded bed.
+Code by design: speech bubbles, name cards, rays, light beams, rain, sparks, flashes.
 Registered but never shown: old gear overlays (`gear_*` for the outfits and the cheer, down and sell poses) and the tent, van and trailer homes.
