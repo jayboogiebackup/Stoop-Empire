@@ -207,7 +207,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   // ---- opening up the game ------------------------------------------------------------------------
   let featAt = 0;
   g.has = id => s.open.includes(id);
-  const met = f => g.value(f.need[0]) >= f.need[1];
+  const met = f => g.value(f.need[0]) >= f.need[1] || f.id === 'pigeon' && D.FLAGS.earlyPablo && s.stats.bestBlock >= D.PABLO.block;
   function featureTick() {
     if (s.boss || s.clock < featAt) return; const f = D.FEATURES.find(x => !s.open.includes(x.id) && met(x)); if (!f) return;
     s.open.push(f.id); featAt = s.clock + (f.say ? T.featureGap : 0); if (f.id === 'phone') s.orderAt = s.clock + 20; if (f.id === 'pigeon') s.pigeonAt = s.clock + 45; emit('feature', { f });
@@ -406,10 +406,11 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     s.pigeonGone = 0; schedulePigeon(); s.stats.pigeons++;
     let r = rng() * D.PIGEON_BUFFS.reduce((a, b) => a + b.weight, 0), b = D.PIGEON_BUFFS.find(x => (r -= x.weight) < 0) || D.PIGEON_BUFFS[0], cash = 0;
     if (s.stats.pigeons === 1) b = D.PIGEON_BUFFS[1];
+    let combo = false; if (D.FLAGS.earlyPablo) { if (b.id === 'tooth' && !g.has('drip')) b = D.PIGEON_BUFFS[0]; if (s.buffs.length || s.fever > 0) { combo = true; for (const x of s.buffs) { x.until += D.PABLO.combo; x.dur += D.PABLO.combo; } if (s.fever > 0) s.fever = Math.min(M.feverTime, s.fever + D.PABLO.combo); } }
     if (b.id === 'rich') { cash = g.flow() * (40 + rng() * 80) + 20; earn(cash, 'gift', 'pigeon'); }
     else if (b.id === 'tooth') teeth(1 + Math.floor(rng() * 3));
     else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur);
-    emit('pigeonbuff', { buff: b, cash }); return b;
+    emit('pigeonbuff', { buff: combo ? { ...b, name: 'COMBO! ' + b.name } : b, cash, combo }); return b;
   };
 
   // ---- pots --------------------------------------------------------------------------------------
@@ -475,16 +476,17 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     if (kind === 'jay') return g.has('jay');
     if (kind === 'crew') return g.crewVisible(i);
     if (kind === 'auto') return g.has('auto') && s.pots[i].lv > 0 && !s.pots[i].auto;
-    if (kind === 'rig') return g.has('rig') && s.pots[i].lv > 0 && !s.pots[i].auto && s.pots[i].rig < D.RIGS.length;
+    if (kind === 'rig') return s.pots[i].lv > 0 && !s.pots[i].auto && rigReady(i);
     if (kind === 'up') return g.upVisible(D.UPGRADES.find(u => u.id === i));
     if (kind === 'hideout') return g.has('home') && !!D.HIDEOUTS[s.hideout + 1] && s.block >= D.HIDEOUTS[s.hideout + 1].block;
     return true;
   };
+  const rigReady = i => { const r = D.RIGS[s.pots[i].rig]; return !!r && g.has('rig') && s.stats.harvests >= (r.harvests || 0); };
   // The one automation step worth showing: the cheapest next one, or the full grower as soon as it can be paid.
   g.helperOffer = () => {
     let best = null;
     for (let i = 0; i < g.potSlots(); i++) {
-      const p = s.pots[i]; if (!p.lv || p.auto) continue; const rig = g.has('rig') && p.rig < D.RIGS.length, auto = g.has('auto'); if (!rig && !auto) continue;
+      const p = s.pots[i]; if (!p.lv || p.auto) continue; const rig = rigReady(i), auto = g.has('auto'); if (!rig && !auto) continue;
       const kind = auto && (!rig || s.cash >= g.cost('auto', i)) ? 'auto' : 'rig', cost = g.cost(kind, i); if (!best || cost < best.cost) best = { kind, i, cost, def: kind === 'rig' ? D.RIGS[p.rig] : null };
     }
     return best;

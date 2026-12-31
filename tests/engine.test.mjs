@@ -127,8 +127,8 @@ test('helpers: the drip bottle tends a pot slowly, the timer faster, the grower 
   assert.equal(none, 0); assert.ok(drip > 0 && drip < timer && timer < auto && auto < hands, [none, drip, timer, auto, hands].join()); assert.ok(Math.abs(drip / auto - D.RIGS[0].rate) < .06 && Math.abs(timer / auto - D.RIGS[1].rate) < .06);
 });
 test('helpers are bought in order, step aside for the grower, and earn while you are away', () => {
-  const g = make(); assert.equal(g.canBuy('rig', 1), false, 'no pot yet'); g.s.cash = 0; assert.equal(g.helperOffer().kind, 'rig'); const c1 = g.cost('rig', 0); g.s.cash = c1; assert.ok(g.buy('rig', 0)); assert.equal(g.s.cash, 0); assert.equal(g.s.pots[0].rig, 1); assert.equal(g.s.pots[0].on, true);
-  assert.ok(g.cost('rig', 0) > c1 && g.cost('rig', 0) < g.cost('auto', 0)); g.s.crew[0] = 40; const r = g.idleIncome(); assert.ok(r > 0); const save = g.serialize(); clock.ms += 3600e3; const h = make(save); assert.equal(h.s.pots[0].rig, 1); assert.ok(Math.abs(h.offline.cash / (r * 3600 * T.offlineRate) - 1) < .02);
+  const g = make(); assert.equal(g.canBuy('rig', 1), false, 'no pot yet'); g.s.cash = 0; g.s.stats.harvests = 60; assert.equal(g.helperOffer().kind, 'rig'); const c1 = g.cost('rig', 0); g.s.cash = c1; assert.ok(g.buy('rig', 0)); assert.equal(g.s.cash, 0); assert.equal(g.s.pots[0].rig, 1); assert.equal(g.s.pots[0].on, true);
+  g.s.cash = 1e9; assert.equal(g.canBuy('rig', 0), false, 'the timer waits its turn'); g.s.cash = 0; g.s.stats.harvests = 120; assert.ok(g.cost('rig', 0) > c1 && g.cost('rig', 0) < g.cost('auto', 0)); g.s.crew[0] = 40; const r = g.idleIncome(); assert.ok(r > 0); const save = g.serialize(); clock.ms += 3600e3; const h = make(save); assert.equal(h.s.pots[0].rig, 1); assert.ok(Math.abs(h.offline.cash / (r * 3600 * T.offlineRate) - 1) < .02);
   rich(g); assert.equal(g.helperOffer().kind, 'auto'); assert.ok(g.buy('rig', 0)); assert.equal(g.buy('rig', 0), false); assert.equal(g.cost('rig', 0), Infinity); assert.ok(g.buy('auto', 0)); assert.equal(g.canBuy('rig', 0), false); assert.equal(g.helperOffer(), null);
 });
 test('the first helper comes early, before the first boss, and never in a brand-new game', () => {
@@ -138,4 +138,13 @@ test('the first helper comes early, before the first boss, and never in a brand-
 test('saves from before the helpers load, keep their growers and get no card for them', () => {
   const o = JSON.parse(rich(make()).serialize()); o.pots.forEach(p => delete p.rig); o.open = o.open.filter(x => x !== 'rig'); o.pots[0].auto = true; o.block = 23; o.stats.bestBlock = 23; const g = fresh(JSON.stringify(o)), cards = []; g.on('feature', e => cards.push(e.f.id)); run(g, 20);
   assert.ok(g.s.pots[0].auto && g.has('rig')); assert.deepEqual(g.s.pots.map(p => p.rig), Array(8).fill(0)); assert.ok(!cards.includes('rig')); for (const bad of [-1, 99, 'x', null]) { o.pots[0].rig = bad; const r = fresh(JSON.stringify(o)).s.pots[0].rig; assert.ok(r >= 0 && r <= D.RIGS.length); }
+});
+test('try-out flags ship switched off; early Pablo visits before the first boss, pays no teeth yet and chains bonuses', () => {
+  for (const k in D.FLAGS) assert.equal(D.FLAGS[k], false, k);
+  const early = () => { const g = fresh(); g.s.stats.harvests = 1; g.s.stats.served = 30; g.s.lifetime = 1; g.s.block = 4; g.s.stats.bestBlock = 4; let n = 0; g.on('pigeon', () => n++); run(g, 120); return [g, n]; };
+  assert.equal(early()[1], 0); D.FLAGS.earlyPablo = true;
+  try {
+    const [g, n] = early(); assert.ok(n >= 1 && g.has('pigeon')); const kinds = new Set(); for (let i = 0; i < 80; i++) { g.s.pigeonGone = g.s.clock + 9; kinds.add(g.pigeonTap().id); g.s.buffs = []; } assert.ok(!kinds.has('tooth') && kinds.size >= 3, [...kinds].join());
+    g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; let combo; g.on('pigeonbuff', p => { combo = p.combo; }); g.s.pigeonGone = g.s.clock + 9; g.pigeonTap(); assert.ok(combo); assert.ok(Math.abs(g.s.buffs.find(b => b.id === 'x').until - g.s.clock - 10 - D.PABLO.combo) < 1e-6);
+  } finally { D.FLAGS.earlyPablo = false; }
 });
