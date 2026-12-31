@@ -415,7 +415,7 @@ const stairs = {
       const y = base - i * FL, up = i % 2 === 0, wall = ['#eda06c', '#e6ba62', '#a9c874', '#7cc0b6', '#98a4de', '#eda06c'][(i + 6) % 6];
       S.spr('set_hallwall', 180, y + .5, 1.01, { ay: 1, flip: !up }); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = wall; ctx.fillRect(-300, y - FL - .5, 960, FL + 1); ctx.restore();
       if (i < 0) continue;
-      const sx = (up ? 250 : 48) + 32; S.spr('st2_sign', sx, y - 147); S.text(String(i + 1), sx - 2, y - 147, 42, '#e5203c', 0);
+      const sx = (up ? 250 : 48) + 32; S.spr('st2_sign', sx, y - 96); S.text(String(i + 1), sx - 2, y - 96, 42, '#e5203c', 0);
       if (i === 2) { S.spr('st2_sign', 159, y - 167, .9, { flip: true }); S.text('LIFT', 159, y - 176, 14, INK, 0); S.text('NOPE', 159, y - 160, 16, '#e5203c', 0); }
     }
     for (let i = 3; i >= -2; i--) { const up = (i + 2) % 2 === 0; at(S, up ? X0 : X1, base - i * FL, [up ? 1 : -1, 1], 0, () => S.spr('st2_stairs', -4.4, -216, 1, { ax: 0, ay: 0 })); }
