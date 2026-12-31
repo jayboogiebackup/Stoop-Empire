@@ -17,7 +17,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = k => k < .5 ? 4 *
 const distOf = b => Math.min(8, Math.floor((b - 1) / 10)); // 8 = past the end of the drawn road
 const homeName = h => h.name.replace(/^The /, '');
 
-// Boss faces are cropped out of the full sprites (x, y, size in sprite units).
+// Boss faces are cropped out of the full sprites (x, y, size in sprite units). Painted bosses have small ready-made crops (mh_* in raster.js): the map would otherwise decode every full figure.
 const CROP = { b1: [130, 78, 146], b2: [118, 68, 136], b3: [147, 86, 128], b4: [122, 80, 140], b5: [128, 88, 172], b6: [136, 100, 150], b7: [128, 82, 162], b8: [131, 92, 178], rival: [96, 66, 126] };
 const crop = (src, id, [x, y, k]) => ({ [id]: { w: 100, h: 100, layers: [[src, 50 - x * 100 / k, 50 - y * 100 / k, 100 / k]] } });
 const OWN = {
@@ -29,7 +29,7 @@ const OWN = {
 export function createMap(ui) {
   const { game, s, host, sfx, hap } = ui; let art = false;
   function loadArt() { if (art) return; art = true; register(OWN, Object.fromEntries(Object.entries(HOMES_ART).filter(([id, x]) => x?.svg && !has(id)))); // painted pictures that are already there stay
-     me.innerHTML = svg('mh_me'); for (const id in CROP) for (const m of ['', '_mad']) if (has(id + m)) register(crop(id + m, 'mh_' + id + m, CROP[id])); }
+     me.innerHTML = svg('mh_me'); for (const id in CROP) for (const m of ['', '_mad']) if (has(id + m) && !has('mh_' + id + m)) register(crop(id + m, 'mh_' + id + m, CROP[id])); }
 
   // ---- fixed furniture ----------------------------------------------------------------------------
   const node = el('map'), view = el('mview'), world = el('mworld'), canvas = el('mcity', '', 'canvas'), road = el('mroad'), fogs = el('mfogs'), spots = el('mspots'), fx = el('mfx'); node.hidden = true;
