@@ -866,7 +866,7 @@ const boxes = {
     const pf = inn(seg(t, 1.35, 1.5)), px = 272, py = y + 118; if (pf < 1) pablo(S, px, py - 8 - Math.abs(Math.sin(t * 12)) * 12, .64, t, { fly: true }); if (t > 1.32) at(S, px, lerp(-60, py, pf), 1, 0, () => { S.spr('cs_boxflap', 0, 0, .42, { ay: 1, sy: 1 + boing(t - 1.5, .2) }); if (t > 1.6) { rr(S, -14, -42, 28, 14, 6, INK, 0); const e = Math.sin(t * 2) * 1.5; blob(S, -5 + e, -35, 3.6, 4.5, '#ffb02e', 0); blob(S, 6 + e, -35, 3.6, 4.5, '#ffb02e', 0); path2(S, 'M24 -22 L38 -17 L24 -12 Z', '#ff8a4a', 4); } });
     S.parts(0);
     if (!calm) sirens(S, t, .2);
-    else if (t > 2.05 && t < 5) { const a = [[2.05, 226, y + 6], [2.6, 60, y - 40], [3.2, 40, y + 40], [3.5, 118, y - 20], [4, 118, y - 20], [4.8, 150, y + 40]], [tx, ty] = path(t, a); torch(S, 254, y - 104, tx, ty, 74, .5); }
+    else if (t > 2.05 && t < 5) { const a = [[2.05, 226, y + 6], [2.6, 60, y - 40], [3.2, 40, y + 40], [3.5, 118, y - 20], [4, 118, y - 20], [4.8, 150, y + 40]], [tx, ty] = path(t, a); torch(S, 210, y - 96, tx, ty, 74, .5); }
   },
   over(S, t, s) {
     const y = FEET(S) - 10;

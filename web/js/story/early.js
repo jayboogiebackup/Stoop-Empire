@@ -67,20 +67,12 @@ function panel(S, y0, y1, slant, draw) {
 }
 
 // ---------- MO: best friend, worst bike ----------
-// the front wheel comes off at WX,WY of his sprite; without it the bike rests on the bare fork
-const mo = (S, x, y, k, o = {}, wheel = true) => {
-  if (wheel) return actor(S, 'c1', x, y, k, o);
-  const { ctx } = S;
-  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(k * (o.flip ? -1 : 1) * (o.sx ?? 1), k * (o.sy ?? 1)); ctx.translate(-100, -250);
-  ctx.save(); ctx.beginPath(); ctx.rect(-60, -60, 340, 380); ctx.moveTo(139, 200); ctx.arc(160, 228, 40, -2.1, 2.1); ctx.closePath(); ctx.clip('evenodd');
-  S.ext('c1', 100, 250, 1, { ay: 250 / 260 }); ctx.restore();
-  ctx.lineCap = 'round'; for (const [w, c] of [[13, INK], [6.5, '#25b6e8']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(146, 190); ctx.lineTo(162, 232); ctx.stroke(); }
-  ctx.restore();
-};
+// 'mo_fork' = the same picture without the front wheel: the bike rests on the bare fork
+const mo = (S, x, y, k, o = {}, wheel = true) => actor(S, wheel ? 'c1' : 'mo_fork', x, y, k, o);
 const NOSE = .17;                                                 // tilt when the bare fork is on the ground
 const moDown = (S, x, y, k, o = {}) => mo(S, x, y + 3 * k, k, { ...o, rot: NOSE + (o.rot || 0) }, false);
 const moRide = {
-  id: 'mo_ride', dur: 2.9, music: 'cutscene', art: HOME_ART, ext: [...HOME_EXT, 'c1', 'st_wheel'],
+  id: 'mo_ride', dur: 2.9, music: 'cutscene', art: HOME_ART, ext: [...HOME_EXT, 'c1', 'mo_fork', 'st_wheel'],
   cues: [[.15, 'pigeon', { pitch: 16, vol: .4 }], [.62, 'pigeon', { pitch: 17, vol: .7 }], [1.05, 'pigeon', { pitch: 19 }], [1.72, S => { S.sfx('bignote'); S.sfx('pop'); S.shake(4); }], [2.05, 'whoosh'], [2.1, 'crate_shake'], [2.5, S => { S.sfx('tap'); S.shake(7); }], [2.55, 'whoosh']],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (t > 1.8 && t < 2.6 && s.a < 0) { s.a = .035; const [x] = moAt(t); S.emit('line', x + 48, FEET(S) + 20, { vx: -rand(120, 300), vy: -rand(40, 200), g: 500, s0: 1.4, s1: .4, life: .35, col: '#ffd21f' }); } },
   draw(S, t, s) {
@@ -102,7 +94,7 @@ const moRide = {
 };
 const moAt = t => [t < 1.72 ? lerp(-130, 62, seg(t, .95, 1.72)) : lerp(62, 128, out(seg(t, 1.72, 2.5))) + seg(t, 2.5, 2.9) * 24, 0];
 const moAir = {
-  id: 'mo_air', dur: 2.8, music: 'cutscene', art: [...HOME_ART, 'cs_burst'], ext: ['bg_box', 'c1', 'k2', 'k2_happy', 'bag_p1', 'fx_bill', 'st_wheel'],
+  id: 'mo_air', dur: 2.8, music: 'cutscene', art: [...HOME_ART, 'cs_burst'], ext: ['bg_box', 'mo_fork', 'k2', 'k2_happy', 'bag_p1', 'fx_bill', 'st_wheel'],
   cues: [[0, 'smooth'], [1.3, 'whoosh'], [1.62, 'sell'], [1.7, 'whoosh'], [2, 'cash_big', { vol: .6 }], [2.36, S => { S.sfx('explosion', { vol: .6 }); S.sfx('crate_shake'); S.shake(20); S.flash(.5); puffs(S, 112, FEET(S) + 20, 12, 1.5); spray(S, 112, FEET(S), 10, ['#4a4668', '#25b6e8', '#d8d4f2'], 420); }], [2.7, 'bignote']],
   draw(S, t, s) {
     const y = FEET(S), k = t / 2.3, land = t > 2.36, slow = 1 - seg(t, 2.2, 2.36);
@@ -150,7 +142,7 @@ const moTalk = {
   }
 };
 const moDeal = {
-  id: 'mo_deal', dur: 2.9, music: 'cutscene', art: ['cs_twinkle', 'cs_chips', 'cs_chip'], ext: ['st_shake', 'c1', 'st_wheel'],
+  id: 'mo_deal', dur: 2.9, music: 'cutscene', art: ['cs_twinkle', 'cs_chips', 'cs_chip'], ext: ['st_shake', 'mo_fork', 'st_wheel'],
   cues: [[.05, 'whoosh'], [.24, S => { S.sfx('buy_big'); S.sfx('sting'); S.shake(13); S.flash(.5); shine(S, 180, S.H * .46, 12, 150); }], [1.05, 'whoosh'], [1.2, 'pop'], [1.4, 'sting', { vol: .5 }], [1.75, 'harvest'], [2.05, 'harvest'], [2.35, 'harvest'], [2.62, S => { S.sfx('bignote'); S.shake(4); }]],
   tick(S, t, s) { for (const a of [1.75, 2.05, 2.35]) if (t > a && !s[a]) { s[a] = 1; spray(S, 190, S.H * .5 - 40, 5, ['#ffc21a', '#ff8a2b'], 160); } },
   draw(S, t, s) {
@@ -283,8 +275,8 @@ const fiveBeam = {
     home(S, t, { night: .66, box: false, can: false }); canAt(S, t, 40, FEET(S) - 6);
     const bx = 128, k = 1.02, shut = [2.35, 2.6, 3.05].some(a => t > a && t < a + .11); actor(S, shut ? 'jay_hide_blink' : 'jay_hide', bx, y, k, { sy: 1 + (found ? Math.sin(t * 50) * .003 : 0) });
     const cx = gone > 0 ? lerp(280, 470, gone) : lerp(470, 284, out(seg(t, 0, .85))) - lean * 6, ck = .98, away = gone > 0;
-    // torch hand is at (22,155) in his sprite
-    const hx = cx - 84 * ck, hy = y - 97 * ck;
+    // the torch's glass is at (9,144) in his sprite
+    const hx = cx - 91 * ck, hy = y - 104 * ck;
     const [tx, ty] = path(t, [[.8, 40, y - 100], [1.35, 44, y - 40], [1.9, bx - 14, y - 98], [2, bx - 12, y - 97]]);
     if (!away) walk(S, 'cop_look', cx, y + 4, ck, seg(t, 0, .85) * 4, { rot: -lean * .05 }); 
     if (!away && t > .6) torch(S, hx, hy, found ? bx - 12 : tx, found ? y - 97 : ty, found ? 62 : 50, .5 * seg(t, .6, .8));
@@ -408,8 +400,8 @@ const bird = (S, x, y, k, t, i, o = {}) => { const p = Math.max(0, Math.sin(t * 
 // ---------- PEARL: forty years ----------
 const purse = (S, x, y, k, a, t) => {                             // something in there wants out: redraw the purse area, swollen
   if (a <= 0) return; const { ctx } = S, w = Math.sin(t * 31) * a;
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(48, -8); ctx.rotate(w * .05); ctx.scale(1.03 + a * .06 + w * .05, 1.02 + a * .05 - w * .05); ctx.translate(-148, -242);
-  ctx.beginPath(); ctx.ellipse(150, 206, 50, 54, 0, 0, TAU); ctx.clip(); S.ext('c2', 100, 250, 1, { ay: 250 / 260 }); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(36, -26); ctx.rotate(w * .05); ctx.scale(1.03 + a * .06 + w * .05, 1.02 + a * .05 - w * .05); ctx.translate(-136, -224);
+  ctx.beginPath(); ctx.ellipse(136, 194, 52, 42, 0, 0, TAU); ctx.clip(); S.ext('c2', 100, 250, 1, { ay: 250 / 260 }); ctx.restore();
 };
 const pearlFeed = {
   id: 'pearl_feed', dur: 3.5, music: 'cutscene', art: PARK_ART, ext: [...PARK_EXT, 'c2', 'jay_idle', 'jay_shock'],
@@ -467,7 +459,7 @@ const pearlMove = {
 };
 
 // ---------- FLACO: the green sauce ----------
-// Flaco without his cart: top half of the sprite, an apron, and legs that really run
+// Flaco without his cart: 'flaco_top' (cut from his picture), an apron, and legs that really run
 function flacoRun(S, x, y, k, t, lean = .2) {
   const { ctx } = S, hipY = -62, ph = t * 15, bob = Math.abs(Math.sin(ph)) * 7;
   ctx.save(); ctx.translate(x, y); ctx.rotate(lean); ctx.scale(k, k); ctx.lineCap = ctx.lineJoin = 'round';
@@ -477,15 +469,14 @@ function flacoRun(S, x, y, k, t, lean = .2) {
     ctx.save(); ctx.translate(fx + 6, fy + 2); ctx.rotate(a < 0 ? .5 * lift + .2 : 0); ctx.fillStyle = '#3a3350'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(3, 0, 19, 11, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   ctx.translate(-88, -250 - bob);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(62, 150); ctx.lineTo(56, 196); ctx.quadraticCurveTo(92, 212, 126, 196); ctx.lineTo(118, 150); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.save(); ctx.beginPath(); ctx.rect(30, -20, 180, 186); ctx.moveTo(30, 166); ctx.clip(); S.ext('c3', 100, 250, 1, { ay: 250 / 260 }); ctx.restore();
-  ctx.fillStyle = '#2fae62'; ctx.beginPath(); ctx.moveTo(74, 150); ctx.lineTo(70, 200); ctx.quadraticCurveTo(92, 208, 114, 200); ctx.lineTo(108, 150); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2fae62'; ctx.fillRect(77, 140, 29, 20);
-  const sw = Math.sin(ph) * 12; for (const [w, c] of [[26, INK], [15, '#a5653c']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(56, 160); ctx.lineTo(50 + sw, 184); ctx.stroke(); }
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(74, 144); ctx.lineTo(66, 196); ctx.quadraticCurveTo(98, 212, 130, 196); ctx.lineTo(126, 144); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#12b01e'; ctx.beginPath(); ctx.moveTo(84, 146); ctx.lineTo(77, 200); ctx.quadraticCurveTo(98, 209, 120, 200); ctx.lineTo(118, 146); ctx.closePath(); ctx.fill(); ctx.stroke();
+  S.ext('flaco_top', 100, 250, 1, { ay: 250 / 260 });
   ctx.restore();
 }
 const SLOPE = .36;
 const flacoHill = {
-  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'c3', 'st_cart', 'ing_hotsauce', 'ic_star'],
+  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'flaco_top', 'st_cart', 'ing_hotsauce', 'ic_star'],
   cues: [[0, 'whoosh'], [.3, 'crate_shake'], [.5, 'pop'], [.95, S => { S.sfx('crate_shake'); S.shake(8); }], [1.3, 'whoosh'], [1.6, S => { S.sfx('crate_shake'); S.shake(8); }], [2.1, 'whoosh']],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (s.a < 0) { s.a = .07; S.emit('cs_puff_dust', 44, S.mid + 120, { vx: rand(-260, -160), vy: rand(-130, -60), s0: .14, s1: .36, life: .5, rot: rand(6) }); } },
   draw(S, t, s) {

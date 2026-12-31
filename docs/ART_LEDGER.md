@@ -14,11 +14,16 @@ Every sprite is being repainted, one step at a time. A picture is **integrated**
 - Workers must redraw, never patch rectangles by script: the pasted patches left visible seams.
 - A new body under an old outfit shows two pairs of hands. An outfit is repainted in all four bodies or not at all.
 - Do not ask for "darker" skin on an angry figure: it came back as another person. Same base tone, slightly flushed.
+- Before swapping a character, search the scenes for code that clips, erases or draws over them (a wheel cut out, a third hand, a torch beam): it is tied to the old drawing.
+- No striped trainers: three stripes look like a real brand.
 - Skin next to clothes of a similar colour needs its own tone and a crisp edge. No blurred blush.
 
 ## Jay is a paper doll (`web/js/art/jay.js`)
 All layers share his 200x260 space: body `jb_*` or outfit `jf_<fit>_<body>` < shoes < chain < held thing < head `jh_*` < face item < hat < raised hands `*_cheer_hands`. Bodies: idle, offer, cheer, down.
 Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfits, chains and shoes are drawn on the 1122x1402 body canvas (5.35, -3, 4); hats and face items on the 1400x1400 head canvas (10.7, 20.36, 4); heads on the double-size body canvas (10.7, -3, 4).
+
+## Memory
+A finished scene frees every picture it decoded itself (`release` in `cutscene.js`); what the game had decoded before stays.
 
 ## Status
 | asset | rounds | status | notes |
@@ -45,9 +50,18 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 | b7 The Judge / b7_mad | 1 / 2 | integrated | mad round 1: raised fist without a thumb |
 | b8 Crown / b8_mad | 1 | integrated | |
 | rival, rival_mad (Discount Dave) | 2 | integrated | round 1: three stripes on the shoes looked like a real brand |
+| c1 Mo, c2 Grandma Pearl, c3 Flaco, c4 Terry, c5 DJ Static, c6 Officer Dirty, c7 Chad, c8 Hustle Bot | 1 | integrated | |
+| c1_head ... c8_head (portraits) | - | integrated | layers cut from the pictures above, positions at the end of `raster.js` |
+| cop, cop_look | 1 | integrated | the torch's glass is at (9,144); the beams in five_beam and boxes start there |
+| pablo, pablo2 | 1 | integrated | both frames share one transform, so flapping does not jitter |
+| pab, pab2 (no parcel), mo2_tow (no back wheel), mo_fork (no front wheel), flaco_top (no cart) | - | integrated | cut from the approved pictures along their outlines, nothing drawn. Flaco's running legs and apron skirt on the hill are still code |
+| b4_mad skin tone | 1 | waiting | stopped by the usage limit |
+| k1 to k12, vip (calm + happy) | 0 | waiting | stopped by the usage limit before the first picture; old vectors are in the game |
+| st_pigeon, st_pigeon2, st_wheel | 0 | waiting | stopped by the usage limit; old vectors next to new Pablo and Mo's new bike |
+| st_shake, st_fists, st2_palm_*, the paws in unbox and mo_deal (close-up hands) | 0 | to do | old, or drawn in code |
 | icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
 
 ## Next
-crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
+b4_mad skin, customers k1-k12 and vip, park pigeons and wheel, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).

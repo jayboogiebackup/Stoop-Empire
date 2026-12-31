@@ -74,6 +74,7 @@ export function bitmap(id, scale = 1) {
   }).catch(e => { console.error(e.message); next.loading = true; });
   return next.canvas;
 }
+export const decoded = id => cache.has(id);
 // Frees decoded canvases that nothing on screen needs (scenes that are over). They come back on demand.
 export function release(list) { for (const id of list) if (!cache.get(id)?.loading) cache.delete(id); }
 export function preload(list, scale = 1, onProgress) {

@@ -2,20 +2,14 @@
 //
 // JAYS     mixJay('idle', 'sad')  -> id. Any body (idle offer cheer down) with any face (idle blink sell cheer shock sad smug); see art/jay.js
 //          holdJay('can', 'idle')  Jay with a thing standing on his open palm: can sprout key plug note cash none
-//          'mo2_tow'              Mo's bike with no back wheel (it hangs on a trailer)      'pab' 'pab2' 'pab_sit'  Pablo without the parcel
+//          'mo2_tow'              Mo's bike with no back wheel (it hangs on a trailer)      'pab' 'pab2'  Pablo without the parcel (all pictures, see art/raster.js)
 // DRAWING  rr(S, x, y, w, h, r, fill, lw)   poly(S, pts, fill, lw)   path2(S, d, fill, lw)   blob(S, x, y, rx, ry, fill, lw)   outlined shapes
 // BITS     puffs() spray() shine() flick() steam() bang()     particle bursts, for cues
 // SETS     room(S, F, o)   pane(S, t, x, y, w, h, o)
 import { register } from '../sprites.js';
-import { HEROES } from '../art/heroes.js';
 import { figure } from '../art/jay.js';
-import { RIVALS_ART } from '../art/rivals.js';
 import { lerp, rand, noise, INK, TAU } from '../cutscene.js';
 
-// ---------- sprite surgery ----------
-// index just past the <g> that starts at i
-const groupEnd = (svg, i) => { const re = /<g[ >]|<\/g>/g; re.lastIndex = i; let d = 0, m; while ((m = re.exec(svg))) { d += m[0] === '</g>' ? -1 : 1; if (!d) return re.lastIndex; } return svg.length; };
-const swap = (svg, open, by) => { const i = svg.indexOf(open); return i < 0 ? svg : svg.slice(0, i) + by + svg.slice(groupEnd(svg, i)); };
 export const mixJay = (body, face) => figure(body, face);
 
 const st = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -29,15 +23,6 @@ const HELD = {
 };
 register(Object.fromEntries(Object.entries(HELD).map(([k, g]) => ['held_' + k, { w: 60, h: 80, svg: `<g transform="translate(30 46)">${g}</g>` }])));
 export const holdJay = (thing, face = 'sell') => figure('offer', face, {}, { thing });
-
-// Mo's bike without its back wheel, Pablo without his parcel
-const c1 = RIVALS_ART.c1.svg, rim = c1.search(/<path d="[^"]*"[^>]*stroke-width="18"/);
-const pigeon = id => { const s = HEROES[id].svg; return { w: 120, h: 100, svg: swap(s, '<g transform="translate(59 82) rotate(-5)">', '') }; };
-export const ST2 = {
-  pab: pigeon('pablo'), pab2: pigeon('pablo2'),
-  mo2_tow: { w: 200, h: 260, svg: (() => { const all = [...c1.matchAll(/<path d="[^"]*"[^>]*stroke-width="18"/g)].map(m => m.index); return all.length < 2 ? c1 : c1.slice(0, all[0]) + c1.slice(all[1]); })() }
-};
-void rim; register(ST2);
 
 // ---------- drawing ----------
 const ink = (ctx, fill, lw) => { if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); } };

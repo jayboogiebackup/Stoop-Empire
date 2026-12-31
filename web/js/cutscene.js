@@ -5,7 +5,7 @@
 // The page must register() the art modules first; anything missing falls back or is left out.
 // Set pieces (cs_*) are rasterised into a private cache that is freed when the cutscene ends.
 import { figure, soot } from './art/jay.js';
-import { get, has, draw as drawSprite, preload, load as decode, native } from './sprites.js';
+import { get, has, draw as drawSprite, preload, load as decode, native, decoded, release } from './sprites.js';
 
 const W = 360, MIN_H = 600, MAX_W = 460, INK = '#1d1030', CREAM = '#fff3d6';
 const FONT = '"Lilita One", "Arial Black", Impact, sans-serif';
@@ -312,7 +312,7 @@ function play(container, shots, { audio, onDone, manual } = {}, rate = 1) {
     button.removeEventListener('click', onSkip);
     for (const n of SWALLOWED) root.removeEventListener(n, swallow);
     for (const a of art.values()) if (a.bmp) a.bmp.width = a.bmp.height = 0;
-    art.clear(); layouts.clear();
+    art.clear(); layouts.clear(); release(shared.filter(id => !kept.has(id)));
     root.remove();
     canvas.width = canvas.height = 0;
     S.music('none');
@@ -328,7 +328,7 @@ function play(container, shots, { audio, onDone, manual } = {}, rate = 1) {
   observer?.observe(root);
   resize();
 
-  const mine = [...new Set(shots.flatMap(s => s.art || []))], shared = [...new Set(shots.flatMap(s => s.ext || []))].filter(has);
+  const mine = [...new Set(shots.flatMap(s => s.art || []))], shared = [...new Set(shots.flatMap(s => s.ext || []))].filter(has), kept = new Set(shared.filter(decoded)); // what the game had decoded before stays decoded
   const font = document.fonts?.load ? Promise.race([document.fonts.load(`40px "Lilita One"`), new Promise(ok => setTimeout(ok, 1200))]).catch(() => {}) : null;
   const ready = Promise.race([
     Promise.all([font, preload(shared, EXT_SCALE), ...mine.map(load)]),

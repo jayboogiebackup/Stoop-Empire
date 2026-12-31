@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Adaptive launcher icon from two painted layers: icon.py fg.png bg.png [preview.png]. 432x432 each; phones show the middle 288 (round, squircle...)."""
+"""Adaptive launcher icon from two painted layers: icon.py fg.png bg.png [preview.png]. 432x432 each; phones show the middle 288 (round, squircle...).
+The two large source paintings are not in the repository: the launcher_*.png files it wrote are the masters. A new icon needs two new paintings."""
 import sys, numpy as np; from PIL import Image, ImageDraw
 fg, bg = (Image.open(f).convert('RGBA') for f in sys.argv[1:3]); D = 'android/res/mipmap-xxxhdpi/'; S = 432
 b = np.asarray(bg.convert('RGB').resize((380, 380), Image.LANCZOS)); b = Image.fromarray(np.pad(b, ((26, 26), (26, 26), (0, 0)), 'edge')) # ring clears the squircle; the outer rim is never visible

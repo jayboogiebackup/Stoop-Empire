@@ -177,7 +177,7 @@ const unbox = {
     actor(S, t > 2.2 ? mixJay('idle', 'shock') : 'jay_idle', 74, y + 52, .88);
     actor(S, 'c1', 300, y + 56, .92, { flip: true });
     // the manual, held in the hand that is not on the handlebar, the wrong way up
-    at(S, 358, y - 58, 1, Math.sin(t * 3) * .03 + .06, () => { rr(S, -88, -34, 70, 82, 3, '#d9d3ea', 4); rr(S, -92, -36, 70, 82, 3, '#fffdf4'); S.ctx.save(); S.ctx.translate(-57, 6); S.ctx.rotate(Math.PI); S.text('MANUAL', 0, -26, 15, '#e5203c', 0); rr(S, -20, -14, 40, 30, 6, '#8a90b5', 4); blob(S, -8, -2, 4, 4, '#5dff8a', 0); blob(S, 8, -2, 4, 4, '#5dff8a', 0); S.ctx.restore(); for (let i = 0; i < 3; i++) blob(S, -26, 6 + i * 12, 11, 6.5, '#7a4526', 4, .1); });
+    at(S, 358, y - 58, 1, Math.sin(t * 3) * .03 + .06, () => { rr(S, -88, -34, 70, 82, 3, '#d9d3ea', 4); rr(S, -92, -36, 70, 82, 3, '#fffdf4'); S.ctx.save(); S.ctx.translate(-57, 6); S.ctx.rotate(Math.PI); S.text('MANUAL', 0, -26, 15, '#e5203c', 0); rr(S, -20, -14, 40, 30, 6, '#8a90b5', 4); blob(S, -8, -2, 4, 4, '#5dff8a', 0); blob(S, 8, -2, 4, 4, '#5dff8a', 0); S.ctx.restore(); for (let i = 0; i < 3; i++) blob(S, -26, 6 + i * 12, 11, 6.5, '#a9643c', 4, .1); });
   },
   over(S, t, s) { const y = FEET(S); say(S, 'Step one: do not panic.', ...s.V(300, y - 172), t - .25, { hold: 1.2, max: 180, dy: -92, dx: -40 }); say(S, "It's upside down.", ...s.V(54, y - 168), t - 1.6, { dy: -110, dx: 60 }); }
 };
@@ -286,12 +286,9 @@ const court = {
     for (const d of [-1, 1]) at(S, d < 0 ? -60 : 420, y + 20, [d < 0 ? 1 : -1, 1], 0, c => { c.rotate(sag * .0042); rr(S, 0, 0, 240, 30, 0, '#9aa0c0', 6); c.fillStyle = '#7a80a6'; c.fillRect(3, 18, 234, 9); });
     if (hit2 > 0) { path2At3(S, 180, y + 20 + sag, sag); }
     const raise = a => { const k = t - a; return k < -.5 || k > 0 ? 0 : k < -.12 ? io(seg(k, -.5, -.18)) : 1 - inn(seg(k, -.12, 0)); }, b = Math.max(raise(1), raise(4.8)), jx = 248, dy = sag * .7;
-    actor(S, 'b7', jx, y - 26 + dy, 1, { rot: (1 - b) * -.03 + b * .02, sy: 1 + b * .02 });
+    actor(S, 'b7', jx, y - 26 + dy - b * 34, 1, { rot: (1 - b) * -.03 + b * .09, sy: 1 + b * .03 }); // he rises, and comes down with the big gavel and everything else
     // bench: a desk with a flag of paper
     rr(S, 164, y - 108 + dy, 172, 128, 3, '#8b4d30'); rr(S, 178, y - 86 + dy, 144, 90, 3, '#a8623c', 4); rr(S, 152, y - 124 + dy, 196, 18, 4, '#c9803f'); path2(S, `M250 ${y - 72 + dy} v46 M230 ${y - 60 + dy} h40 M230 ${y - 60 + dy} l-10 20 h20 Z M270 ${y - 60 + dy} l-10 20 h20 Z`, null, 4, '#ffc21a');
-    // a hammer, an arm to go with it, and no hesitation
-    const hx = lerp(228, 192, b), hy = lerp(y - 144, y - 196, b) + dy; cord(S, [[jx - 24, y - 140 + dy], [lerp(jx - 12, jx - 66, b), lerp(y - 128, y - 150, b) + dy, hx + 4, hy + 4]], 20, '#4a2f8a', 9);
-    at(S, hx, hy, 1, b * 1.15, () => { cord(S, [[14, 0], [-40, 0]], 9, '#c9803f', 8); rr(S, -62, -20, 36, 40, 5, '#a35f2c'); rr(S, -66, -15, 8, 30, 2, '#ffc21a', 4); blob(S, 0, 0, 13, 12, '#f2c3a0', 5); });
     actor(S, t > 1 && t < 2.4 || hit2 > 0 ? mixJay('idle', 'shock') : 'jay_idle', 74, y + 22 + sag * .6 - (hit2 > 0 ? Math.abs(boing(hit2, 40, 1.7, 4)) : 0) - Math.abs(boing(t - 1, 16, 1.7, 5)), .96);
     S.parts(0);
   },
