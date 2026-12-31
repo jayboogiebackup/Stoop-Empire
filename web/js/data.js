@@ -1,9 +1,11 @@
 // All tunable content lives here. No logic.
-// Try-outs the owner has not signed off yet. All off in the shipped game.
-export const FLAGS = {
-  earlyPablo: false // the pigeon shows up from block 4 (about minute 4) instead of the park bench, and catching him while a bonus or FEVER runs makes it last longer
-};
-export const PABLO = { block: 4, combo: 8 }; // for earlyPablo: first block he visits, seconds a combo adds
+// Try-outs the owner has not signed off yet go here, all off in the shipped game.
+export const FLAGS = {};
+export const PABLO = { first: 90, combo: 8 }; // seconds from his feature opening to the first visit; seconds a catch adds to every bonus already running
+// Crank the lamp: a hotbar plant with a lamp (from level `lv`) can be pushed to `mult` times its own speed. Heat fills in `heat` seconds, then it POPS
+// and that plant stands in the dark for `dark` seconds. Switched off in time it needs `cool` seconds before the next go (less after a very short one),
+// so staying on longer pays. `police` = 5-0 heat a pop adds. `full` = share of the stash at which there is no point in burning it.
+export const LAMP = { lv: 20, mult: 3, heat: 20, cool: 11, warn: .68, dark: 60, police: .25, full: .97 };
 export const PRODUCTS = [
   // id, name, base cost, cost growth, grow seconds, units per level, unit value, flavour
   { id:'p1', name:'Ditch Weed',    pot:'Tin Can',        cost:25, growth:1.22, time:4,  units:5, value:1,     color:'#7bbf3a', blurb:'Tastes like a lawnmower.' },
@@ -83,6 +85,8 @@ export const UPGRADES = [
   { id:'u_x3', icon:'ic_crit', name:'Hypnosis Watch',   text:'+7% BIG SALE chance',             cost:3.6e12, need:['jay',0,90],  fx:{ crit:.07 } },
   { id:'u_t4', icon:'ic_tap',  name:'Clone Jay',        text:'Tap sells x4',                    cost:1.8e14,  need:['jay',0,110], fx:{ tap:4 } },
   { id:'u_s3', icon:'ic_auto', name:'Hive Mind',        text:'Taps also sell 15% of crew speed',cost:1.8e16,  need:['jay',0,140], fx:{ share:.15 } },
+  { id:'u_k1', icon:'mod_cooler', name:'Ice Pack',      text:'Lamps cool down twice as fast',   cost:3e5,   need:['cranks',0,3],  fx:{ lampCool:.5 } },
+  { id:'u_k2', icon:'mod_over',   name:'Overclocker',   text:'Cranked lamps grow x4, not x3',   cost:1.2e7, need:['cranks',0,10], fx:{ lampMult:1 } },
   ...PRODUCTS.map((_, i) => potUp(i, 20, 0)), ...PRODUCTS.map((_, i) => potUp(i, 60, 1)),
   ...CREW.map((_, i) => crewUp(i, 20, 0)), ...CREW.map((_, i) => crewUp(i, 60, 1))
 ];
@@ -197,6 +201,7 @@ export const FEATURES = [
   { id:'blocks',   need:['block',2],     say:['A NEW BLOCK', 'Ten happy customers clears a block.'],       icon:'ic_empire' },
   { id:'crew',     need:['block',3],     say:['MO WANTS IN', 'Hire help. They sell while you do nothing.'], icon:'c1_head' },
   { id:'hype',     need:['block',4],     say:['HYPE', 'Tap fast to fill it. Fill it for FEVER.'],          icon:'ic_hype' },
+  { id:'pigeon',   need:['block',4] },
   { id:'rig',      need:['harvests',60], say:['A DRIP BOTTLE', 'The can picks itself. Slowly. You are still faster.'], icon:'ic_bottle' },
   { id:'boss',     need:['block',5] },
   { id:'seeds',    need:['block',6],     say:['BETTER SEEDS', 'A second pot. Better product. Two plants on the bar.'], icon:'bag_p2' },
@@ -206,7 +211,7 @@ export const FEATURES = [
   { id:'ups',      need:['block',10],     say:['TRICKS OF THE TRADE', 'One-off upgrades that change everything.'], icon:'ic_up' },
   { id:'home',     need:['block',11],    say:['GET OUT OF THE BOX', 'There is a bench in the park with your name on it.'], icon:'ic_hideout' },
   { id:'map',      need:['hideout',1],   say:['THE MAP', 'See how far you came. Your corners pay you there.'], icon:'ic_empire' },
-  { id:'pigeon',   need:['hideout',1] },
+  { id:'crank',    need:['block',12], and:['lamps',1], say:['CRANK THE LAMP', 'Tap a lamp: x3 growth. Tap it again before it pops!'], icon:'ic_lamp' },
   { id:'drip',     need:['block',14],    say:['DRIP', 'Open crates. Wear nonsense. Get stronger.'],        icon:'ic_drip' },
   { id:'room',     need:['pot2',1],      say:['THE GROW ROOM', 'Swipe the list down to see every plant.'], icon:'ic_grow' },
   { id:'trophies', need:['block',16],    say:['TROPHIES', 'Bragging rights that raise your prices.'],      icon:'ic_trophy' },

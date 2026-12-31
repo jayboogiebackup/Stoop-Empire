@@ -19,6 +19,10 @@
 //   Pots:    tapPot(i) -> 'plant' | 'grow' | 'harvest' | 'full' | 'slow' | null. Only the two hotbar pots (s.hot) can be
 //            tap-grown; the rest of the grow room can be planted and harvested but returns 'slow' while growing.
 //            isHot(i) setHot(slot 0|1, i)
+//   Lamps:   crank(i) -> 'on' | 'off' | 'cooling' | 'dark' | 'full' | 'busy' | null. Hotbar plants with a lamp only (data LAMP). lamp(i) -> { on, heat 0..1, warn, left, cool 0..1, dark } or null
+//            events lampon, lampoff { i, why, heat }, lampwarn, lamppop, lampfix. coolLamps() switches all off safely: call it when the player cannot see or reach them
+//            (background, scene, modal). g.hold = true freezes heat and bonus while something small is in the way. A boss, a cop or a full stash switch lamps off here.
+//            boost(i) = growth right now against normal (0 in the dark), prodNow() = prodRate with it. prodRate, idleIncome, flow and offline never count a cranked lamp.
 //   Buying:  cost(kind,i,n) maxBuy(kind,i) buy(kind,i,n)   kind: jay pot rig crew auto up hideout lab
 //            rig = the next helper on pot i (data RIGS): it tends itself at tended(i) of full speed. helperOffer() -> { kind: 'rig'|'auto', i, cost, def } or null
 //   Lab:     cook(product, [ing...], quality 0..1)   previewMix(product, ings)
@@ -31,8 +35,8 @@
 import * as D from './data.js';
 
 export const EVENTS = ['sell','crewsell','customer','served','block','bossready','bossintro','boss','bossmove','bosscounter','bosshit','bossrage','bosswin','bosslose','rematchready','stockout','full',
-  'grow','slow','hot','plant','ripe','harvest','buy','milestone','unlock','fever','feverend','cop','copend','busted','smooth','pigeon','pigeongone','pigeonbuff',
-  'skill','skillend','feature','story','corner','order','orderdone','ordergone','news','dump','mix','crate','gear','quest','questclaim','achieve','daily','prestige','cash','tooth','buffend'];
+  'grow','slow','indark','hot','plant','ripe','harvest','buy','milestone','unlock','fever','feverend','cop','copend','busted','smooth','pigeon','pigeongone','pigeonbuff',
+  'lampon','lampoff','lampwarn','lamppop','lampfix','skill','skillend','feature','story','corner','order','orderdone','ordergone','news','dump','mix','crate','gear','quest','questclaim','achieve','daily','prestige','cash','tooth','buffend'];
 
 export const VERSION = 3;
 export const BLOCK_SIZE = 10;
@@ -57,7 +61,7 @@ export function freshRun(perks = {}) {
   const start = 1 + 4 * (perks.shortcut || 0);
   return {
     cash: perks.trust ? 200 * 25 ** perks.trust : 0, runEarned: 0, block: start, served: 0,
-    jay: 1, pots: Array.from({ length: N }, (_, i) => ({ lv: i ? 0 : 1, auto: i < (perks.auto || 0), rig: 0, on: false, t: 0 })),
+    jay: 1, pots: Array.from({ length: N }, (_, i) => ({ lv: i ? 0 : 1, auto: i < (perks.auto || 0), rig: 0, on: false, t: 0, crank: false, heat: 0, cool: 0, dark: 0 })),
     hot: [0, 1], crew: Array(N).fill(0), stock: Array(N).fill(0), ups: [], hideout: 0,
     cust: null, line: [], corners: {}, boss: null, rematch: 0, losses: 0, hype: 0, fever: 0, heat: 0, cop: null, hidden: false,
     skills: {}, buffs: [], mix: Array(N).fill(null), lab: 1, peak: 0
@@ -70,7 +74,7 @@ function freshState(now) {
     market: D.PRODUCTS.map(() => ({ m: .8, base: .8, until: 0, hist: [] })),
     open: [], seen: [], orders: [], orderAt: 0, cities: [], found: [], secrets: [], gear: {}, equip: {}, crates: { common: 0, rare: 0, epic: 0, legend: 0 },
     quest: 0, side: null, ach: {}, daily: { day: 0, streak: 0 }, cred: 0, credTotal: 0, perks: {},
-    stats: { taps: 0, served: 0, harvests: 0, planted: 0, bosses: 0, crits: 0, fevers: 0, pigeons: 0, smooth: 0, busted: 0, dumps: 0, cooks: 0, prestiges: 0, corners: 0, orders: 0, bestBlock: 1, bestHideout: 0, playtime: 0 },
+    stats: { taps: 0, served: 0, harvests: 0, planted: 0, bosses: 0, crits: 0, fevers: 0, pigeons: 0, smooth: 0, busted: 0, dumps: 0, cooks: 0, cranks: 0, pops: 0, prestiges: 0, corners: 0, orders: 0, bestBlock: 1, bestHideout: 0, playtime: 0 },
     settings: { sound: true, music: true, haptics: true, autoBoss: false, buyN: 1 }
   };
 }
@@ -93,7 +97,7 @@ export function sanitize(raw, now) {
   };
   const s = merge(base, raw);
   const int = (x, hi = 1e6) => clamp(Math.floor(finite(x) ? x : 0), 0, hi);
-  s.pots = base.pots.map((d, i) => { const p = s.pots[i] || d; return { lv: Math.max(d.lv, int(p.lv, 1e5)), auto: !!p.auto, rig: int(p.rig, D.RIGS.length), on: !!p.on, t: finite(p.t) ? p.t : 0 }; });
+  s.pots = base.pots.map((d, i) => { const p = s.pots[i] || d; return { lv: Math.max(d.lv, int(p.lv, 1e5)), auto: !!p.auto, rig: int(p.rig, D.RIGS.length), on: !!p.on, t: finite(p.t) ? p.t : 0, crank: false, heat: 0, cool: finite(p.cool) ? Math.min(p.cool, D.LAMP.cool) : 0, dark: finite(p.dark) ? Math.min(p.dark, D.LAMP.dark) : 0 }; }); // a lamp never comes back lit
   s.hot = [0, 1].map(k => int(s.hot[k] ?? k, N - 1)); if (s.hot[0] === s.hot[1]) s.hot = [0, 1];
   s.crew = base.crew.map((_, i) => int(s.crew[i], 1e5));
   s.stock = base.stock.map((_, i) => finite(s.stock[i]) ? s.stock[i] : 0);
@@ -127,12 +131,12 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   const perk = id => s.perks[id] || 0;
   function recompute() {
     const m = { tap: 1.5 ** perk('mouth'), share: 0, crit: T.critBase, critMult: T.critMult, hype: 1, feverTime: T.feverTime, pot: Array(N).fill(1), crewM: Array(N).fill(1),
-      crew: 1.35 ** perk('loyal'), yield: 1.35 ** perk('thumb'), price: 1, grow: 1, stash: 1 + .4 * perk('pockets'), tips: 1, fever: 1, boss: 1, cool: 1 };
+      crew: 1.35 ** perk('loyal'), yield: 1.35 ** perk('thumb'), price: 1, grow: 1, stash: 1 + .4 * perk('pockets'), tips: 1, fever: 1, boss: 1, cool: 1, lampMult: D.LAMP.mult, lampCool: 1 };
     for (const id of s.ups) {
       const f = D.UPGRADES.find(u => u.id === id).fx;
       if (f.pot != null) m.pot[f.pot] *= f.mult; else if (f.crew != null) m.crewM[f.crew] *= f.mult;
       if (f.tap) m.tap *= f.tap; if (f.crit) m.crit += f.crit; if (f.critMult) m.critMult += f.critMult;
-      if (f.hype) m.hype += f.hype; if (f.feverTime) m.feverTime += f.feverTime; if (f.share) m.share += f.share;
+      if (f.hype) m.hype += f.hype; if (f.feverTime) m.feverTime += f.feverTime; if (f.share) m.share += f.share; if (f.lampMult) m.lampMult += f.lampMult; if (f.lampCool) m.lampCool *= f.lampCool;
     }
     for (const id of Object.values(s.equip)) {
       const it = D.GEAR.find(x => x.id === id), v = it.val * gearLevel(id);
@@ -201,16 +205,16 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   };
   // 1.0 = should just about win at the speed this player really taps (s.tps is measured).
   g.readiness = () => {
-    const b = g.bossInfo(), power = (g.crewRate() + s.tps * g.tapPower()) * g.bossMult(), supply = (g.units() + g.prodRate() * b.time * .8) * g.bossMult();
+    const b = g.bossInfo(), power = (g.crewRate() + s.tps * g.tapPower()) * g.bossMult(), supply = (g.units() + (g.prodRate() - darkRate(b.time)) * b.time * .8) * g.bossMult();
     return { power: power * b.time / b.need, supply: supply / b.need, ratio: Math.min(power * b.time, supply) / b.need };
   };
   // ---- opening up the game ------------------------------------------------------------------------
   let featAt = 0;
   g.has = id => s.open.includes(id);
-  const met = f => g.value(f.need[0]) >= f.need[1] || f.id === 'pigeon' && D.FLAGS.earlyPablo && s.stats.bestBlock >= D.PABLO.block;
+  const met = f => g.value(f.need[0]) >= f.need[1] && (!f.and || g.value(f.and[0]) >= f.and[1]);
   function featureTick() {
     if (s.boss || s.clock < featAt) return; const f = D.FEATURES.find(x => !s.open.includes(x.id) && met(x)); if (!f) return;
-    s.open.push(f.id); featAt = s.clock + (f.say ? T.featureGap : 0); if (f.id === 'phone') s.orderAt = s.clock + 20; if (f.id === 'pigeon') s.pigeonAt = s.clock + 45; emit('feature', { f });
+    s.open.push(f.id); featAt = s.clock + (f.say ? T.featureGap : 0); if (f.id === 'phone') s.orderAt = s.clock + 20; if (f.id === 'pigeon') s.pigeonAt = s.clock + D.PABLO.first; emit('feature', { f });
   }
   g.storyReady = () => s.boss || s.cop || s.fever > 0 ? null : D.STORY.find(x => x.id !== 'intro' && !s.seen.includes(x.id) && met(x))?.id || null;
   g.storySeen = id => { if (!s.seen.includes(id)) s.seen.push(id); storyFlag = ''; };
@@ -406,7 +410,8 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     s.pigeonGone = 0; schedulePigeon(); s.stats.pigeons++;
     let r = rng() * D.PIGEON_BUFFS.reduce((a, b) => a + b.weight, 0), b = D.PIGEON_BUFFS.find(x => (r -= x.weight) < 0) || D.PIGEON_BUFFS[0], cash = 0;
     if (s.stats.pigeons === 1) b = D.PIGEON_BUFFS[1];
-    let combo = false; if (D.FLAGS.earlyPablo) { if (b.id === 'tooth' && !g.has('drip')) b = D.PIGEON_BUFFS[0]; if (s.buffs.length || s.fever > 0) { combo = true; for (const x of s.buffs) { x.until += D.PABLO.combo; x.dur += D.PABLO.combo; } if (s.fever > 0) s.fever = Math.min(M.feverTime, s.fever + D.PABLO.combo); } }
+    if (b.id === 'tooth' && !g.has('drip')) b = D.PIGEON_BUFFS[0]; // teeth mean nothing yet
+    const combo = s.buffs.length > 0 || s.fever > 0; if (combo) { for (const x of s.buffs) { x.until += D.PABLO.combo; x.dur += D.PABLO.combo; } if (s.fever > 0) s.fever = Math.min(M.feverTime, s.fever + D.PABLO.combo); }
     if (b.id === 'rich') { cash = g.flow() * (40 + rng() * 80) + 20; earn(cash, 'gift', 'pigeon'); }
     else if (b.id === 'tooth') teeth(1 + Math.floor(rng() * 3));
     else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur + (combo ? D.PABLO.combo : 0));
@@ -434,14 +439,40 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     const dur = D.PRODUCTS[i].time;
     if (p.t >= dur) { if (harvest(i, true)) return 'harvest'; emit('full', { i }); return 'full'; }
     if (!g.isHot(i)) { emit('slow', { i }); return 'slow'; }
+    if (p.dark > 0) { emit('indark', { i }); return 'dark'; }
     p.t += Math.max(.25, dur * .05); emit('grow', { i });
     if (p.t >= dur) { p.t = dur; emit('ripe', { i }); }
     return 'grow';
   };
+  // ---- lamps -------------------------------------------------------------------------------------
+  g.hold = false;
+  const hasLamp = i => g.has('crank') && s.pots[i]?.lv >= D.LAMP.lv && g.isHot(i) && i < g.potSlots(), brim = i => s.stock[i] >= g.stashCap(i) * D.LAMP.full;
+  const coolTime = () => D.LAMP.cool * M.lampCool, darkRate = t => s.pots.reduce((a, p, i) => a + (p.lv && p.dark > 0 ? g.potYield(i) / g.potTime(i) * Math.min(1, p.dark / t) : 0), 0);
+  g.lamp = i => { if (!hasLamp(i)) return null; const p = s.pots[i]; return { on: p.crank, heat: p.heat, warn: p.crank && p.heat >= D.LAMP.warn, left: p.crank ? (1 - p.heat) * D.LAMP.heat : 0, cool: clamp(p.cool / coolTime(), 0, 1), dark: p.dark, mult: M.lampMult }; };
+  // The bonus is added to other growth bonuses, not multiplied with them: x3 of the plant's own speed, whatever else is running.
+  const lampSpeed = () => (M.lampMult - 1) * M.grow, lit = p => p.crank && !g.hold;
+  g.boost = i => { const p = s.pots[i]; return p.dark > 0 ? 0 : lit(p) ? 1 + lampSpeed() / g.growSpeed() : 1; };
+  g.prodNow = () => s.pots.reduce((a, p, i) => a + (p.lv ? g.potYield(i) / g.potTime(i) * g.boost(i) : 0), 0);
+  function lampOff(i, why) { const p = s.pots[i]; if (!p.crank) return; const heat = p.heat; p.cool = Math.min(coolTime(), 1 + 3 * heat * D.LAMP.heat); p.crank = false; p.heat = 0; emit('lampoff', { i, why, heat }); }
+  g.coolLamps = (why = 'away') => { for (let i = 0; i < N; i++) lampOff(i, why); };
+  g.crank = i => {
+    if (!hasLamp(i)) return null; const p = s.pots[i]; if (p.crank) { lampOff(i, 'tap'); return 'off'; }
+    if (s.boss || s.cop) return 'busy'; if (p.dark > 0) return 'dark'; if (p.cool > 0) return 'cooling'; if (brim(i)) return 'full';
+    p.crank = true; p.heat = 0; p.on = true; s.stats.cranks++; emit('lampon', { i }); return 'on';
+  };
+  function lampTick(i, dt) {
+    const p = s.pots[i]; if (p.dark > 0) { p.dark = Math.max(0, p.dark - dt); if (!p.dark) emit('lampfix', { i }); return; }
+    if (p.cool > 0) p.cool = Math.max(0, p.cool - dt); if (!p.crank) return;
+    if (!hasLamp(i)) return lampOff(i, 'moved'); if (s.boss) return lampOff(i, 'boss'); if (s.cop) return lampOff(i, 'cop'); if (brim(i)) return lampOff(i, 'full');
+    if (g.hold) { if (p.heat >= D.LAMP.warn) lampOff(i, 'away'); return; } // never comes back from a card with half a second to go
+    if (!g.tended(i) && p.t >= D.PRODUCTS[i].time) return; // ripe and waiting for a hand: nothing grows, nothing heats up
+    const was = p.heat; p.heat += dt / D.LAMP.heat; if (was < D.LAMP.warn && p.heat >= D.LAMP.warn) emit('lampwarn', { i });
+    if (p.heat >= 1) { p.crank = false; p.heat = 0; p.cool = 0; p.dark = D.LAMP.dark; s.stats.pops++; if (g.has('cops')) s.heat = Math.min(1, s.heat + D.LAMP.police * M.cool); emit('lamppop', { i }); }
+  }
   function potTick(dt) {
-    const speed = g.growSpeed();
+    const base = g.growSpeed();
     for (let i = 0; i < Math.min(N, g.potSlots()); i++) {
-      const p = s.pots[i]; if (!p.lv) continue; const rate = g.tended(i); if (!p.on) { if (!rate) continue; p.on = true; }
+      const p = s.pots[i]; if (!p.lv) continue; lampTick(i, dt); if (p.dark > 0) continue; const rate = g.tended(i), speed = base + (lit(p) ? lampSpeed() : 0); if (!p.on) { if (!rate) continue; p.on = true; }
       const dur = D.PRODUCTS[i].time, was = p.t; if (was < dur || rate) p.t += dt * speed;
       if (p.t >= dur) {
         if (p.auto) { const n = Math.floor(p.t / dur); if (harvest(i, false)) { if (n > 1) s.stock[i] = Math.min(g.stashCap(i), s.stock[i] + g.potYield(i) * (n - 1)); } else p.t = dur; }
@@ -468,7 +499,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     return n;
   };
   g.crewVisible = i => s.crew[i] > 0 || (g.has('crew') && s.stats.bestBlock >= D.CREW[i].block);
-  g.upVisible = u => { if (!g.has('ups') || s.ups.includes(u.id)) return false; const [k, i, lv] = u.need; return (k === 'jay' ? s.jay : k === 'pot' ? s.pots[i].lv : s.crew[i]) >= lv; };
+  g.upVisible = u => { if (!g.has('ups') || s.ups.includes(u.id)) return false; const [k, i, lv] = u.need; return (k === 'cranks' ? s.stats.cranks : k === 'jay' ? s.jay : k === 'pot' ? s.pots[i].lv : s.crew[i]) >= lv; };
   g.upgrades = () => D.UPGRADES.filter(g.upVisible).sort((a, b) => a.cost - b.cost);
   g.canBuy = (kind, i = 0, n = 1) => {
     if (n < 1 || s.cash < g.cost(kind, i, n)) return false;
@@ -588,7 +619,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     if (k in s.stats && k !== 'bestBlock') return s.stats[k];
     if (k === 'block' || k === 'bestBlock') return s.stats.bestBlock; if (k === 'hideout') return s.stats.bestHideout; if (k === 'jay') return s.jay;
     if (k.startsWith('pot')) return s.pots[+k.slice(3)].lv; if (k === 'crewKinds') return s.crew.filter(Boolean).length;
-    if (k.startsWith('crew')) return s.crew[+k.slice(4)]; if (k === 'autos') return s.pots.filter(p => p.auto).length;
+    if (k.startsWith('crew')) return s.crew[+k.slice(4)]; if (k === 'autos') return s.pots.filter(p => p.auto).length; if (k === 'lamps') return s.hot.filter(i => s.pots[i].lv >= D.LAMP.lv).length;
     if (k === 'mixes') return s.found.length; if (k === 'secrets') return s.secrets.length; if (k === 'gearKinds') return Object.keys(s.gear).length; if (k === 'lifetime') return s.lifetime;
     return 0;
   };
@@ -659,7 +690,7 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
   g.offlineHours = () => T.offlineHours + 2 * perk('night'); g.offlineRate = () => T.offlineRate + .1 * perk('night');
   g.offlineFor = sec => { const t = clamp(sec, 0, g.offlineHours() * 3600); return { seconds: sec, counted: t, cash: g.idleIncome() * t * g.offlineRate() }; };
   g.applyOffline = sec => {
-    if (!(sec > 60)) return null; const o = g.offlineFor(sec); s.clock += sec;
+    if (!(sec > 60)) return null; const o = g.offlineFor(sec); s.clock += sec; g.coolLamps(); for (const p of s.pots) { p.cool = 0; p.dark = 0; }
     s.pots.forEach((p, i) => { if (p.lv && p.on && i < g.potSlots()) p.t = D.PRODUCTS[i].time; if (p.lv && g.tended(i) && g.crewRate() < g.prodRate(true)) s.stock[i] = Math.max(s.stock[i], g.stashCap(i) * .9); });
     schedulePigeon(); g.offline = o.cash > 0 ? o : null; return g.offline;
   };

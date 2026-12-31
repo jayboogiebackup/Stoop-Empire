@@ -98,7 +98,7 @@ test('daily reward: once a day, streak loops, gap resets', () => {
 });
 test('content tables are consistent', () => {
   for (const list of [D.PRODUCTS, D.CREW, D.UPGRADES, D.GEAR, D.PERKS, D.INGREDIENTS, D.RECIPES, D.HIDEOUTS]) assert.equal(new Set(list.map(x => x.id)).size, list.length);
-  for (const u of D.UPGRADES) assert.ok(u.name && u.cost > 0 && ['jay', 'pot', 'crew'].includes(u.need[0]), u.id); for (const c of Object.values(D.CRATES)) assert.ok(Math.abs(Object.values(c.odds).reduce((a, b) => a + b) - 1) < 1e-9); for (const [s] of D.SLOTS) assert.equal(D.GEAR.filter(g => g.slot === s).length, 5);
+  for (const u of D.UPGRADES) assert.ok(u.name && u.cost > 0 && ['jay', 'pot', 'crew', 'cranks'].includes(u.need[0]), u.id); for (const c of Object.values(D.CRATES)) assert.ok(Math.abs(Object.values(c.odds).reduce((a, b) => a + b) - 1) < 1e-9); for (const [s] of D.SLOTS) assert.equal(D.GEAR.filter(g => g.slot === s).length, 5);
 });
 test('number formatting', () => {
   assert.deepEqual([0, 5, 9.5, 999, 1000, 1234, 12345, 999999, 1e6, 1.5e12, 1e15, 1e18, 1e93].map(n => fmt(n)), ['0', '5', '9.5', '999', '1.00K', '1.23K', '12.3K', '1.00M', '1.00M', '1.50T', '1.00aa', '1.00ab', '1.00ba']);
@@ -139,20 +139,56 @@ test('saves from before the helpers load, keep their growers and get no card for
   const o = JSON.parse(rich(make()).serialize()); o.pots.forEach(p => delete p.rig); o.open = o.open.filter(x => x !== 'rig'); o.pots[0].auto = true; o.block = 23; o.stats.bestBlock = 23; const g = fresh(JSON.stringify(o)), cards = []; g.on('feature', e => cards.push(e.f.id)); run(g, 20);
   assert.ok(g.s.pots[0].auto && g.has('rig')); assert.deepEqual(g.s.pots.map(p => p.rig), Array(8).fill(0)); assert.ok(!cards.includes('rig')); for (const bad of [-1, 99, 'x', null]) { o.pots[0].rig = bad; const r = fresh(JSON.stringify(o)).s.pots[0].rig; assert.ok(r >= 0 && r <= D.RIGS.length); }
 });
-test('try-out flags ship switched off; early Pablo visits before the first boss, pays no teeth yet and chains bonuses', () => {
+test('Pablo visits before the first boss, pays no teeth yet and chains bonuses; try-out flags ship off', () => {
   for (const k in D.FLAGS) assert.equal(D.FLAGS[k], false, k);
-  const early = () => { const g = fresh(); g.s.stats.harvests = 1; g.s.stats.served = 30; g.s.lifetime = 1; g.s.block = 4; g.s.stats.bestBlock = 4; let n = 0; g.on('pigeon', () => n++); run(g, 120); return [g, n]; };
-  assert.equal(early()[1], 0); D.FLAGS.earlyPablo = true;
-  try {
-    const [g, n] = early(); assert.ok(n >= 1 && g.has('pigeon')); const kinds = new Set(); for (let i = 0; i < 80; i++) { g.s.pigeonGone = g.s.clock + 9; kinds.add(g.pigeonTap().id); g.s.buffs = []; } assert.ok(!kinds.has('tooth') && kinds.size >= 3, [...kinds].join());
-    g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; let combo; g.on('pigeonbuff', p => { combo = p.combo; }); g.s.pigeonGone = g.s.clock + 9; g.pigeonTap(); assert.ok(combo); assert.ok(Math.abs(g.s.buffs.find(b => b.id === 'x').until - g.s.clock - 10 - D.PABLO.combo) < 1e-6);
-  } finally { D.FLAGS.earlyPablo = false; }
+  const g = fresh(); g.s.stats.harvests = 1; g.s.stats.served = 30; g.s.lifetime = 1; g.s.block = 3; g.s.stats.bestBlock = 3; let n = 0; g.on('pigeon', () => n++); run(g, 60); assert.ok(!n && !g.has('pigeon')); g.s.block = 4; g.s.stats.bestBlock = 4; run(g, 120); assert.ok(n >= 1 && g.has('pigeon'));
+  const kinds = new Set(); for (let i = 0; i < 80; i++) { g.s.pigeonGone = g.s.clock + 9; kinds.add(g.pigeonTap().id); g.s.buffs = []; } assert.ok(!kinds.has('tooth') && kinds.size >= 3, [...kinds].join());
+  g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; let combo; g.on('pigeonbuff', p => { combo = p.combo; }); g.s.pigeonGone = g.s.clock + 9; g.pigeonTap(); assert.ok(combo); assert.ok(Math.abs(g.s.buffs.find(b => b.id === 'x').until - g.s.clock - 10 - D.PABLO.combo) < 1e-6);
 });
-test('early Pablo: catching the same bonus twice still adds the combo seconds', () => {
-  D.FLAGS.earlyPablo = true;
-  try {
-    const g = fresh(), long = D.PIGEON_BUFFS.filter(b => b.dur); g.s.stats.pigeons = 5; let hit = 0;
-    for (let i = 0; i < 60; i++) { g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; g.s.pigeonGone = g.s.clock + 9; const b = g.pigeonTap(), def = long.find(d => d.id === b.id); if (!def) continue; hit++; assert.ok(Math.abs(g.s.buffs.find(q => q.id === b.id).until - g.s.clock - def.dur - D.PABLO.combo) < 1e-6, b.id); }
-    assert.ok(hit > 10);
-  } finally { D.FLAGS.earlyPablo = false; }
+test('Pablo: catching the same bonus twice still adds the combo seconds', () => {
+  const g = fresh(), long = D.PIGEON_BUFFS.filter(b => b.dur); g.s.stats.pigeons = 5; let hit = 0;
+  for (let i = 0; i < 60; i++) { g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; g.s.pigeonGone = g.s.clock + 9; const b = g.pigeonTap(), def = long.find(d => d.id === b.id); if (!def) continue; hit++; assert.ok(Math.abs(g.s.buffs.find(q => q.id === b.id).until - g.s.clock - def.dur - D.PABLO.combo) < 1e-6, b.id); }
+  assert.ok(hit > 10);
+});
+// ---- lamps -----
+const L = D.LAMP, lampGame = () => { const g = make(); g.s.pots[0].lv = 25; g.s.pots[0].on = true; g.s.pots[0].auto = true; g.s.jay = 20; g.s.crew[0] = 60; g.s.pigeonAt = 1e9; g.s.marketAt = 1e9; g.s.orderAt = 1e9; g.s.block = 3; g.s.stats.bestBlock = 13; g.debug.recompute(); return g; };
+test('lamp: only a hotbar plant with a lamp, only once the feature is open', () => {
+  const g = lampGame(); g.s.pots[0].lv = L.lv - 1; assert.equal(g.crank(0), null); assert.equal(g.lamp(0), null); g.s.pots[0].lv = L.lv; g.s.hot = [1, 2]; assert.equal(g.crank(0), null); g.s.hot = [0, 1]; g.s.open = g.s.open.filter(x => x !== 'crank'); assert.equal(g.crank(0), null); g.s.open.push('crank'); for (const i of [-1, 9, undefined]) assert.equal(g.crank(i), null); assert.equal(g.crank(0), 'on');
+});
+test('lamp: x3 of the plant\'s own speed while lit, added to other bonuses, and switching off in time is safe', () => {
+  const grown = (crank, buff) => { const g = lampGame(); g.s.crew[0] = 1e4; g.debug.recompute(); if (buff) g.s.buffs = [{ id: 'grow', grow: 8, dur: 60, until: g.s.clock + 60 }]; if (crank) assert.equal(g.crank(0), 'on'); const h = g.s.stats.harvests; let units = 0; g.on('harvest', e => { units += e.units; }); run(g, 12); if (crank) { assert.equal(g.crank(0), 'off'); assert.ok(g.lamp(0).cool > .99); } return units; };
+  assert.ok(Math.abs(grown(1) / grown(0) - 3) < .35, grown(1) / grown(0)); const k = grown(1, 1) / grown(0, 1); assert.ok(k < 1.5, 'with Pablo x8: ' + k);
+  const g = lampGame(); g.crank(0); run(g, 10); g.crank(0); assert.equal(g.crank(0), 'cooling'); assert.equal(g.s.stats.pops, 0); run(g, L.cool + .3); assert.equal(g.crank(0), 'on'); run(g, .5); g.crank(0); run(g, 3); assert.equal(g.crank(0), 'on', 'a slip of the finger costs a moment, not a whole wait');
+});
+test('lamp: pops when left too long, warns well before, and nothing owned is lost', () => {
+  const g = lampGame(), at = {}; for (const e of ['lampwarn', 'lamppop', 'lampfix']) g.on(e, () => { at[e] = g.s.clock; }); g.s.crew[0] = 0; g.s.jay = 1; g.s.stock[0] = 5; const t0 = g.s.clock, keep = () => JSON.stringify([g.s.pots.map(p => [p.lv, p.auto, p.rig]), g.s.crew, g.s.ups, g.s.jay]), before = keep(), cash = g.s.cash; g.s.stock[0] = 0; const cap = g.stashCap(0); assert.ok(cap > 0);
+  g.crank(0); run(g, L.heat + .3, .1, () => { g.s.stock[0] = Math.min(g.s.stock[0], cap * .5); }); assert.ok(at.lampwarn - t0 > 10); assert.ok(at.lamppop - at.lampwarn >= 5, 'seconds to react: ' + (at.lamppop - at.lampwarn)); assert.equal(keep(), before); assert.ok(g.s.cash >= cash); assert.equal(g.s.stats.pops, 1);
+  const st = g.s.stock[0], h = g.s.stats.harvests; assert.equal(g.crank(0), 'dark'); assert.equal(g.boost(0), 0); g.s.pots[0].t = 0; assert.equal(g.tapPot(0), 'dark'); run(g, 30); assert.equal(g.s.stats.harvests, h); assert.equal(g.s.stock[0], st); run(g, 31); assert.ok(at.lampfix - at.lamppop > 55 && at.lampfix - at.lamppop < 65); run(g, 10); assert.ok(g.s.stats.harvests > h); assert.equal(g.crank(0), 'on');
+});
+test('lamp: a pop makes the 5-0 curious, but only once they exist', () => {
+  for (const cops of [true, false]) { const g = lampGame(); if (!cops) { g.s.open = g.s.open.filter(x => x !== 'cops'); g.s.stats.bestBlock = 7; } g.s.heat = .1; g.crank(0); run(g, L.heat + .5, .1, () => { g.s.stock[0] = 0; }); assert.equal(g.s.stats.pops, 1); assert.ok(cops ? g.s.heat > .1 + L.police * .9 : g.s.heat <= .1, g.s.heat); }
+});
+test('lamp: boss, cop, full stash, leaving the hotbar, a modal and the background all switch it off safely', () => {
+  const lit = () => { const g = lampGame(), why = []; g.on('lampoff', e => why.push(e.why)); g.on('lamppop', () => why.push('POP')); g.crank(0); run(g, 15, .1, () => { g.s.stock[0] = 0; }); assert.ok(g.lamp(0).warn); return [g, why]; };
+  { const [g, why] = lit(); g.s.block = 5; g.challenge(); run(g, .2); assert.deepEqual(why, ['boss']); assert.equal(g.crank(0), 'busy'); run(g, 20); assert.deepEqual(why, ['boss']); }
+  { const [g, why] = lit(); g.s.heat = 1; g.tap(); g.s.stock[0] = 5; g.tap(); g.s.heat = 1; run(g, .3); assert.ok(g.s.cop); assert.deepEqual(why, ['cop']); assert.equal(g.crank(0), 'busy'); }
+  { const [g, why] = lit(); g.s.stock[0] = g.stashCap(0); run(g, .2); assert.deepEqual(why, ['full']); run(g, 20, .1, () => { g.s.stock[0] = g.stashCap(0); }); assert.equal(g.crank(0), 'full'); }
+  { const [g, why] = lit(); g.s.hideout = 1; g.s.pots[1].lv = 5; g.s.pots[2].lv = 5; g.setHot(0, 1); g.setHot(1, 2); run(g, .2); assert.deepEqual(why, ['moved']); }
+  { const [g, why] = lit(); g.coolLamps(); assert.deepEqual(why, ['away']); run(g, 30); assert.deepEqual(why, ['away']); }
+  { const [g, why] = lit(); g.hold = true; run(g, 30); assert.deepEqual(why, ['away'], 'hot lamp under a card'); const h = lampGame(); h.crank(0); run(h, 5); h.hold = true; const heat = h.lamp(0).heat; assert.equal(h.boost(0), 1, 'no free growth under a card'); run(h, 60); assert.equal(h.lamp(0).heat, heat); h.hold = false; run(h, 1); assert.ok(h.lamp(0).heat > heat); }
+});
+test('lamp: a ripe plant waiting for a hand does not heat up', () => {
+  const g = lampGame(); g.s.pots[0].auto = false; g.s.pots[0].rig = 0; g.crank(0); run(g, 40); assert.equal(g.s.stats.pops, 0); assert.ok(g.lamp(0).on && g.potInfo(0).ripe);
+});
+test('lamp: offline, rates and rewards never count it, and time away ends a blackout', () => {
+  const g = lampGame(), a = [g.idleIncome(), g.prodRate(), g.flow(), g.offlineFor(7200).cash]; g.crank(0); assert.deepEqual([g.idleIncome(), g.prodRate(), g.flow(), g.offlineFor(7200).cash], a); assert.ok(g.prodNow() > a[1] * 2.5); g.s.pots[0].crank = false; g.s.pots[0].dark = 50; assert.deepEqual([g.idleIncome(), g.offlineFor(7200).cash], [a[0], a[3]]); g.s.block = 5; g.s.pots[0].dark = 0; const sup = g.readiness().supply; g.s.pots[0].dark = 50; assert.ok(g.readiness().supply < sup, 'a dark plant is not promised to a fight');
+  g.applyOffline(600); assert.equal(g.s.pots[0].dark, 0); g.crank(0); g.applyOffline(600); assert.equal(g.lamp(0).on, false); assert.equal(g.s.stats.pops, 0);
+});
+test('lamp: saves without it load, bad values are cleaned, prestige starts cold', () => {
+  const o = JSON.parse(lampGame().serialize()); for (const k of ['crank', 'heat', 'cool', 'dark']) o.pots.forEach(p => delete p[k]); delete o.stats.cranks; delete o.stats.pops; let g = fresh(JSON.stringify(o)); assert.deepEqual([g.s.pots[0].crank, g.s.pots[0].heat, g.s.pots[0].dark, g.s.stats.cranks], [false, 0, 0, 0]); assert.equal(g.crank(0), 'on'); g = fresh(g.serialize()); assert.equal(g.s.pots[0].crank, false, 'never comes back lit');
+  for (const bad of [-5, 1e9, 'x', null, NaN, {}]) { Object.assign(o.pots[0], { crank: bad, heat: bad, cool: bad, dark: bad }); const p = fresh(JSON.stringify(o)).s.pots[0]; assert.ok(p.crank === false && p.heat === 0 && p.cool >= 0 && p.cool <= L.cool && p.dark >= 0 && p.dark <= L.dark, String(bad)); }
+  g = lampGame(); g.s.block = 45; g.s.pots[0].dark = 40; g.prestige(); assert.ok(g.s.pots.every(p => !p.crank && !p.dark && !p.heat && !p.cool));
+});
+test('lamp: ice pack and overclocker turn up after some use, and work', () => {
+  const g = rich(lampGame()); assert.ok(!g.upgrades().some(u => /^u_k/.test(u.id))); g.s.stats.cranks = 10; assert.ok(g.buy('up', 'u_k1') && g.buy('up', 'u_k2')); assert.equal(g.lamp(0).mult, L.mult + 1); g.crank(0); assert.ok(Math.abs(g.boost(0) - L.mult - 1) < 1e-9); run(g, 10); g.crank(0); run(g, L.cool / 2 + .2); assert.equal(g.crank(0), 'on');
 });

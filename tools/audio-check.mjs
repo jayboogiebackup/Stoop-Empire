@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const args = process.argv.slice(2), wavDir = args.includes('--wav') ? args[args.indexOf('--wav') + 1] : null, fast = args.includes('--fast');
 
-const NAMES = 'tap sell crit bignote combo fever_start fever_end grow harvest ripe plant buy buy_big milestone unlock nocash customer_happy customer_in boss_in boss_win boss_lose cop_in cop_warn hide busted smooth pigeon crate_shake crate_open rare legend quest cash_big mix_drop mix_stir mix_done discover market_up market_dump prestige click tab explosion whoosh rain sad pop sting'.split(' ');
+const NAMES = 'tap sell crit bignote combo fever_start fever_end grow harvest ripe plant buy buy_big milestone unlock nocash customer_happy customer_in boss_in boss_win boss_lose cop_in cop_warn hide busted smooth lamp_on lamp_off lamp_warn lamp_pop pigeon crate_shake crate_open rare legend quest cash_big mix_drop mix_stir mix_done discover market_up market_dump prestige click tab explosion whoosh rain sad pop sting'.split(' ');
 const MODES = 'street fever boss cop cutscene moody lab'.split(' ');
 const fails = []; const check = (ok, msg) => { if (!ok) { fails.push(msg); console.log('  FAIL', msg); } };
 

@@ -2,13 +2,15 @@
 import { createGame, fmt } from '../web/js/engine.js';
 import * as D from '../web/js/data.js';
 export function rngOf(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep, hook, eager = false, skill = .7, days = null, stop = null }) {
+export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty = 1, log = () => {}, onStep, hook, eager = false, skill = .7, days = null, stop = null, crank = 0 }) { // crank: 0 = never touches a lamp, 1 = perfect, in between = share of rides that end in time (see lamps())
   let ms = 1.7e12; const g = createGame({ now: () => ms, rng: rngOf(seed) }); const s = g.s, marks = []; let gapStart = 0, worst = [0, 0], lastBuy = 0, bossTry = 0, tapAcc = 0;
   const mark = t => { marks.push([s.clock, t]); log(`${(s.clock / 60).toFixed(1).padStart(6)}m  ${t}  cash=${fmt(s.cash)} inc=${fmt(g.idleIncome())}/s rec=${fmt(g.recent())} prod=${fmt(g.prodRate())} sell=${fmt(g.crewRate())} tap=${fmt(g.tapPower())}`); };
   g.on('buy', e => { const gap = s.clock - lastBuy; if (gap > worst[0]) worst = [gap, s.clock]; lastBuy = s.clock; if (e.first && e.kind !== 'up' && e.kind !== 'perk') mark(`FIRST ${e.kind} ${e.i}`); });
   g.on('bosswin', e => { log('   '+Object.entries(g.ledger).map(([k,v])=>k+'='+fmt(v)).join(' ')); mark(`BEAT ${e.boss.name} (block ${s.block - 1}) left ${e.boss.t.toFixed(0)}s`); }); g.on('bosslose', e => { mark(`lost to ${e.boss.name}`); bossTry = s.clock + 45; });
   hook?.(g); let react = 0; g.on('bossmove', m => { react = rngB() < skill ? m.dur * .6 : 0; }); const rngB = rngOf(seed + 99);
   const dt = .1; let next = 0;
+  // Lamps: cranks a cold one a second or two after it is ready, and switches off late in the red; now and then too late (crank = .9: one ride in ten pops).
+  const rngC = rngOf(seed + 7), lamps = [0, 1].map(() => ({ off: 0, wait: 0 })), cranks = { rides: 0, pops: 0 }; g.on('lamppop', () => cranks.pops++); const rideLamps = awake => s.hot.forEach((i, k) => { const q = lamps[k], l = g.lamp(i); if (!l || s.boss || s.cop) return; if (l.on) { if (l.heat >= q.off) g.crank(i); return; } if (!awake || (q.wait -= dt) > 0 || l.cool || l.dark || (s.stock[i] > g.stashCap(i) * .8)) return; if (g.crank(i) === 'on') { cranks.rides++; q.off = crank >= 1 ? .97 : rngC() < crank ? .78 + rngC() * .16 : 2; q.wait = crank >= 1 ? 0 : 1 + rngC() * 3; } });
   // days = { sessions:[minutes...], gaps:[hours...] }: play a session, close the app, come back, repeat. s.played = active minutes.
   let played = 0, left = days ? days.sessions[0] * 60 : Infinity, ix = 0; g.active = () => played / 60;
   while (days ? played < minutes * 60 : s.clock < minutes * 60) {
@@ -16,6 +18,7 @@ export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty =
     ms += dt * 1000; g.tick(dt); onStep?.(g); if (stop?.(g)) break;
     const active = (s.clock % 60) < 60 * duty;
     if (s.boss?.move && react && s.boss.move.t < react) { g.counter(); react = 0; }
+    if (crank) rideLamps(active);
     if (active || s.boss) {
       if (s.cop?.phase === 'look') g.hide(true);
       else { tapAcc += dt * tps; while (tapAcc >= 1) { tapAcc--; const manual = s.pots.findIndex((p, i) => p.lv && i < g.potSlots() && !p.auto && (!p.on || p.t >= D.PRODUCTS[i].time)); if (manual >= 0 && s.stock[manual] < g.stashCap(manual) * .95) g.tapPot(manual); else if (g.bestStock() >= 0) g.tap(); else { const k = s.pots.findIndex((p, i) => p.lv && g.isHot(i) && i < g.potSlots() && p.t < D.PRODUCTS[i].time); if (k >= 0) g.tapPot(k); } } }
@@ -43,7 +46,7 @@ export function play({ minutes = 180, tps = 5, seed = 1, prestige = true, duty =
       }
     }
   }
-  return { g, marks, worst };
+  return { g, marks, worst, cranks };
 }
 if (import.meta.url === 'file://' + process.argv[1]) {
   const [m = 180, t = 5, seed = 1, p = 1, duty = 1] = process.argv.slice(2).map(Number);

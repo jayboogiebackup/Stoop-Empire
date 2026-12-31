@@ -175,7 +175,7 @@ export function createUI(app, game, host) {
   }
   show(P.grow.head, true); show(P.grow.body, true); cls(navB.grow, 'on', true); root.dataset.tab = 'grow'; for (const id in P) if (id !== 'grow') P[id].head._v = P[id].body._v = false;
   return {
-    resize, update, openTab, openMap, layer: root, toast: notes.toast, busy: ui.busy, modalOpen: ui.modalOpen, covered: onMap,
+    resize, update, open: ui.open, openTab, openMap, layer: root, toast: notes.toast, busy: ui.busy, modalOpen: ui.modalOpen, covered: onMap,
     frame(dt) { if (!L) return; hud.frame(dt); lab.frame(dt); pops.frame(); battle.frame(); },
     start() { if (game.legacy && s.stats.served > 20) pops.legacy(); pops.offline(); if (ui.open('map')) pops.daily(); update(); },
     back() { if (pops.stack.length) return pops.back(); if (onMap()) { map.back(); return true; } if (battle.on || plants.skip()) return true; if (pops.back()) return true; if (L && pan.mode !== 'mid') { pan.go('mid'); return true; } return false; },
