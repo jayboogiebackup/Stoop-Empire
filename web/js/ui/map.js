@@ -3,7 +3,7 @@
 // createMap(ui) -> { node, open(), close(), back(), update(), dot(), on }   Mount node inside #ui once. back() steps out one level.
 // One camera transform moves the world; nothing here reads layout while it moves, and nothing runs while it rests.
 import { el, q, text, html, cls, show, prop, svg, button, press, anim, bump, floater, releaseAll } from './dom.js';
-import { register, get, dataUri } from '../sprites.js';
+import { register, get, has, dataUri } from '../sprites.js';
 import { fmt, money, T } from '../engine.js';
 import { HIDEOUTS, DISTRICTS, DISTRICT_LOOP, STORY } from '../data.js';
 import { HOMES_ART, MAP_ROAD, MAP_HOMES } from '../art/homes.js';
@@ -19,7 +19,7 @@ const homeName = h => h.name.replace(/^The /, '');
 
 // Boss faces are cropped out of the full sprites (x, y, size in sprite units).
 const CROP = { b1: [130, 78, 146], b2: [118, 68, 136], b3: [147, 86, 128], b4: [122, 80, 140], b5: [128, 88, 172], b6: [136, 100, 150], b7: [128, 82, 162], b8: [131, 92, 178], rival: [96, 66, 126] };
-const crop = (src, id, [x, y, k]) => ({ [id]: { w: 100, h: 100, svg: `<g transform="scale(${100 / k}) translate(${k / 2 - x} ${k / 2 - y})">${src}</g>` } });
+const crop = (src, id, [x, y, k]) => ({ [id]: { w: 100, h: 100, layers: [[src, 50 - x * 100 / k, 50 - y * 100 / k, 100 / k]] } });
 const OWN = {
   mh_flag: { w: 60, h: 70, svg: '<path d="M12 66V6" stroke="#1d1030" stroke-width="11" stroke-linecap="round"/><path d="M12 64V8" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/><path d="M13 7h42l-9 14 9 15H13z" fill="#ffc21a" stroke="#1d1030" stroke-width="5" stroke-linejoin="round"/><path d="M20 28V15l6 5 5-8 5 8 5-5v13z" fill="#7a2fb8" stroke="#1d1030" stroke-width="3" stroke-linejoin="round"/>' },
   mh_play: { w: 60, h: 60, svg: '<path d="M20 12.500c0-3.500 3.500-5.500 6.500-3.800l22 16.500c3 2 3 6.500 0 8.500l-22 17.500c-3 1.700-6.500-.3-6.500-3.700z" fill="#fff3d6" stroke="#1d1030" stroke-width="6" stroke-linejoin="round"/>' },
@@ -28,7 +28,8 @@ const OWN = {
 
 export function createMap(ui) {
   const { game, s, host, sfx, hap } = ui; let art = false;
-  function loadArt() { if (art) return; art = true; register(HOMES_ART, OWN); me.innerHTML = svg('mh_me'); for (const id in CROP) for (const m of ['', '_mad']) { const x = get(id + m); if (x) register(crop(x.svg, 'mh_' + id + m, CROP[id])); } }
+  function loadArt() { if (art) return; art = true; register(OWN, Object.fromEntries(Object.entries(HOMES_ART).filter(([id, x]) => x?.svg && !has(id)))); // painted pictures that are already there stay
+     me.innerHTML = svg('mh_me'); for (const id in CROP) for (const m of ['', '_mad']) if (has(id + m)) register(crop(id + m, 'mh_' + id + m, CROP[id])); }
 
   // ---- fixed furniture ----------------------------------------------------------------------------
   const node = el('map'), view = el('mview'), world = el('mworld'), canvas = el('mcity', '', 'canvas'), road = el('mroad'), fogs = el('mfogs'), spots = el('mspots'), fx = el('mfx'); node.hidden = true;

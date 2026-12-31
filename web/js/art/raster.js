@@ -163,7 +163,6 @@ export const RASTER = {
   mod_cooler: { w: 40, h: 34, img: 'art/mod_cooler.webp', at: [2.63, 1.13, 34.73, 31.87], px: 3 },
   mod_over: { w: 38, h: 40, img: 'art/mod_over.webp', at: [1.07, 3.0, 35.86, 36.0], px: 3 },
   mod_pull: { w: 14, h: 38, img: 'art/mod_pull.webp', at: [0.53, 0.54, 12.94, 36.26], px: 3 },
-  ic_bottle: { w: 100, h: 100, img: 'art/ic_bottle.webp', at: [16.04, 8.39, 67.92, 91.31], px: 3 },
   p5_1: { w: 120, h: 140, img: 'art/p5_1.webp', at: [40.38, 94.52, 38.94, 45.43], px: 3 },
   p5_2: { w: 120, h: 140, img: 'art/p5_2.webp', at: [31.49, 71.37, 72.23, 68.28], px: 3 },
   p5_3: { w: 120, h: 140, img: 'art/p5_3.webp', at: [6.23, 38.92, 113.15, 101.02], px: 3 },
@@ -186,7 +185,6 @@ export const RASTER = {
   bag_p4: { w: 100, h: 100, img: 'art/bag_p4.webp', at: [7.0, 2.85, 83.5, 95.4], px: 3 },
   mod_lamp: { w: 96, h: 54, img: 'art/mod_lamp.webp', at: [5.0, 0.3, 86.0, 52.0], px: 3 },
   mod_lampx: { w: 96, h: 54, img: 'art/mod_lampx.webp', at: [5.77, 0.3, 84.45, 52.0], px: 3 },
-  ic_lamp: { w: 100, h: 100, img: 'art/ic_lamp.webp', at: [8.77, 0.3, 82.47, 98.25], px: 3 },
   mod_ring: { w: 128, h: 128, img: 'art/mod_ring.webp', at: [2.3, 1.5, 123.41, 125.0], px: 3 },
   mod_fan: { w: 60, h: 78, img: 'art/mod_fan.webp', at: [0.5, 6.48, 59.0, 71.02], px: 3 },
   mod_blades: { w: 44, h: 44, img: 'art/mod_blades.webp', at: [2.83, 1.2, 38.71, 36.69], px: 3 },
@@ -235,6 +233,15 @@ export const RASTER = {
   shelf_growhouse: { w: 480, h: 150, img: 'art/shelf_growhouse.webp', px: 2.5 },
   home_motel: { w: 240, h: 220, img: 'art/home_motel.webp', at: [1.15, 0.0, 237.71, 217.0], px: 3 },
   bg_mansion: { w: 480, h: 520, img: 'art/bg_mansion.webp', px: 2 },
+  home_warehouse: { w: 240, h: 220, img: 'art/home_warehouse.webp', at: [2.0, 10.63, 231.67, 205.7], px: 3 },
+  home_mansion: { w: 240, h: 220, img: 'art/home_mansion.webp', at: [7.34, 3.17, 225.34, 211.82], px: 3 },
+  bg_island: { w: 480, h: 520, img: 'art/bg_island.webp', px: 2 },
+  home_island: { w: 240, h: 220, img: 'art/home_island.webp', at: [14.09, 7.34, 212.5, 208.33], px: 3 },
+  shelf_warehouse: { w: 480, h: 150, img: 'art/shelf_warehouse.webp', px: 2.5 },
+  shelf_mansion: { w: 480, h: 150, img: 'art/shelf_mansion.webp', px: 2.5 },
+  shelf_island: { w: 480, h: 150, img: 'art/shelf_island.webp', px: 2.5 },
+  ic_bottle: { w: 100, h: 100, img: 'art/ic_bottle.webp', at: [16.04, 8.39, 67.92, 91.31], px: 3 },
+  ic_lamp: { w: 100, h: 100, img: 'art/ic_lamp.webp', at: [8.77, 0.3, 82.47, 98.25], px: 3 },
 };
 // Crew portraits are cut from the same pictures: [dx, dy, scale] puts the head in the middle of a 100x100 tile
 for (const [id, at] of Object.entries({ c1: [-33.3, -0.4, 0.845], c2: [-43.1, -20.5, 0.936], c3: [-26.8, -0.4, 0.853], c4: [-25.7, -3.5, 0.876], c5: [-29.8, -0.2, 0.811], c6: [-43.5, -7.7, 0.900], c7: [-35.1, 0.7, 0.899], c8: [-21.3, -3.4, 0.756] })) RASTER[id + '_head'] = { w: 100, h: 100, layers: [[id, ...at]] };
