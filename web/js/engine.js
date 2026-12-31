@@ -409,8 +409,8 @@ export function createGame({ now = Date.now, rng = Math.random, save = null } = 
     let combo = false; if (D.FLAGS.earlyPablo) { if (b.id === 'tooth' && !g.has('drip')) b = D.PIGEON_BUFFS[0]; if (s.buffs.length || s.fever > 0) { combo = true; for (const x of s.buffs) { x.until += D.PABLO.combo; x.dur += D.PABLO.combo; } if (s.fever > 0) s.fever = Math.min(M.feverTime, s.fever + D.PABLO.combo); } }
     if (b.id === 'rich') { cash = g.flow() * (40 + rng() * 80) + 20; earn(cash, 'gift', 'pigeon'); }
     else if (b.id === 'tooth') teeth(1 + Math.floor(rng() * 3));
-    else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur);
-    emit('pigeonbuff', { buff: combo ? { ...b, name: 'COMBO! ' + b.name } : b, cash, combo }); return b;
+    else addBuff({ id: b.id, name: b.name, price: b.price, tap: b.tap, grow: b.grow }, b.dur + (combo ? D.PABLO.combo : 0));
+    emit('pigeonbuff', { buff: combo ? { ...b, name: 'COMBO! ' + b.name, text: b.dur ? b.text.replace(b.dur + 's', b.dur + D.PABLO.combo + 's') : b.text } : b, cash, combo }); return b;
   };
 
   // ---- pots --------------------------------------------------------------------------------------

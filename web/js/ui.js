@@ -113,7 +113,7 @@ export function createUI(app, game, host) {
 
   // --- features: a card says what opened, then the thing flies to its place and pulses until it is used
   const pulses = new Map(); let cardWait = 0;
-  const anchor = id => ({ cash: hud.cash, grow: pan.node, jay: navB.crew, crew: navB.crew, ups: navB.crew, goals: notes.chip, blocks: hud.blk, hype: hud.hype, seeds: navB.grow, auto: navB.grow, rig: navB.grow, skills: hud.skills, home: navB.empire, trophies: navB.empire, skip: navB.empire, map: navB.map, drip: navB.drip, market: navB.market, lab: navB.lab, room: pan.grip, phone: hud.phone })[id];
+  const anchor = id => ({ cash: hud.cash, grow: pan.node, jay: navB.crew, crew: navB.crew, ups: navB.crew, goals: notes.chip, blocks: hud.blk, hype: hud.hype, seeds: navB.grow, auto: navB.grow, rig: grow.help, skills: hud.skills, home: navB.empire, trophies: navB.empire, skip: navB.empire, map: navB.map, drip: navB.drip, market: navB.market, lab: navB.lab, room: pan.grip, phone: hud.phone })[id];
   const PASSIVE = { cash: 0, goals: 5, blocks: 5, hype: 6 };
   function used(id) { const p = pulses.get(id); if (!p) return; pulses.delete(id); clearTimeout(p.t); p.n.removeEventListener('pointerdown', p.f, true); if (![...pulses.values()].some(x => x.n === p.n)) p.n.classList.remove('pulse'); }
   function pulse(id, n) { if (!n) return; const f = () => used(id); for (const k of [...pulses.keys()]) used(k); if (n === navB[tab]) return; // one glow at a time, the newest

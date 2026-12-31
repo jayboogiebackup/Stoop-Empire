@@ -29,7 +29,7 @@ export function createGrow(ui, kit) {
       const k = game.potInfo(i); r.refresh(p.lv); html(r._st, `${p.auto ? gear : p.rig ? drop[p.rig - 1] : ''}${money(k.yield / k.time * k.price)}/s`);
       show(r._hot, plants > 2 && p.lv > 0 && game.isHot(i)); show(r._offer, false); if (r._pkt) { show(r._pkt, !p.lv); cls(r, 'seeds', !p.lv); }
     }
-    const o = game.helperOffer(); show(help, !!o && ui.open('grow'));
+    const o = game.helperOffer(); show(help, !!o && ui.open(o.kind));
     if (o) { const k = o.kind + o.i + (o.def?.id || ''); if (k !== hKey) { hKey = k; html(help._ic, svg(o.def?.icon || 'ic_auto')); text(help._nm, o.def?.name || 'Hire a Grower'); text(help._st, `${o.def?.text || 'Full auto'}: ${PRODUCTS[o.i].name}`); } hbuy.set(money(o.cost), s.cash >= o.cost); }
     const nx = last + 1, key = nx > 7 || unowned || !seeds || nx < slots || !ui.open('home') ? '' : String(nx);
     if (key !== tKey && !pressing()) {

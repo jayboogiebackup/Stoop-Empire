@@ -148,3 +148,11 @@ test('try-out flags ship switched off; early Pablo visits before the first boss,
     g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; let combo; g.on('pigeonbuff', p => { combo = p.combo; }); g.s.pigeonGone = g.s.clock + 9; g.pigeonTap(); assert.ok(combo); assert.ok(Math.abs(g.s.buffs.find(b => b.id === 'x').until - g.s.clock - 10 - D.PABLO.combo) < 1e-6);
   } finally { D.FLAGS.earlyPablo = false; }
 });
+test('early Pablo: catching the same bonus twice still adds the combo seconds', () => {
+  D.FLAGS.earlyPablo = true;
+  try {
+    const g = fresh(), long = D.PIGEON_BUFFS.filter(b => b.dur); g.s.stats.pigeons = 5; let hit = 0;
+    for (let i = 0; i < 60; i++) { g.s.buffs = [{ id: 'x', price: 2, dur: 10, until: g.s.clock + 10 }]; g.s.pigeonGone = g.s.clock + 9; const b = g.pigeonTap(), def = long.find(d => d.id === b.id); if (!def) continue; hit++; assert.ok(Math.abs(g.s.buffs.find(q => q.id === b.id).until - g.s.clock - def.dur - D.PABLO.combo) < 1e-6, b.id); }
+    assert.ok(hit > 10);
+  } finally { D.FLAGS.earlyPablo = false; }
+});
