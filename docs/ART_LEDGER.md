@@ -36,9 +36,18 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 | jf_tux, jf_apron, jf_goldsuit (outfits, 4 bodies each) | 1 | integrated | |
 | jay_soot (jb_soot_down, jb_soot_offer, jh_soot, jh_soot_blink) | 1 | integrated | the crater scene uses the open-hand body; the burrito hops to his mouth, no code-drawn arm |
 | jay_hide, jay_hide_blink, jay_hide_empty | 1 | integrated | replaces the code-drawn eyelids and empty hole in the box scene |
+| b2 Red Vic | 1 | integrated | |
+| b2_mad | 2 | integrated | round 1: skin too dark. Lost his gold tooth in the angry pose |
+| b3 Saint / b3_mad | 1 / 2 | integrated | mad round 1: five equal sausage fingers, no thumb |
+| b4 Big Mona / b4_mad | 1 | integrated | mad: skin is much darker than calm, correction running |
+| b5 Duke / b5_mad | 2 | integrated | round 1: unclear anchor, brown skin when angry |
+| b6 Grit / b6_mad | 2 | integrated | round 1: scalp and face in different colours |
+| b7 The Judge / b7_mad | 1 / 2 | integrated | mad round 1: raised fist without a thumb |
+| b8 Crown / b8_mad | 1 | integrated | |
+| rival, rival_mad (Discount Dave) | 2 | integrated | round 1: three stripes on the shoes looked like a real brand |
 | icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
 
 ## Next
-bosses b2-b8 and rival, crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
+crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
