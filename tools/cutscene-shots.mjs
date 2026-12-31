@@ -9,8 +9,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const live = process.argv.includes('--live');
 const [out = 'cutscene.png', which = 'intro', size = '412x915', step = '1.2', only = ''] = process.argv.slice(2).filter(a => a !== '--live');
 const [w, h] = size.split('x').map(Number), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
-const mime = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.css': 'text/css' };
-const mods = fs.readdirSync(path.join(root, 'js/art')).filter(f => f.endsWith('.js'));
+const mime = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
+const mods = fs.readdirSync(path.join(root, 'js/art')).filter(f => f.endsWith('.js')).sort((a, b) => (a === 'raster.js') - (b === 'raster.js')); // painted art last, it replaces vectors
 const page0 = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>@font-face{font-family:"Lilita One";src:url(/fonts/lilita-one-latin-400-normal.woff2)}html,body{margin:0;height:100%;background:#000;overflow:hidden}#app{position:absolute;inset:0}</style><div id=app></div>
 <script type=module>import * as sp from '/js/sprites.js'; import * as base from '/js/cutscene.js'; import { SCENES, playStory } from '/js/story/index.js'; const cs = { ...base }; for (const id in SCENES) cs['story_' + id] = (c, o) => playStory(id, c, o);
 for (const m of ${JSON.stringify(mods)}) { try { const x = await import('/js/art/' + m); sp.register(...Object.values(x).filter(v => v && typeof v === 'object')); } catch (e) { console.warn('skipped ' + m + ': ' + e.message); } }

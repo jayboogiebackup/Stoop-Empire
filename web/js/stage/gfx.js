@@ -1,5 +1,5 @@
 // Drawing primitives for the stage: final-size sprite cache, glyph-atlas text, procedural textures, camera.
-import { get, has, dataUri, bitmap } from '../sprites.js';
+import { get, has, load, native, bitmap } from '../sprites.js';
 import { RANT, GRAB } from './moves.js';
 
 export const INK = '#1d1030';
@@ -29,19 +29,17 @@ export function createGfx(canvas) {
   // ---- sprites ----------------------------------------------------------------------------------
   let cache = new Map(), ready = [];
   function request(id, res) {
-    const s = get(id), e = { id, w: s.w, h: s.h, res, bmp: null, dead: false }, img = new Image();
+    const s = get(id), e = { id, w: s.w, h: s.h, res, bmp: null, dead: false };
     G.busy++;
-    img.onload = () => { ready.push(e, img); };
-    img.onerror = () => { e.dead = true; G.busy--; console.error('stage sprite failed: ' + id); };
-    img.src = dataUri(id);
+    load(id).then(paint => ready.push(e, paint), () => { e.dead = true; G.busy--; console.error('stage sprite failed: ' + id); });
     return e;
   }
-  // Rasterising an SVG costs a few ms, so only a couple happen per frame once the game is running.
+  // Rasterising costs a few ms, so only a couple happen per frame once the game is running.
   G.pump = n => {
     while (n-- > 0 && ready.length) {
-      const e = ready.shift(), img = ready.shift(), c = document.createElement('canvas');
-      c.width = Math.ceil(e.w * e.res); c.height = Math.ceil(e.h * e.res);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); e.bmp = c; G.busy--;
+      const e = ready.shift(), paint = ready.shift(), c = document.createElement('canvas'), r = Math.min(e.res, native(e.id));
+      c.width = Math.ceil(e.w * r); c.height = Math.ceil(e.h * r);
+      paint(c.getContext('2d'), c.width, c.height); e.bmp = c; G.busy--;
     }
   };
   G.has = has;

@@ -33,7 +33,7 @@ public final class GameActivity extends Activity {
     private static final Map<String, String> MIME = new HashMap<>();
     static {
         MIME.put("html", "text/html"); MIME.put("js", "text/javascript"); MIME.put("css", "text/css");
-        MIME.put("woff2", "font/woff2"); MIME.put("png", "image/png"); MIME.put("svg", "image/svg+xml"); MIME.put("txt", "text/plain");
+        MIME.put("woff2", "font/woff2"); MIME.put("png", "image/png"); MIME.put("webp", "image/webp"); MIME.put("svg", "image/svg+xml"); MIME.put("txt", "text/plain");
     }
     private FrameLayout frame;
     private WebView game;

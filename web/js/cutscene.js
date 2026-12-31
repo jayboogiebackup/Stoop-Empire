@@ -4,7 +4,7 @@
 // Tap = next shot, SKIP = finish. onDone fires exactly once, after everything has been removed.
 // The page must register() the art modules first; anything missing falls back or is left out.
 // Set pieces (cs_*) are rasterised into a private cache that is freed when the cutscene ends.
-import { get, has, draw as drawSprite, preload, dataUri } from './sprites.js';
+import { get, has, draw as drawSprite, preload, load as decode, native } from './sprites.js';
 
 const W = 360, MIN_H = 600, MAX_W = 460, INK = '#1d1030', CREAM = '#fff3d6';
 const FONT = '"Lilita One", "Arial Black", Impact, sans-serif';
@@ -49,20 +49,13 @@ function play(container, shots, { audio, onDone, manual } = {}, rate = 1) {
     if (!s || art.has(id)) return null;
     const entry = { w: s.w, h: s.h, bmp: null };
     art.set(id, entry);
-    return new Promise(ok => {
-      const img = new Image();
-      img.onload = () => {
-        if (!done) {
-          const k = Math.min(unit * (HIRES[id] || 1.15), 4, 2048 / Math.max(s.w, s.h)), b = document.createElement('canvas');
-          b.width = Math.ceil(s.w * k); b.height = Math.ceil(s.h * k);
-          b.getContext('2d').drawImage(img, 0, 0, b.width, b.height);
-          entry.bmp = b;
-        }
-        ok();
-      };
-      img.onerror = ok;
-      img.src = dataUri(id);
-    });
+    return decode(id).then(paint => {
+      if (done) return;
+      const k = Math.min(unit * (HIRES[id] || 1.15), 4, native(id), 2048 / Math.max(s.w, s.h)), b = document.createElement('canvas');
+      b.width = Math.ceil(s.w * k); b.height = Math.ceil(s.h * k);
+      paint(b.getContext('2d'), b.width, b.height);
+      entry.bmp = b;
+    }, () => {});
   };
 
   const S = {

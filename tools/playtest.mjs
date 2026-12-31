@@ -7,7 +7,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), out = args[0] || path.join(os.tmpdir(), 'stoop-play'), [W, H] = (args[1] || '412x915').split('x').map(Number), secs = +(args[2] || 90);
 let root = path.resolve('web'); if (!process.argv.includes('--web')) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apk-')); execFileSync('unzip', ['-q', 'Stoop-Empire.apk', 'assets/*', '-d', d]); root = path.join(d, 'assets'); }
 fs.mkdirSync(out, { recursive: true });
-const ORIGIN = 'https://appassets.androidplatform.net/', MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+const ORIGIN = 'https://appassets.androidplatform.net/', MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png' };
 export async function launch({ save, query = 'debug', w = W, h = H, insets = '36,20' } = {}) {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errors = [];
   p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

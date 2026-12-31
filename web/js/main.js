@@ -7,6 +7,7 @@ import { PLANTS } from './art/plants.js';
 import { ICONS } from './art/icons.js';
 import { CUTSCENE_ART } from './art/cutscene_art.js';
 import { HOMES_ART } from './art/homes.js';
+import { RASTER } from './art/raster.js';
 import { HIDEOUTS } from './data.js';
 import { createGame } from './engine.js';
 import { computeLayout } from './layout.js';
@@ -19,7 +20,7 @@ import { createUI } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), query = new URLSearchParams(location.search);
-register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART, HOMES_ART);
+register(HEROES, CUSTOMER_ART, RIVALS_ART, PLACES, PLANTS, ICONS, CUTSCENE_ART, HOMES_ART, RASTER);
 setPixelScale(Math.min(2, window.devicePixelRatio || 1));
 
 const game = createGame({ save: native.load() }), s = game.s;
