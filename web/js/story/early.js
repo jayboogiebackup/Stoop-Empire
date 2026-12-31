@@ -260,15 +260,8 @@ const daveCrack = {
 
 // ---------- FIVE-O: nice box ----------
 const boxTop = (S, x, y, k, o) => movingBox(S, x, y, k, 0, o);
-// the hand-hole in jay_hide: 'shut' = lids down, 'empty' = nobody home
-function hole(S, x, y, k, what, o = {}) {
-  const { ctx } = S; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(k * (o.sx ?? 1), k * (o.sy ?? 1)); ctx.translate(-100, -250); ctx.fillStyle = '#2a163e';
-  if (what === 'empty') { ctx.beginPath(); ctx.roundRect(53, 144, 78, 28, 8); ctx.fill(); }
-  else for (const ex of [75, 107]) { ctx.beginPath(); ctx.ellipse(ex, 157, 14, 14, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#e8c9a0'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(ex, 153, 9, .5, 2.64); ctx.stroke(); }
-  ctx.restore();
-}
 const fiveDive = {
-  id: 'five_dive', dur: 2.05, music: 'cop', art: HOME_ART, ext: [...HOME_EXT, 'jay_hide', 'jay_cheer'],
+  id: 'five_dive', dur: 2.05, music: 'cop', art: HOME_ART, ext: [...HOME_EXT, 'jay_hide', 'jay_hide_empty', 'jay_cheer'],
   cues: [[.02, 'cop_warn'], [.5, S => { S.sfx('pop'); S.shake(4); }], [.95, 'whoosh'], [1.42, S => { S.sfx('hide'); S.shake(12); puffs(S, 200, FEET(S) + 32, 10, 1.2); }], [1.85, 'tap', { vol: .5 }]],
   draw(S, t, s) {
     const y = FEET(S) + 26, x = 200, k = 1.02, hit = t - 1.42, f = seg(t, .98, 1.42);
@@ -276,20 +269,19 @@ const fiveDive = {
     home(S, t, { night: .62, can: false }); sirens(S, t, .3); canAt(S, t, 318, FEET(S) - 6);
     const jump = Math.sin(seg(t, .5, .85) * Math.PI) * 34, cr = seg(t, .86, .98);
     if (hit < 0) actor(S, t > .5 ? 'jay_shock' : 'jay_sell', x, y - jump + f * 40, k * lerp(1, .84, inn(f)), { sx: 1 + cr * .12, sy: (1 - cr * .24) * lerp(1, .8, f) });
-    if (t > .9) { const fy = lerp(y - 520, y, inn(f)); const rot = (1 - f) * -.5; if (hit > 0) boxTop(S, x, y, k, squash(hit, .2)); else { const { ctx } = S; ctx.save(); ctx.translate(x, fy); ctx.rotate(rot); ctx.beginPath(); ctx.rect(-140, -260, 280, 238); ctx.clip(); boxTop(S, 0, 0, k); hole(S, 0, 0, k, 'empty'); ctx.restore(); } }
+    if (t > .9) { const fy = lerp(y - 520, y, inn(f)); const rot = (1 - f) * -.5; if (hit > 0) boxTop(S, x, y, k, squash(hit, .2)); else { const { ctx } = S; ctx.save(); ctx.translate(x, fy); ctx.rotate(rot); ctx.beginPath(); ctx.rect(-140, -260, 280, 238); ctx.clip(); actor(S, 'jay_hide_empty', 0, 0, k); ctx.restore(); } }
     S.parts(0);
   },
   over(S, t) { word(S, '!', 208, FEET(S) - 262, t - .5, { size: 90, hold: .5, col: '#ff4545', rot: .06 }); word(S, 'WEE-OO', 90, S.mid - 170, t - .1, { size: 34, hold: .7, col: '#7feaff', rot: .06 }); word(S, 'WEE-OO', 254, S.mid - 226, t - .6, { size: 42, hold: .7, col: '#ff8a9a' }); }
 };
 const fiveBeam = {
-  id: 'five_beam', dur: 4.4, music: 'none', art: [...HOME_ART, 'cs_trashcan'], ext: [...HOME_EXT, 'jay_hide', 'cop', 'cop_look'],
+  id: 'five_beam', dur: 4.4, music: 'none', art: [...HOME_ART, 'cs_trashcan'], ext: [...HOME_EXT, 'jay_hide', 'jay_hide_blink', 'cop', 'cop_look'],
   cues: [[.05, 'tap', { vol: .5 }], [.35, 'tap', { vol: .6 }], [.65, 'tap', { vol: .7 }], [.95, 'whoosh', { vol: .4 }], [1.95, S => { S.sfx('sting'); S.shake(4); }], [3.3, 'pop'], [3.42, 'bignote', { vol: .4 }], [3.9, 'tap', { vol: .6 }], [4.2, 'tap', { vol: .5 }], [4.5, 'tap', { vol: .4 }]],
   draw(S, t, s) {
     const y = FEET(S) + 26, lean = io(seg(t, 2, 3.1)), gone = seg(t, 3.7, 4.5), found = t > 1.9, { ctx } = S;
     const z = lerp(1.04, 1.26, lean) - seg(t, 3.7, 4.2) * .2; s.V = view(S, z, lerp(180, 168, lean), lerp(S.H / 2 + 14, y - 130, lean));
     home(S, t, { night: .66, box: false, can: false }); canAt(S, t, 40, FEET(S) - 6);
-    const bx = 128, k = 1.02; boxTop(S, bx, y, k, { sy: 1 + (found ? Math.sin(t * 50) * .003 : 0) });
-    if ([2.35, 2.6, 3.05].some(a => t > a && t < a + .11)) hole(S, bx, y, k, 'shut');
+    const bx = 128, k = 1.02, shut = [2.35, 2.6, 3.05].some(a => t > a && t < a + .11); actor(S, shut ? 'jay_hide_blink' : 'jay_hide', bx, y, k, { sy: 1 + (found ? Math.sin(t * 50) * .003 : 0) });
     const cx = gone > 0 ? lerp(280, 470, gone) : lerp(470, 284, out(seg(t, 0, .85))) - lean * 6, ck = .98, away = gone > 0;
     // torch hand is at (22,155) in his sprite
     const hx = cx - 84 * ck, hy = y - 97 * ck;
@@ -306,7 +298,7 @@ const fiveBeam = {
   }
 };
 const fiveSigh = {
-  id: 'five_sigh', dur: 3.3, music: 'moody', art: HOME_ART, ext: [...HOME_EXT, 'jay_hide', 'pablo', 'pablo2'],
+  id: 'five_sigh', dur: 3.3, music: 'moody', art: HOME_ART, ext: [...HOME_EXT, 'jay_hide', 'jay_hide_blink', 'pablo', 'pablo2'],
   cues: [[.35, S => { S.sfx('smooth'); const y = FEET(S); for (let i = 0; i < 7; i++) S.emit('cs_puff_dust', 170 + rand(-20, 20), y - 160, { vx: rand(-60, 60), vy: rand(-110, -50), drag: 1.5, s0: .15, s1: rand(.3, .5), life: rand(.7, 1), delay: i * .04 }); }], [.95, 'pop'], [1.3, 'tap'], [1.62, 'tap'], [1.98, S => { S.sfx('pigeon'); S.shake(3); }], [2.3, 'pop'], [2.42, 'bignote', { vol: .4 }]],
   draw(S, t, s) {
     const y = FEET(S) + 26, sig = Math.sin(seg(t, .1, .35) * Math.PI / 2) * (1 - seg(t, .35, .45)), sag = Math.sin(seg(t, .38, .95) * Math.PI);
@@ -314,8 +306,7 @@ const fiveSigh = {
     s.V = view(S, 1.12, 180, y - 140);
     home(S, t, { night: .62, box: false, can: false }); canAt(S, t, 40, FEET(S) - 6);
     const l = boing(land, .1, 3, 6), sy = 1 + sig * .07 - sag * .13 - l, sx = 1 - sig * .03 + sag * .07 + l;
-    walk(S, 'jay_hide', x, y, k, steps, { sx, sy: sy - (t > 2.3 ? boing(t - 2.3, .06) : 0), rock: 1.3 });
-    if (t > .38 && t < .98) hole(S, x, y, k, 'shut', { sx, sy });
+    walk(S, t > .38 && t < .98 ? 'jay_hide_blink' : 'jay_hide', x, y, k, steps, { sx, sy: sy - (t > 2.3 ? boing(t - 2.3, .06) : 0), rock: 1.3 });
     // Pablo needs somewhere to sit
     if (t > 1.6) { const f = out(seg(t, 1.6, 1.98)), top = y - 152 * k * sy; put(S, f < 1 && Math.floor(t * 16) % 2 ? 'pablo2' : 'pablo', lerp(-60, x + 6, f), lerp(top - 220, top, f), .62, { ay: .93, sy: 1 + l }); }
     S.parts(0);

@@ -5,6 +5,7 @@
    art-pack.py fig    in.png id WxH pxPerUnit [dx dy px]     keeps the picture in place (layers that share a canvas)
    art-pack.py full   in.png id WxH [px=3] [q=88]          opaque picture (backdrop), centre-cropped to WxH
    art-pack.py cells  in.png outprefix                     splits a sheet into its separate figures, left to right, top to bottom
+   art-pack.py pair   WxH footY id=in.png[:l|:r] id2=...    moods of one person: same scale, feet on the same spot
  Needs pillow, numpy, scipy."""
 import sys, re, pathlib, numpy as np
 from PIL import Image
@@ -43,6 +44,24 @@ def fig(f, id, wh, ppu, dx=0, dy=0, px=3, only=None):
     W, H = map(int, wh.split('x')); a = clean(rgba(f)); a = only(a) if only else a; x0, y0, x1, y1 = bbox(a); a = a[y0:y1, x0:x1]; w, h = (x1 - x0) / ppu, (y1 - y0) / ppu
     im = scaled(a, max(1, round(w * px)), max(1, round(h * px))); n = save(im, id); at = [round(float(v), 2) for v in (x0 / ppu + dx, y0 / ppu + dy, w, h)]
     register(id, f"{{ w: {W}, h: {H}, img: 'art/{id}.webp', at: {at}, px: {px:g} }}"); print(id, f'{im.shape[1]}x{im.shape[0]}px', f'{n // 1024} KB', 'at', at, 'OUTSIDE' if at[0] < 0 or at[1] < 0 or at[0] + at[2] > W or at[1] + at[3] > H else '')
+def half(f, side):
+    """one of two figures standing side by side on a sheet"""
+    a = clean(rgba(f)); w = a.shape[1]
+    if not side: return a
+    free = [x for x in range(w // 4, 3 * w // 4) if a[:, x, 3].max() < 40]
+    if not free: raise SystemExit(f'{f}: no clear gap between the two figures')
+    m = min(free, key=lambda x: abs(x - w // 2)); a = a[:, :m] if side == 'l' else a[:, m:]; return a.copy()
+def pair(wh, foot, specs, px=3, top=4, side=2):
+    """moods of one person: all get one scale (id=file:l*1.05 corrects one drawn smaller) and their feet stand on the same spot"""
+    W, H = map(int, wh.split('x')); P = []
+    for s in specs:
+        id, f = s.split('='); f, _, sd = f.partition(':'); sd, _, mul = sd.partition('*'); a = half(f, sd); x0, y0, x1, y1 = bbox(a); a = a[y0:y1, x0:x1]; h, w = a.shape[:2]
+        xs = np.where(a[int(h * .93):, :, 3].max(0) > 60)[0]; P.append((id, a, w, h, (xs.min() + xs.max()) / 2, float(mul or 1)))
+    k = min(min((foot - top) / (h * m), (W - 2 * side) / (w * m)) for _, _, w, h, _, m in P)
+    for id, a, w, h, fx, m in P:
+        q = k * m; cw, ch = w * q, h * q; X = min(max(W / 2 - fx * q, side), W - side - cw); Y = foot - ch
+        im = scaled(a, round(cw * px), round(ch * px)); n = save(im, id); at = [round(float(v), 2) for v in (X, Y, cw, ch)]
+        register(id, f"{{ w: {W}, h: {H}, img: 'art/{id}.webp', at: {at}, px: {px:g} }}"); print(id, f'{im.shape[1]}x{im.shape[0]}px', f'{n // 1024} KB', 'at', at, 'source scale', round(1 / q / px, 2))
 def report(f):
     a = rgba(f); al = a[..., 3]; h, w = al.shape; clear = (al < 8).mean(); msg = [f'{w}x{h}', f'{clear:.0%} clear']
     if clear < .05: return print(f, *msg, 'NOT TRANSPARENT')
@@ -57,6 +76,7 @@ def cells(f, out):
 if __name__ == '__main__':
     c, *r = sys.argv[1:]
     if c == 'check': [report(f) for f in r]
+    elif c == 'pair': pair(r[0], float(r[1]), r[2:])
     elif c == 'put': put(r[0], r[1], r[2], *map(float, r[3:7]), px=float(r[7]) if len(r) > 7 else 3)
     elif c == 'fig': fig(r[0], r[1], r[2], *map(float, r[3:7]))
     elif c == 'cells': cells(*r)

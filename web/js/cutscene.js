@@ -4,7 +4,7 @@
 // Tap = next shot, SKIP = finish. onDone fires exactly once, after everything has been removed.
 // The page must register() the art modules first; anything missing falls back or is left out.
 // Set pieces (cs_*) are rasterised into a private cache that is freed when the cutscene ends.
-import { figure } from './art/jay.js';
+import { figure, soot } from './art/jay.js';
 import { get, has, draw as drawSprite, preload, load as decode, native } from './sprites.js';
 
 const W = 360, MIN_H = 600, MAX_W = 460, INK = '#1d1030', CREAM = '#fff3d6';
@@ -575,34 +575,15 @@ const boom = {
 };
 
 // ---------- 4. crater ----------
-// jay_soot with his right arm replaced by a posable one. (hx, hy) = hand, in his own 200x260 space.
-function sootJay(S, x, y, k, sx, sy, hx, hy, lids, prop) {
+// Burnt Jay. up = open hand held out; (hx, hy) in his own 200x260 space is where the prop flies. prop(ctx) draws it, in front of him.
+function sootJay(S, x, y, k, sx, sy, up, lids, prop) {
   const { ctx } = S;
-  ctx.save(); ctx.translate(x, y); ctx.scale(k * sx, k * sy); ctx.translate(-100, -250);
-  ctx.save();
-  if (prop) { ctx.beginPath(); ctx.rect(-60, -60, 340, 340); ctx.moveTo(153, 136); ctx.lineTo(260, 136); ctx.lineTo(260, 232); ctx.lineTo(138, 232); ctx.lineTo(138, 160); ctx.closePath(); ctx.clip('evenodd'); }
-  S.ext('jay_soot', 100, 250, 1, { ay: 250 / 260 });
-  ctx.restore();
-  ctx.lineCap = ctx.lineJoin = 'round';
-  if (lids > 0) for (const [ex, ey, rx, ry] of [[100, 86, 13, 14], [130, 85, 10.5, 13.5]]) {
-    ctx.save(); ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, TAU); ctx.clip(); ctx.fillStyle = '#a5653c'; ctx.fillRect(ex - 16, ey - 18, 32, 36 * lids); ctx.restore();
-    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ex - rx, ey - ry + 2 * ry * lids * .7); ctx.quadraticCurveTo(ex, ey - ry + 2 * ry * lids, ex + rx, ey - ry + 2 * ry * lids * .7); ctx.stroke();
-  }
-  if (prop) {
-    const ex = 166 + (hx - 170) * .3, ey = 188 + (hy - 150) * .12, a = Math.atan2(hy - ey, hx - ex), wx = hx - Math.cos(a) * 13, wy = hy - Math.sin(a) * 13;
-    const arm = (w, col, dx = 0, dy = 0) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(143 + dx, 154 + dy); ctx.quadraticCurveTo(152 + dx, ey + 4 + dy, ex + dx, ey + dy); ctx.lineTo(wx + dx, wy + dy); ctx.stroke(); };
-    ctx.strokeStyle = INK; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(139, 160); ctx.lineTo(138, 202); ctx.stroke();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(hx, hy, 17, 0, TAU); ctx.fill(); ctx.fillStyle = '#a5653c'; ctx.beginPath(); ctx.arc(hx, hy, 11.5, 0, TAU); ctx.fill();
-    arm(35, INK); arm(24, '#5c4627'); arm(18, '#8a6a33', -2, -2);
-    const cx = wx - Math.cos(a) * 3, cy = wy - Math.sin(a) * 3, nx = -Math.sin(a) * 10, ny = Math.cos(a) * 10;
-    for (const [w, col] of [[21, INK], [10, '#4b3820']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx - nx, cy - ny); ctx.lineTo(cx + nx, cy + ny); ctx.stroke(); }
-    prop(ctx, a);
-  }
-  ctx.restore();
+  S.ext(soot(up ? 'offer' : 'down', lids > .5), x, y, k, { ay: 250 / 260, sx, sy });
+  if (prop) { ctx.save(); ctx.translate(x, y); ctx.scale(k * sx, k * sy); ctx.translate(-100, -250); prop(ctx); ctx.restore(); }
 }
 const crater = {
   id: 'crater', dur: 5.9, music: 'none',
-  art: ['cs_crater', 'cs_rubble', 'cs_lonedoor', 'cs_letter', 'cs_burrito_bite', 'cs_duck', 'cs_toilet', 'cs_fr_tv', 'cs_fr_plank'], ext: ['jay_soot'],
+  art: ['cs_crater', 'cs_rubble', 'cs_lonedoor', 'cs_letter', 'cs_burrito_bite', 'cs_duck', 'cs_toilet', 'cs_fr_tv', 'cs_fr_plank'], ext: [soot('down'), soot('down', true), soot('offer'), soot('offer', true)],
   cues: [[.7, 'crate_shake'], [1.08, S => { S.sfx('plant'); S.shake(10); dust(S, 306, S.mid + 76, 9, .9); }], [1.62, 'pop'], [1.95, 'whoosh'],
     [2.25, S => { S.sfx('plant'); S.sfx('ripe'); S.shake(4); twinkles(S, 270, S.mid + 10, 8, 60, 1); }],
     [2.86, S => { S.sfx('harvest'); for (let i = 0; i < 9; i++) S.emit('dot', 210, S.mid - 4, { vx: rand(-120, 140), vy: rand(-180, -40), g: 800, s0: rand(.5, 1), life: .6, col: ['#ffd9a0', '#5fd43a', '#ff4545', '#ffd35c'][i % 4], layer: 1 }); }],
@@ -628,18 +609,12 @@ const crater = {
     const land = t - 2.25, slap = t - 4.12, stamp = t - 4.66, k = 1.12, jx = 170, jy = g + 142;
     const munch = t > 2.95 && t < 4.05 ? Math.sin(t * 24) * .012 : 0, sq = boing(land, .12, 3, 7) + boing(slap, .14, 4, 8) + boing(stamp, .12, 4, 8) + boing(thud, .05, 4, 8);
     const blink = [.4, 1.14, 1.36, 2.5, 3.75].reduce((m, a) => Math.max(m, Math.sin(seg(t, a, a + .14) * Math.PI)), 0), chewLid = t > 2.95 && t < 3.6 ? .5 : 0;
-    const up = back(seg(t, 1.6, 1.78), 1.8), bite = back(seg(t, 2.62, 2.8), 1.2) * (1 - io(seg(t, 3.05, 3.25)));
-    const hx = lerp(lerp(156, 184, up), 158, bite), hy = lerp(lerp(206, 142, up), 118, bite) + (land > 0 ? boing(land, 16, 3, 7) : 0);
-    const f = seg(t, 1.92, 2.25), held = f >= 1;
-    if (has('jay_soot')) sootJay(S, jx, jy, k, 1 + sq + munch, 1 - sq - munch + Math.sin(t * 3) * .005, hx, hy, Math.max(blink, chewLid), t > 1.6 ? c2 => {
-      if (!held) { if (f > 0) S.spr('cs_burrito', lerp(210, hx + 4, f), lerp(-240, hy - 14, inn(f)), .6, { rot: t * 24 }); return; }
-      const ang = lerp(-1.12, -Math.PI, bite), r = lerp(26, 8, bite);
-      S.spr(t > 2.86 ? 'cs_burrito_bite' : 'cs_burrito', hx + Math.cos(ang) * r, hy + Math.sin(ang) * r, .6, { rot: ang, sy: bite > .5 ? -1 : 1 });
-      // fingers wrap round the foil
-      const dx = Math.cos(ang), dy = Math.sin(ang);
-      for (const [w, col] of [[12, INK], [6.5, '#b8744a']]) { c2.strokeStyle = col; c2.lineWidth = w; c2.beginPath(); for (const o of [-9, 0, 9]) { const x = hx + dx * o, y = hy + dy * o; c2.moveTo(x - dy * 13, y + dx * 13); c2.lineTo(x + dy * 1, y - dx * 1); } c2.stroke(); }
+    const bite = back(seg(t, 2.62, 2.8), 1.2) * (1 - io(seg(t, 3.05, 3.25))), f = seg(t, 1.92, 2.25), held = f >= 1;
+    // it lands upright on his palm, hops over to his mouth for one bite, hops back
+    sootJay(S, jx, jy, k, 1 + sq + munch, 1 - sq - munch + Math.sin(t * 3) * .005, t > 1.62, Math.max(blink, chewLid), t > 1.6 && f > 0 ? () => {
+      const hop = Math.sin(clamp(bite, 0, 1) * Math.PI) * 10, ang = lerp(-1.3, -Math.PI + .12, bite), px = 172, py = 92 + (land > 0 ? boing(land, 8, 3, 7) : 0);
+      S.spr(t > 2.86 ? 'cs_burrito_bite' : 'cs_burrito', held ? lerp(px, 182, bite) : lerp(210, px, f), held ? lerp(py, 104, bite) - hop : lerp(-240, py, inn(f)), .6, { rot: held ? ang : t * 24, sy: bite > .5 ? -1 : 1 });
     } : null);
-    else S.jay('jay_sad', jx, jy, k, { sx: 1 + sq, sy: 1 - sq });
     S.spr('cs_rubble', 176, jy + 30, .98, { ay: 1 });
     // what used to be a living room
     S.spr('cs_duck', 60, g + 172, .62, { rot: -.12 });

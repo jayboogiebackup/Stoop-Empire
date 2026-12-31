@@ -4,7 +4,7 @@ Every sprite is being repainted, one step at a time. A picture is **integrated**
 
 ## How it works
 - Pictures live in `web/art/*.webp`, are listed in `web/js/art/raster.js`, and replace the vector with the same id. `web/js/sprites.js` explains the entry types (vector, picture, layers).
-- `tools/art-pack.py check|put|full|cells` checks transparency, cuts, scales and registers. Characters: 3 px per sprite unit. People stand on y=250 (bosses y=290).
+- `tools/art-pack.py check|put|pair|full|cells` checks transparency, cuts, scales and registers. Characters: 3 px per sprite unit. People stand on y=250 (bosses y=290).
 - `tools/boss-shots.mjs out WxH 10` takes the VS card, stare-down, fight and rage of the boss on that block. `EQUIP='{"head":"cap"}'` dresses Jay.
 - Style: ink outline #1d1030, very thick; flat colour, one shadow shape; small highlights. Jay, Mo, crew face right; customers and bosses face left.
 
@@ -13,6 +13,7 @@ Every sprite is being repainted, one step at a time. A picture is **integrated**
 - Open hands: ask for separately outlined fingers that can be counted, or they melt into the palm.
 - Workers must redraw, never patch rectangles by script: the pasted patches left visible seams.
 - A new body under an old outfit shows two pairs of hands. An outfit is repainted in all four bodies or not at all.
+- Do not ask for "darker" skin on an angry figure: it came back as another person. Same base tone, slightly flushed.
 - Skin next to clothes of a similar colour needs its own tone and a crisp edge. No blurred blush.
 
 ## Jay is a paper doll (`web/js/art/jay.js`)
@@ -32,11 +33,12 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 | gear_string, clock, goldchain, pretzel, disco (chains) | 1 | integrated | |
 | gear_socks, crocs, kicks, skates, rockets (shoes) | 1 | integrated | |
 | jf_puffer, jf_garbage (outfits, 4 bodies each) | 1 | integrated | |
-| tux, apron, goldsuit (outfits) | 0 | unresolved | usage limit. Old vector worn on `jb_legs`; small gaps at the shoulders, arms stay down when he cheers. Delete `jb_legs` and the `old` line in jay.js when all are repainted |
-| jay_soot, jay_hide | 0 | unresolved | usage limit. Old vectors still in use. Soot needs head, blinking head, body down, body offer |
+| jf_tux, jf_apron, jf_goldsuit (outfits, 4 bodies each) | 1 | integrated | |
+| jay_soot (jb_soot_down, jb_soot_offer, jh_soot, jh_soot_blink) | 1 | integrated | the crater scene uses the open-hand body; the burrito hops to his mouth, no code-drawn arm |
+| jay_hide, jay_hide_blink, jay_hide_empty | 1 | integrated | replaces the code-drawn eyelids and empty hole in the box scene |
 | icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
 | boot (loading screen) | 2 | integrated | round 1: mean brows, thumb on the wrong side. Title is real text, bar follows real loading |
 
 ## Next
-tux, apron, goldsuit, soot, hide; then bosses b2-b8 and rival, crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
+bosses b2-b8 and rival, crew and Mo, customers, homes and backdrops, plants and icons, story scenes (close-up hands such as st_fists and st2_palm_* first).
