@@ -96,7 +96,7 @@ Measured at 412x915, 3x density (width x height x 4 over live canvases and pictu
 | cs_puff_dust, fire, smoke, cs_kaboom, mushring, chip, twinkle, st2_vandoor, st2_sofaback, st2_sofafront, cs_barrier, cs_laundry | 1 | integrated | cs_barrier tiles every 240 units, posts every 120 |
 | map_city | upper 1, lower 2 | integrated | lower half round 1: everything but the road was blurred and dark. Halves joined on the district border at y 920; harbour water of the lower half toned to the upper; whole picture 12 % less saturated so labels stand out. Road within 1 unit of MAP_ROAD |
 | map_pin, mh_flag | 1 | integrated | map_pin = painted pin with Jay's finished head laid on it |
-| mh_b1 ... mh_b8, mh_rival (calm and mad) | - | integrated | small crops of the boss pictures for the map, made by cropping, saves 17 MB of picture memory there. Redo them if a boss picture or CROP in `ui/map.js` changes |
+| mh_b1 ... mh_b8, mh_rival (calm and mad) | - | integrated | small crops of the boss pictures for the map, made by cropping, saves 17 MB of picture memory there. Redo them if a boss picture or CROP in `ui/map.js` changes: `python3 tools/map-faces.py` |
 | held_key, plug, note, cash | 1 | integrated | what Jay holds on his palm in the stories |
 | logo (end of the intro) | 1 | integrated | lettering by the image model, spelling checked |
 | ic_map, ic_phone, ui_pot, ui_spoon | 1 | integrated | the pot's opening is cut out, the liquid is a coloured ellipse under it |
