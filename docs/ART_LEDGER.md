@@ -44,7 +44,7 @@ A finished scene frees every picture it decoded itself (`release` in `cutscene.j
 | b2 Red Vic | 1 | integrated | |
 | b2_mad | 2 | integrated | round 1: skin too dark. Lost his gold tooth in the angry pose |
 | b3 Saint / b3_mad | 1 / 2 | integrated | mad round 1: five equal sausage fingers, no thumb |
-| b4 Big Mona / b4_mad | 1 | integrated | mad: skin is much darker than calm, correction running |
+| b4 Big Mona / b4_mad | 1 / 2 | integrated | mad round 1: skin much darker than calm |
 | b5 Duke / b5_mad | 2 | integrated | round 1: unclear anchor, brown skin when angry |
 | b6 Grit / b6_mad | 2 | integrated | round 1: scalp and face in different colours |
 | b7 The Judge / b7_mad | 1 / 2 | integrated | mad round 1: raised fist without a thumb |
@@ -55,9 +55,10 @@ A finished scene frees every picture it decoded itself (`release` in `cutscene.j
 | cop, cop_look | 1 | integrated | the torch's glass is at (9,144); the beams in five_beam and boxes start there |
 | pablo, pablo2 | 1 | integrated | both frames share one transform, so flapping does not jitter |
 | pab, pab2 (no parcel), mo2_tow (no back wheel), mo_fork (no front wheel), flaco_top (no cart) | - | integrated | cut from the approved pictures along their outlines, nothing drawn. Flaco's running legs and apron skirt on the hill are still code |
-| b4_mad skin tone | 1 | waiting | stopped by the usage limit |
-| k1 to k12, vip (calm + happy) | 0 | waiting | stopped by the usage limit before the first picture; old vectors are in the game |
-| st_pigeon, st_pigeon2, st_wheel | 0 | waiting | stopped by the usage limit; old vectors next to new Pablo and Mo's new bike |
+| k1 stoner, k2 biker, k4 office, k5 grandpa, k6 toga, k7 opera, k9 builder, k10 mime, k11 tourist, k12 raccoons, vip (calm + happy) | 1 | integrated | the mime lost his drawn glass wall, his palms stay |
+| k3 yoga (calm + happy) | 2 | integrated | round 1: striped trainers looked like a real brand |
+| k8 goth (calm + happy) | 2 | integrated | round 1: three fingers, a line like a crack in the face, outline too heavy |
+| st_pigeon, st_pigeon2, st_wheel | 1 | integrated | |
 | st_shake, st_fists, st2_palm_*, the paws in unbox and mo_deal (close-up hands) | 0 | to do | old, or drawn in code |
 | icon_gear_* (drip tab tiles) | 0 | to do | old vectors, do not match the new gear exactly |
 | app icon (launcher_fg, launcher_bg) | 2 | integrated | round 1: head too small, mean look. Built by `tools/icon.py` |
