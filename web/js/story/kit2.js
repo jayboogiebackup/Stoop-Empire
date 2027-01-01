@@ -5,7 +5,7 @@
 //          'mo2_tow'              Mo's bike with no back wheel (it hangs on a trailer)      'pab' 'pab2'  Pablo without the parcel (all pictures, see art/raster.js)
 // DRAWING  rr(S, x, y, w, h, r, fill, lw)   poly(S, pts, fill, lw)   path2(S, d, fill, lw)   blob(S, x, y, rx, ry, fill, lw)   outlined shapes
 // BITS     puffs() spray() shine() flick() steam() bang()     particle bursts, for cues
-// SETS     room(S, F, o)   pane(S, t, x, y, w, h, o)
+// SETS     pane(S, t, x, y, w, h, o)
 import { register, has } from '../sprites.js';
 import { figure } from '../art/jay.js';
 import { lerp, rand, noise, INK, TAU } from '../cutscene.js';
@@ -57,16 +57,6 @@ export function scenery(S, id, F, { x = 180, tint, a = 1, deep = 1 } = {}) {
   S.spr(id, x, top, 1, o);
   if (deep > 1) { ctx.save(); ctx.beginPath(); ctx.rect(x - 300, F, 600, 1400); ctx.clip(); S.spr(id, x, F - 520 * deep, 1, { ay: 0, sy: deep }); ctx.restore(); }
   if (tint && a > 0) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = a; ctx.fillStyle = tint; ctx.fillRect(x - 300, -300, 600, S.H + 700); ctx.restore(); }
-}
-// flat wall down to F, skirting board, floor. o: wall, wall2 (stripes), gap, floor, floor2 (boards), trim
-export function room(S, F, o = {}) {
-  const { ctx } = S, gap = o.gap ?? 44;
-  ctx.fillStyle = o.wall || '#4aa7a0'; ctx.fillRect(-300, -300, 960, F + 300);
-  if (o.wall2) { ctx.fillStyle = o.wall2; for (let i = -7; i < 15; i++) ctx.fillRect(i * gap, -300, gap / 2, F + 300); }
-  if (o.dado) { ctx.fillStyle = o.dado; ctx.fillRect(-300, F - 96, 960, 96); ctx.fillStyle = INK; ctx.fillRect(-300, F - 99, 960, 5); }
-  ctx.fillStyle = o.floor || '#a8623c'; ctx.fillRect(-300, F, 960, S.H + 300);
-  ctx.strokeStyle = o.floor2 || '#8b4d30'; ctx.lineWidth = 4; ctx.beginPath(); for (let i = 1; i < 9; i++) { const y = F + i * i * 5 + i * 14; ctx.moveTo(-300, y); ctx.lineTo(660, y); } for (let i = 0; i < 26; i++) { const r = 1 + i % 8, y = F + r * r * 5 + r * 14, x = -260 + noise(i) * 900; ctx.moveTo(x, y); ctx.lineTo(x, y + r * 10 + 19); } ctx.stroke();
-  ctx.fillStyle = o.trim || '#fff3d6'; ctx.fillRect(-300, F - 15, 960, 15); ctx.fillStyle = INK; ctx.fillRect(-300, F - 19, 960, 5); ctx.fillRect(-300, F - 2, 960, 5);
 }
 // window: night sky, city, optional rain on the glass. (x, y) = top left of the glass
 export function pane(S, t, x, y, w, h, { rain = 0, sky = ['#1a1048', '#5b2f8e'], city = 'cs_skynight', frame = '#fff3d6', bars = true, glow, cx = 0, glass } = {}) {

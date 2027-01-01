@@ -32,6 +32,7 @@ Packing with `tools/art-pack.py fig in.png id 200x260 ppu dx dy`: bodies, outfit
 A finished scene frees every picture it decoded itself (`release` in `cutscene.js`); what the game had decoded before stays.
 Measured at 412x915, 3x density (width x height x 4 over live canvases and pictures in the page), 4.3 / now: street 91 / 88 MB, map 128 / 108 MB, intro played over the street 258 / 220 MB (the heaviest scene). Street frames at 4x CPU slowdown are the same within the spread of the runs.
 With the painted rooms (4.4 + sets), same measure: intro over the street 225 MB, still the heaviest; sofa ride and trap house 171 to 182, apartment 157 to 169, motel 153 to 165, DJ room 151, boxing ring 144. After a scene it falls back to 109 to 122 MB.
+All story sets painted, same measure: intro 219 MB (still the heaviest), trap house 196, raid 176, motel 170, Flaco 169, DJ 164, apartment 161, all others under 158. After a scene 111 to 120 MB.
 
 ## Status
 | asset | rounds | status | notes |
@@ -109,9 +110,12 @@ With the painted rooms (4.4 + sets), same measure: intro over the street 225 MB,
 | st_bench2 | 2 | integrated | repainted as a long version of st_bench so day and night match; its iron darkened to st_bench's grey on the finished sheet |
 | st2_desk, bed, blanket, stain, leaf, sign, stairs, crowd | 1 | integrated | st2_desk has only 1.67 px per unit, slightly soft close up |
 | st2_ninedoor, st2_ropes, st2_ninetop | - | integrated | cut from approved pictures: door on its own, ring posts and ropes, and the boards above the nine-lock door (its lintel is a door post turned on its side) |
+| last story sets, 68 new pictures: jay_leg; set_ road, hill, exit, boxroom, roof, grow, lab, hall, redgate, mill, bridge, ballroom, bath, bathdoor, pent, post; st_ block, cornerhouse, sleeve; st2_ and st3_ props | 1, some 2 | integrated | round 2 because painted too small: gate, satellite, slab, lamps, switch, tub, fountain, wave, red gate, bath door, corner house, pavement, card. Round 2 because it looked like melted chocolate: the soaked cardboard |
+| edits made on approved pictures, not painted | - | integrated | set_lab is set_grow with moved hues; st2_grow, set_post and set_roof are cuttings; set_redgate darkened is Duke's inner wall; sky of set_mill recoloured to sunset; tiles and sand lightened; houses, road and gate toned down |
 
 ## Next
-No sprite the game shows is old vector art except two control symbols of the map (`mh_play`, `mh_me`), which are plain button signs.
-Still drawn by code in the stories because the image worker's usage limit came first, briefs exist for all of them: the street, trailer and lamps of the sofa ride, floor and lamps of the big plant room, the boxes room and roof of the raid, clouds on the stage, Terry's awning, cone and blankets, the bridge of the court, the factory skyline, the grow house switch room, the robot room, warehouse hall, doors and racks, mansion gates, fountain, baths and ballroom, the throne room and penthouse, Duke's table, planet and satellite, small island pieces, the brown room door, Jay's raised leg in the folded bed.
-Code by design: speech bubbles, name cards, rays, light beams, rain, sparks, flashes.
+No object or place in the stories is drawn by code any more except: the two small legs of the folded bed, the jagged crack in the bridge, washing lines, lamp cords, crane cable, stage ropes and harness, plug cord, tow bar, the edge line of Duke's container, road dashes, plain colour under grounds on very tall screens, stars, water glints, the glass cracks in front of Mona.
+Code by design: speech bubbles, name cards, all lettering, rays, light beams, rain, sparks, flashes, smoke rings, shadows, and the eyes and mouths that move (boxes, satellite, pot, houses).
+Map: two control symbols (`mh_play`, `mh_me`) are plain button signs.
+Check every changed shot against the previous version **at the same moment** before calling it done. A new floor or wall can cover a sign that was readable.
 Registered but never shown: old gear overlays (`gear_*` for the outfits and the cheer, down and sell poses) and the tent, van and trailer homes.

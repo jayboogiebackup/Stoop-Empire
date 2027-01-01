@@ -215,9 +215,10 @@ const grit = {
     s.V = view(S, ...path(t, [[0, [1.02, 180, S.H / 2]], [.9, [1.12, 184, y - 146]], [2.7, [1.17, 186, y - 148]], [3.1, [1.1, 180, y - 134]]]));
     mill(S, t, y); S.parts(0);
     // he never uses his other hand: toss, catch in the teeth, let half of it drop back
-    const hx = GX - 84, hy = y - 16, mx = GX - 26, my = y - 186, a = seg(t, .85, 1.45), f = inn(seg(t, 1.62, 1.9)), held = a <= 0 || f >= 1, br = id => S.ext(id, t < 1.5 ? lerp(hx, mx, a) : lerp(mx, hx, f), t < 1.5 ? lerp(hy, my, a) - Math.sin(a * Math.PI) * 130 : lerp(my, hy, f), .74, { rot: t < 1.5 ? a * TAU : f * -.1 });
-    actor(S, 'b6', GX, y + 10, 1.12, { rot: -.05 * bite * (1 - seg(t, 1.5, 1.7)) - give * .035, sy: 1 - chew * .015, sx: 1 + chew * .012 });
-    br(t < 1.5 ? 'st3_brick' : 'st3_half'); if (held) for (let i = 0; i < 4; i++) cord(S, [[hx - 24 + i * 14, hy - 26], [hx - 25 + i * 14, hy - 8]], 9, '#c08a68', 7);
+    const hx = GX - 84, hy = y - 3, mx = GX - 26, my = y - 186, a = seg(t, .85, 1.45), f = inn(seg(t, 1.62, 1.9)), held = a <= 0 || f >= 1, br = id => S.ext(id, t < 1.5 ? lerp(hx, mx, a) : lerp(mx, hx, f), t < 1.5 ? lerp(hy, my, a) - Math.sin(a * Math.PI) * 130 : lerp(my, hy, f), .74, { rot: t < 1.5 ? a * TAU : f * -.1 });
+    const him = () => actor(S, 'b6', GX, y + 10, 1.12, { rot: -.05 * bite * (1 - seg(t, 1.5, 1.7)) - give * .035, sy: 1 - chew * .015, sx: 1 + chew * .012 }), { ctx } = S;
+    him(); br(t < 1.5 ? 'st3_brick' : 'st3_half');
+    if (held) { ctx.save(); ctx.beginPath(); ctx.moveTo(hx - 60, hy - 100); ctx.lineTo(hx + 36, hy - 100); ctx.lineTo(hx + 36, hy - 32); ctx.lineTo(hx + 10, hy - 12); ctx.lineTo(hx + 4, hy + 20); ctx.lineTo(hx - 60, hy + 20); ctx.clip(); him(); ctx.restore(); } // his own painted hand again, in front of the brick
     actor(S, t > 1.5 && t < 3.8 ? mixJay('idle', 'shock') : t > 3.8 ? 'jay_sad' : 'jay_idle', 60, y + 58, .84, t > 1.5 ? squash(t - 1.5, .08) : {});
     S.parts(1);
   },

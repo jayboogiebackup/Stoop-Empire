@@ -2,7 +2,7 @@
 import { lerp, seg, inn, out, io, back, boing, spring, rand, noise, INK, CREAM, TAU } from '../cutscene.js';
 import { register } from '../sprites.js';
 import { view, path, actor, walk, squash, say, word, card, place, tinCan, wet, sirens, torch } from './kit.js';
-import { cut, mixJay, holdJay, MICRO, micro, note, rr, poly, blob, path2, cord, at, puffs, spray, shine, flick, party, every, room, scenery, pane, endFade, pablo } from './kit2.js';
+import { cut, mixJay, holdJay, MICRO, micro, note, rr, poly, blob, path2, cord, at, puffs, spray, shine, flick, party, every, scenery, pane, endFade, pablo } from './kit2.js';
 
 const FEET = S => S.mid + 196;
 const head = (V, x, y, k = 1, h = 238) => V(x, y - h * k);       // just above somebody's head
