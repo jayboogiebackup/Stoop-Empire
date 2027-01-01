@@ -876,7 +876,7 @@ const raid = {
 };
 const highway = {
   id: 'highway', dur: 4.1, music: 'cop',
-  art: ['cs_skynight', 'cs_barrier', 'cs_car', 'cs_sign', 'cs_moon', 'cs_heli'], ext: ['jay_hide', 'jay_cheer'],
+  art: ['cs_skynight', 'cs_barrier', 'cs_car', 'cs_sign', 'cs_moon', 'cs_heli', 'set_road'], ext: ['jay_hide', 'jay_cheer'],
   cues: [[.1, 'whoosh'], [.75, 'whoosh'], [1.3, 'whoosh'], [2.55, S => { S.sfx('pop'); }], [2.9, S => { S.sfx('milestone'); S.shake(8); }], [3.05, 'unlock']],
   tick(S, t, s, dt) {
     s.v = 330 * (1 - io(seg(t, 1.9, 2.55))); s.d = (s.d || 0) + s.v * dt; s.a = (s.a || 0) - dt;
@@ -891,7 +891,7 @@ const highway = {
     // chopper loses the scent
     const lost = seg(t, .4, 2.2), hx = lerp(270, -190, io(lost)), hy = R - 250 + Math.sin(t * 2) * 8;
     if (lost < 1) { beam(S, hx - 37, hy + 24, hx + lerp(10, 60, Math.sin(t * 4)), y, 56, .3); }
-    ctx.fillStyle = '#3a2d5c'; ctx.fillRect(-120, R, 600, S.H); ctx.fillStyle = '#5b4a86'; ctx.fillRect(-120, R, 600, 14); ctx.fillStyle = INK; ctx.fillRect(-120, R - 3, 600, 5);
+    ctx.fillStyle = '#3a2d5c'; ctx.fillRect(-120, R + 150, 600, S.H); for (let i = -1; i < 2; i++) S.spr('set_road', i * 479 - (d * 1.15) % 479 + 180, R - 12, 1, { ay: 0 });
     for (let i = -1; i < 4; i++) S.spr('cs_barrier', i * 240 - d % 240, R + 6, 1, { ax: 0, ay: 1 });
     ctx.fillStyle = '#ffd35c'; for (let i = -1; i < 6; i++) ctx.fillRect(i * 110 - (d * 1.15) % 110, R + 160, 62, 10);
     ctx.fillStyle = '#5b4a86'; ctx.fillRect(-120, S.mid + 372, 600, 10);

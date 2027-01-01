@@ -48,12 +48,14 @@ export const every = (s, k, dt, gap, fn) => { s[k] = (s[k] ?? 0) - dt; if (s[k] 
 
 // ---------- sets ----------
 // A painted set (set_<id> in `art`, 533 x 800): the wall meets the floor on F, x = its middle. Past the picture the wall goes on
-// (top rows stretched) and the floor is mirrored. o.tint: colour laid over it (multiply), o.a: how much of it
-export function scenery(S, id, F, { x = 180, tint, a = 1 } = {}) {
+// (top rows stretched) and the floor is mirrored. o.tint: colour laid over it (multiply), o.a: how much of it,
+// o.deep: floor drawn this much deeper instead of mirrored, for floors with lines that run away from you
+export function scenery(S, id, F, { x = 180, tint, a = 1, deep = 1 } = {}) {
   const { ctx } = S, o = { ay: 0 }, top = F - 520; id = 'set_' + id;
   if (top > -120) { ctx.save(); ctx.beginPath(); ctx.rect(x - 300, top - 400, 600, 401); ctx.clip(); S.spr(id, x, top - 402, 1, { ay: 0, sy: 200 }); ctx.restore(); }
   if (F + 280 < S.H + 60) S.spr(id, x, F + 1078, 1, { ay: 0, sy: -1 });
   S.spr(id, x, top, 1, o);
+  if (deep > 1) { ctx.save(); ctx.beginPath(); ctx.rect(x - 300, F, 600, 1400); ctx.clip(); S.spr(id, x, F - 520 * deep, 1, { ay: 0, sy: deep }); ctx.restore(); }
   if (tint && a > 0) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = a; ctx.fillStyle = tint; ctx.fillRect(x - 300, -300, 600, S.H + 700); ctx.restore(); }
 }
 // flat wall down to F, skirting board, floor. o: wall, wall2 (stripes), gap, floor, floor2 (boards), trim

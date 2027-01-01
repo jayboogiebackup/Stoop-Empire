@@ -460,15 +460,15 @@ function flacoRun(S, x, y, k, t, lean = .2) {                        // the long
 }
 const SLOPE = .36;
 const flacoHill = {
-  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'st_flaco1', 'st_flaco2', 'st_cart', 'ing_hotsauce', 'ic_star'],
+  id: 'flaco_hill', dur: 2.5, music: 'cutscene', art: [...PARK_ART, 'set_hill'], ext: ['bg_bench', 'st_flaco1', 'st_flaco2', 'st_cart', 'ing_hotsauce', 'ic_star'],
   cues: [[0, 'whoosh'], [.3, 'crate_shake'], [.5, 'pop'], [.95, S => { S.sfx('crate_shake'); S.shake(8); }], [1.3, 'whoosh'], [1.6, S => { S.sfx('crate_shake'); S.shake(8); }], [2.1, 'whoosh']],
   tick(S, t, s, dt) { s.a = (s.a || 0) - dt; if (s.a < 0) { s.a = .07; S.emit('cs_puff_dust', 44, S.mid + 120, { vx: rand(-260, -160), vy: rand(-130, -60), s0: .14, s1: .36, life: .5, rot: rand(6) }); } },
   draw(S, t, s) {
     const { ctx } = S, d = t * 420, bump = Math.max(Math.sin(seg(t, .9, 1.2) * Math.PI), Math.sin(seg(t, 1.55, 1.85) * Math.PI)), gx = 180, gy = S.mid + 176;
     s.V = view(S, 1.04, 180, S.H / 2, Math.sin(t * 9) * .008); place(S, 'bench', S.mid + 330 - t * 34, { x: 236 - t * 40, k: 1.5 });
     ctx.save(); ctx.translate(gx, gy); ctx.rotate(SLOPE);
-    ctx.fillStyle = '#7fb23f'; ctx.fillRect(-600, 0, 1300, 1000); ctx.fillStyle = '#a8d455'; ctx.fillRect(-600, 0, 1300, 16); ctx.fillStyle = INK; ctx.fillRect(-600, -5, 1300, 6);
-    ctx.strokeStyle = '#4d7f2f'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i < 26; i++) { const x = 460 - (noise(i) * 900 + d) % 900, y = 40 + noise(i + 9) * 420; ctx.moveTo(x - 8, y - 9); ctx.lineTo(x, y); ctx.lineTo(x + 8, y - 9); } ctx.stroke();
+    ctx.fillStyle = '#668c34'; ctx.fillRect(-600, 400, 1300, 600); for (let i = -1; i < 3; i++) S.spr('set_hill', i * 639 - d % 639, -4, 1, { ay: 0 });
+    ctx.fillStyle = INK; ctx.fillRect(-600, -5, 1300, 5);
     ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const x = 440 - (noise(i + 30) * 900 + d * 1.6) % 900; ctx.fillRect(x, -60 - noise(i + 3) * 150, 60, 5); }
     const cx = lerp(20, 84, seg(t, 0, 2.4)) + inn(seg(t, 2.1, 2.7)) * 300, h = bump * 46;
     S.ext('st_cart', cx, 3 - h, 1.14, { ay: 123 / 130, rot: bump * -.14 + Math.sin(t * 34) * .018 });
@@ -508,23 +508,20 @@ function around(u, F) {                                           // walk the bl
   const q = (u - L[2]) / (1 - L[2]); return [180 - lerp(bw, fw, q), F - d * (1 - q), .7 + q * .3];
 }
 const flacoLine = {
-  id: 'flaco_line', dur: 3, music: 'cutscene', art: PARK_ART, ext: ['bg_bench', 'c3', ...QUEUE, 'bag_p2', 'fx_bill'],
+  id: 'flaco_line', dur: 3, music: 'cutscene', art: [...PARK_ART, 'set_road', 'st_block', 'st_cornerhouse'], ext: ['bg_bench', 'c3', ...QUEUE, 'bag_p2', 'fx_bill'],
   cues: [[0, 'pop'], [.35, 'whoosh'], [.5, 'sell'], [.9, 'sell', { combo: .3 }], [1.2, S => { S.sfx('sting'); S.shake(9); }], [1.4, 'sell', { combo: .6 }], [1.8, 'sell', { combo: 1 }], [2.3, 'cash_big']],
   draw(S, t, s) {
     const { ctx } = S, F = S.mid + 150, z = lerp(2.5, 1, io(seg(t, .2, 1.3)));
     s.V = view(S, z, lerp(92, 180, seg(z, 2.5, 1)), lerp(F - 50, S.H / 2, seg(z, 2.5, 1)));
-    place(S, 'bench', F - 120, { k: 1.1 }); ctx.fillStyle = '#6a6795'; ctx.fillRect(-200, F - 210, 800, 900); ctx.fillStyle = INK; ctx.fillRect(-200, F - 214, 800, 5);
+    place(S, 'bench', F - 120, { k: 1.1 }); ctx.fillStyle = '#6a6795'; ctx.fillRect(-200, F - 210, 800, 900); for (const x of [-60, 419]) for (const h of [-214, 26]) S.spr('set_road', x, F + h, 1, { ay: 0, alpha: .35 }); ctx.fillStyle = INK; ctx.fillRect(-200, F - 214, 800, 5);
     ctx.fillStyle = '#ffe27a'; for (let i = -1; i < 7; i++) ctx.fillRect(i * 74, F + 92, 40, 8);
     // the block
-    ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.fillStyle = '#e3cfa6'; ctx.beginPath(); ctx.moveTo(-26, F + 34); ctx.lineTo(386, F + 34); ctx.lineTo(332, F - 176); ctx.lineTo(28, F - 176); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#bfa679'; ctx.beginPath(); ctx.moveTo(-26, F + 34); ctx.lineTo(386, F + 34); ctx.lineTo(386, F + 48); ctx.lineTo(-26, F + 48); ctx.closePath(); ctx.fill(); ctx.stroke();
+    S.spr('st_block', 180, F - 179, 1, { ay: 0 });
     const N = 30, ring = []; for (let i = 0; i < N; i++) { const [x, y, q] = around(.135 + (i + .5) / N * .865 - t * .012, F); ring.push([y, x, q, i]); }
     ring.sort((a, b) => a[0] - b[0]); const folk = r => r.forEach(([y, x, q, i]) => actor(S, QUEUE[i % QUEUE.length], x, y - Math.abs(Math.sin(t * 5 + i * 1.7)) * 3, .4 * q, { flip: y < F - 1 ? x > 180 ? false : true : false }));
     folk(ring.filter(r => r[0] < F - 60));
     // corner building
-    const bx = 84, bw = 192, bt = F - 330, bb = F - 40; ctx.fillStyle = '#d9694f'; ctx.fillRect(bx, bt, bw, bb - bt); ctx.fillStyle = '#b84c3c'; ctx.fillRect(bx + bw - 34, bt, 34, bb - bt); ctx.strokeRect(bx, bt, bw, bb - bt); ctx.fillStyle = '#8c3a3a'; ctx.beginPath(); ctx.roundRect(bx - 10, bt - 16, bw + 20, 24, 5); ctx.fill(); ctx.stroke();
-    ctx.lineWidth = 4.5; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { ctx.fillStyle = noise(r * 5 + c) > .4 ? '#ffe9a0' : '#5b86b8'; ctx.beginPath(); ctx.rect(bx + 18 + c * 42, bt + 26 + r * 56, 26, 36); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle = '#3d2a52'; ctx.fillRect(bx + 14, bb - 78, bw - 28, 78); ctx.strokeRect(bx + 14, bb - 78, bw - 28, 78); for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff3d6' : '#2fae62'; ctx.beginPath(); ctx.moveTo(bx + 6 + i * 22.500, bb - 96); ctx.lineTo(bx + 28.500 + i * 22.500, bb - 96); ctx.lineTo(bx + 30 + i * 22.500, bb - 68); ctx.lineTo(bx + 5 + i * 22.500, bb - 68); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    S.spr('st_cornerhouse', 180, F - 34, 1, { ay: 1 });
     folk(ring.filter(r => r[0] >= F - 60));
     actor(S, 'c3', 44, F + 14, .52, { sy: 1 + Math.sin(t * 14) * .02 });
     [.5, .9, 1.4, 1.8, 2.3, 2.7].forEach((a, i) => { lob(S, 'bag_p2', seg(t, a, a + .3), 60, F - 54, 96, F - 40, 34, .2); lob(S, 'fx_bill', seg(t, a + .15, a + .45), 96, F - 40, 56, F - 50, 40, .22); });
