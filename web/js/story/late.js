@@ -117,7 +117,7 @@ const lever = {
 const LV = 262;
 const OFFT = [1.95, 2.15, 2.33, 2.49, 2.63, 2.75, 2.85];
 const blackout = {
-  id: 'blackout', dur: 5, music: 'none', art: [...PUFF, 'cs_skynight', 'cs_moon'], ext: ['bg_growhouse', 'home_growhouse', 'jay_idle', mixJay('idle', 'shock')],
+  id: 'blackout', dur: 5, music: 'none', art: [...PUFF, 'cs_skynight', 'cs_moon', 'set_road'], ext: ['bg_growhouse', 'home_growhouse', 'jay_idle', mixJay('idle', 'shock')],
   cues: [[.5, S => { S.sfx('fever_end', { vol: .6 }); S.shake(4); }], [1.05, 'fever_end', { vol: .6 }], [1.5, 'whoosh'], ...OFFT.map((a, i) => [a, 'click', { pitch: -i }]), [3.05, S => { S.sfx('explosion', { vol: .4 }); S.shake(9); }], [3.7, 'pop']],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S), wide = io(seg(t, 1.45, 1.95)), d1 = seg(t, .5, .56), d2 = seg(t, 1.05, 1.11), d3 = seg(t, 3.05, 3.12), hum = .85 + .15 * Math.sin(t * 30);
@@ -136,7 +136,7 @@ const blackout = {
         for (const [dx, dy, k] of [[-40, -30, 1.12], [60, 0, .96]]) S.spr('cs_skynight', 180 + dx, G + dy, k, { ay: 1 }); ctx.restore();
       }
       if (d3 > 0) { ctx.save(); ctx.globalAlpha = d3 * .5; ctx.fillStyle = '#0a0726'; ctx.fillRect(-200, -100, 760, G + 100); ctx.restore(); }
-      ctx.fillStyle = '#1a1240'; ctx.fillRect(-200, G - 4, 760, S.H); ctx.fillStyle = INK; ctx.fillRect(-200, G - 6, 760, 5);
+      ctx.fillStyle = '#1a1240'; ctx.fillRect(-200, G - 4, 760, S.H); for (const x of [-60, 419]) S.spr('set_road', x, G - 6, 1, { ay: 0, alpha: .55 }); ctx.fillStyle = INK; ctx.fillRect(-200, G - 6, 760, 5);
       S.glow(180, G - 40, 190 + 30 * d3, '130,255,110', .75 * hum); S.rays(180, G - 50, 1100, 14, t * .1, '#b6ff6a', .22 * d3); house(S, t, 180, G + 12, .62, hum);
       if (wide < 1) ctx.restore();
     }
@@ -145,14 +145,14 @@ const blackout = {
 };
 const house = (S, t, x, y, k, hum) => { S.glow(x, y - 100 * k, 210 * k, '130,255,110', .55 * hum); S.ext('home_growhouse', x, y, k, { ay: 214 / 220 }); S.glow(x - 40 * k, y - 80 * k, 60 * k, '255,120,255', .5 * hum); S.glow(x + 60 * k, y - 50 * k, 80 * k, '200,255,120', .4 * hum); };
 const bill = {
-  id: 'bill', dur: 4.6, music: 'street', art: [...PUFF, 'cs_fr_plank'], ext: ['bg_growhouse', 'home_growhouse', 'st3_truck', 'pr_env', 'jay_idle', 'jay_sad', mixJay('idle', 'shock'), 'c1'],
+  id: 'bill', dur: 4.6, music: 'street', art: [...PUFF, 'cs_fr_plank', 'st3_bed'], ext: ['bg_growhouse', 'home_growhouse', 'st3_truck', 'pr_env', 'jay_idle', 'jay_sad', mixJay('idle', 'shock'), 'c1'],
   cues: [[.2, 'cop_warn', { pitch: 12, vol: .4 }], [.6, 'cop_warn', { pitch: 12, vol: .4 }], [1, 'cop_warn', { pitch: 12, vol: .4 }], [1.35, 'crate_shake'], [2.1, S => { S.sfx('explosion', { vol: .7 }); S.shake(18); puffs(S, 214, FEET(S) + 120, 12, 1.5); }], [2.7, 'pop'], [3.5, 'sad']],
   draw(S, t, s) {
     const { ctx } = S, y = FEET(S), k = io(seg(t, 0, 1.3)), tilt = io(seg(t, 1.35, 1.9)), f = inn(seg(t, 1.75, 2.1)), hit = t - 2.1;
     s.V = view(S, 1.04, 180, S.H / 2 + 24); place(S, 'growhouse', y - 20, { night: .7 }); house(S, t, 132, y - 40, 1.1, .9);
     const tx = lerp(560, 300, k);
     at(S, tx, y + 24, .94, Math.sin(t * 24) * .003 * (1 - k), () => {
-      at(S, -150, -46, 1, tilt * -.42, () => { rr(S, -4, -96, 232, 92, 3, '#8a90b5'); for (let i = 0; i < 5; i++) { ctx.fillStyle = '#6a7098'; ctx.fillRect(20 + i * 42, -92, 8, 84); } if (f <= 0) letter(S, 104, -128, 1, 0); });
+      at(S, -150, -46, 1, tilt * -.42, () => { S.spr('st3_bed', -6, -98, 1, { ax: 0, ay: 0 }); if (f <= 0) letter(S, 104, -128, 1, 0); });
       S.ext('st3_truck', -4, 0, 1, { ay: 194 / 200 });
     });
     if (f > 0) letter(S, lerp(246, 214, f), lerp(y - 190, y + 66, f), 1, lerp(-.5, -.06, f) + boing(hit, .08), hit);

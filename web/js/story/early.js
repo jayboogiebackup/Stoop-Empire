@@ -47,7 +47,7 @@ function home(S, t, { night = 0, j = 0, box = true, can = true, y = FEET(S) } = 
   if (can) canAt(S, t, 326, y - 18, j);
 }
 const canAt = (S, t, x, y, j = 0) => { S.spr('cs_crate', x, y, .62, { ay: 1 }); tinCan(S, x, y - 62 - Math.abs(j) * 26, .72, { plant: 'p1_2', sway: Math.sin(t * 3) * .04, rot: j * .16 }); };
-function sleeve(S, x0, y0, x1, y1, w = 34, col = '#ffbc1f') { const { ctx } = S; ctx.lineCap = 'round'; for (const [q, c] of [[w + 10, INK], [w, col]]) { ctx.strokeStyle = c; ctx.lineWidth = q; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } }
+
 const puffs = (S, x, y, n = 8, k = 1) => { for (let i = 0; i < n; i++) { const a = Math.PI + (i + .5) / n * Math.PI; S.emit('cs_puff_dust', x + Math.cos(a) * 20 * k, y, { vx: Math.cos(a) * rand(90, 190) * k, vy: Math.sin(a) * rand(20, 80) * k, drag: 4, s0: .2 * k, s1: rand(.4, .6) * k, life: rand(.4, .65), rot: rand(6) }); } };
 const spray = (S, x, y, n, cols, v = 260, o = {}) => { for (let i = 0; i < n; i++) { const a = rand(TAU), q = rand(.4, 1) * v; S.emit('dot', x, y, { vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * .4, g: 700, s0: rand(.5, 1.1), life: rand(.5, .9), col: cols[i % cols.length], layer: 1, ...o }); } };
 const shine = (S, x, y, n, R, layer = 1) => { for (let i = 0; i < n; i++) { const a = rand(TAU), q = rand(.3, 1) * R; S.emit('cs_twinkle', x + Math.cos(a) * q, y + Math.sin(a) * q, { vy: -20, s0: .1, s1: rand(.4, .8), life: rand(.4, .8), delay: rand(.3), vr: 2, layer }); } };
@@ -134,7 +134,7 @@ const moTalk = {
   }
 };
 const moDeal = {
-  id: 'mo_deal', dur: 2.9, music: 'cutscene', art: ['cs_twinkle', 'cs_chips', 'cs_chip'], ext: ['st_shake', 'mo_fork', 'st_wheel'],
+  id: 'mo_deal', dur: 2.9, music: 'cutscene', art: ['cs_twinkle', 'cs_chips', 'cs_chip', 'st_sleeve'], ext: ['st_shake', 'mo_fork', 'st_wheel'],
   cues: [[.05, 'whoosh'], [.24, S => { S.sfx('buy_big'); S.sfx('sting'); S.shake(13); S.flash(.5); shine(S, 180, S.H * .46, 12, 150); }], [1.05, 'whoosh'], [1.2, 'pop'], [1.4, 'sting', { vol: .5 }], [1.75, 'harvest'], [2.05, 'harvest'], [2.35, 'harvest'], [2.62, S => { S.sfx('bignote'); S.shake(4); }]],
   tick(S, t, s) { for (const a of [1.75, 2.05, 2.35]) if (t > a && !s[a]) { s[a] = 1; spray(S, 190, S.H * .5 - 40, 5, ['#ffc21a', '#ff8a2b'], 160); } },
   draw(S, t, s) {
@@ -154,7 +154,7 @@ const moDeal = {
     // the wheel has opinions about where it lives
     const w = seg(t, 1.5, 2.3), f = seg(t, 2.35, 2.62); put(S, 'st_wheel', lerp(420, 316, out(w)), y - 14 + inn(f) * 22, 1.45, { rot: -w * 9 + Math.sin(t * 14) * .1 * (1 - f) * w, sy: lerp(1, .3, inn(f)) });
     for (const a of [1.45, 1.75, 2.05]) { const c = seg(t, a, a + .3); if (c > 0 && c < 1) S.spr('cs_chip', lerp(286, 184, c), lerp(y - 262, y - 204, c), 1.3, { rot: c * 6 }); }
-    const cx = 306, cb = y - 236 + Math.sin(t * 12) * 3; sleeve(S, cx + 40, cb + 34, 420, cb + 70); S.spr('cs_chips', cx, cb, 1.05, { rot: -.25 + Math.sin(t * 12) * .06 });
+    const cx = 306, cb = y - 236 + Math.sin(t * 12) * 3; S.spr('st_sleeve', cx + 26, cb + 30, 1, { ax: 0, rot: .42 }); S.spr('cs_chips', cx, cb, 1.05, { rot: -.25 + Math.sin(t * 12) * .06 });
     S.parts(1);
   },
   over(S, t, s) {
@@ -323,21 +323,14 @@ const b1Steps = {
 function exit(S, y, k = 1) {
   const { ctx } = S; ctx.save(); ctx.translate(180, y); ctx.scale(k, k); ctx.translate(-180, -y);
   ctx.save(); ctx.beginPath(); ctx.rect(52, -400, 256, y + 398); ctx.clip(); place(S, 'bench', y - 18, { k: .82, x: 176 }); ctx.restore();
-  for (const d of [-1, 1]) {
-    ctx.save(); ctx.translate(180, 0); ctx.scale(d, 1);
-    ctx.fillStyle = '#7a3a66'; ctx.beginPath(); ctx.moveTo(-126, -400); ctx.lineTo(-126, y - 14); ctx.lineTo(-420, y + 230); ctx.lineTo(-420, -400); ctx.fill();
-    ctx.fillStyle = '#5c2b58'; ctx.beginPath(); ctx.moveTo(-126, -400); ctx.lineTo(-126, y - 14); ctx.lineTo(-146, y + 3); ctx.lineTo(-146, -400); ctx.fill();
-    ctx.strokeStyle = '#94507a'; ctx.lineWidth = 9; ctx.lineCap = 'butt'; ctx.beginPath(); for (let i = 0; i < 26; i++) { const x = -160 - noise(i + d) * 130, q = y - 60 - i * 34; ctx.moveTo(x, q); ctx.lineTo(x - 34, q + 3); } ctx.stroke();
-    ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-126, -400); ctx.lineTo(-126, y - 14); ctx.lineTo(-420, y + 230); ctx.stroke(); ctx.restore();
-  }
-  ctx.fillStyle = '#6a4478'; ctx.beginPath(); ctx.moveTo(54, y - 14); ctx.lineTo(306, y - 14); ctx.lineTo(600, y + 230); ctx.lineTo(600, y + 700); ctx.lineTo(-240, y + 700); ctx.lineTo(-240, y + 230); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(54, y - 14); ctx.lineTo(306, y - 14); ctx.stroke();
-  ctx.strokeStyle = '#5a3868'; ctx.lineWidth = 4; ctx.beginPath(); for (const q of [26, 78, 158, 270]) { ctx.moveTo(-300, y + q); ctx.lineTo(660, y + q); } for (let i = -4; i < 5; i++) for (let q = 0; q < 4; q++) { const a = [-12, 26, 78, 158][q], b = [26, 78, 158, 270][q], u = i + (q % 2) * .5; ctx.moveTo(180 + u * (62 + a * .5), y + a); ctx.lineTo(180 + u * (62 + b * .5), y + b); } ctx.stroke();
+  // walls and paving are one picture with a hole in the middle; above and below it is drawn a little longer, so that it fills tall screens
+  const E = y - 14, up = Math.max(1, (E / k + 30) / 520), part = (a, h, sy) => { ctx.save(); ctx.beginPath(); ctx.rect(-300, a, 960, h); ctx.clip(); S.spr('set_exit', 180, E - 520 * sy, 1, { ay: 0, sy }); ctx.restore(); };
+  part(E - 1200, 1201, up * 1.12); part(E, 1200, 1.5);
   ctx.fillStyle = 'rgba(255,214,130,.3)'; ctx.beginPath(); ctx.moveTo(54, y - 12); ctx.lineTo(306, y - 12); ctx.lineTo(400, y + 420); ctx.lineTo(-40, y + 420); ctx.fill();
   ctx.restore();
 }
 const b1Block = {
-  id: 'b1_block', dur: 3.2, music: 'boss', art: HOME_ART, ext: ['bg_bench', 'b1'],
+  id: 'b1_block', dur: 3.2, music: 'boss', art: [...HOME_ART, 'set_exit'], ext: ['bg_bench', 'b1'],
   cues: [[.35, 'whoosh'], [.75, S => { S.sfx('explosion', { vol: .6 }); S.shake(18); puffs(S, 180, S.mid + 224, 14, 1.8); }], [1, S => S.sfx('boss_in')], [1.36, S => { S.sfx('sting'); S.shake(12); }], [1.6, 'pop']],
   draw(S, t, s) {
     const y = S.mid + 90, f = inn(seg(t, .4, .75)), hit = t - .75, by = y + 128;
@@ -354,7 +347,7 @@ const b1Block = {
   over(S, t, s) { say(S, 'Nobody leaves my alley.', ...top(s.V, 172, S.mid + 218, 1.3, 288), t - 1.6, { dy: -66 }); card(S, t - 1.2, 'KNUCKLES', 'Ash Street. All of it.', { col: '#d3202f' }); }
 };
 const b1Peek = {
-  id: 'b1_peek', dur: 4.3, music: 'boss', art: ['cs_twinkle'], ext: ['bg_bench', 'b1', 'b1_mad', 'jay_idle', 'jay_blink', 'jay_sad'],
+  id: 'b1_peek', dur: 4.3, music: 'boss', art: ['cs_twinkle', 'set_exit'], ext: ['bg_bench', 'b1', 'b1_mad', 'jay_idle', 'jay_blink', 'jay_sad'],
   cues: [[.3, 'whoosh', { vol: .4 }], [.62, 'tap'], [1.1, 'whoosh', { vol: .4 }], [1.42, 'tap'], [1.75, 'pop'], [2.45, 'pop'], [3.1, S => { S.sfx('rare'); shine(S, 180, S.H * .36, 14, 130); }]],
   draw(S, t, s) {
     const y = S.mid + 60, z = 1, look = t > 3.05;

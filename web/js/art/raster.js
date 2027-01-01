@@ -548,6 +548,15 @@ export const RASTER = {
   st_block: { w: 418, h: 230, img: 'art/st_block.webp', at: [0.0, 0.0, 418.0, 230.0], px: 2.4 },
   st2_card: { w: 306, h: 182, img: 'art/st2_card.webp', at: [0.0, 0.0, 306.0, 182.0], px: 2.6 },
   set_bathdoor: { w: 440, h: 660, img: 'art/set_bathdoor.webp', px: 2.327 },
+  set_exit: { w: 533.33, h: 800, img: 'art/set_exit.webp', at: [0.0, 0.0, 533.33, 800.0], px: 1.92 },
+  st2_board: { w: 138.0, h: 44.1, img: 'art/st2_board.webp', at: [0.0, 0.0, 138.0, 44.14], px: 3 },
+  st3_bed: { w: 236, h: 96, img: 'art/st3_bed.webp', at: [0.0, 0.0, 236.0, 96.0], px: 2.92 },
+  st_sleeve: { w: 126.0, h: 46.8, img: 'art/st_sleeve.webp', at: [0.0, 0.0, 126.0, 46.79], px: 3 },
+  st2_halo: { w: 58.0, h: 19.4, img: 'art/st2_halo.webp', at: [0.0, 0.0, 58.0, 19.45], px: 3 },
+  st2_plug: { w: 36.0, h: 16.6, img: 'art/st2_plug.webp', at: [0.0, 0.0, 36.0, 16.65], px: 3 },
+  st2_plate: { w: 42.0, h: 14.7, img: 'art/st2_plate.webp', at: [0.0, 0.0, 42.0, 14.71], px: 3 },
+  st2_cardboard: { w: 252.0, h: 135.7, img: 'art/st2_cardboard.webp', at: [0.0, 0.0, 252.0, 135.67], px: 3 },
+  st2_soggy: { w: 216, h: 152, img: 'art/st2_soggy.webp', at: [0.0, 0.0, 216.0, 152.0], px: 3 },
 };
 // Crew portraits are cut from the same pictures: [dx, dy, scale] puts the head in the middle of a 100x100 tile
 for (const [id, at] of Object.entries({ c1: [-33.3, -0.4, 0.845], c2: [-43.1, -20.5, 0.936], c3: [-26.8, -0.4, 0.853], c4: [-25.7, -3.5, 0.876], c5: [-29.8, -0.2, 0.811], c6: [-43.5, -7.7, 0.900], c7: [-35.1, 0.7, 0.899], c8: [-21.3, -3.4, 0.756] })) RASTER[id + '_head'] = { w: 100, h: 100, layers: [[id, ...at]] };
